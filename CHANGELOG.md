@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 Commit hashes quoted in older entries predate the consolidation of all development branches into the single public `release` branch; they are kept as historical record and may not resolve in the rewritten history.
 
+## [Unreleased]
+
+### Per-run engine options, MATSim trips end on the shared route, SUMO statistics (2026-09-28)
+
+Harness and adapter changes for rerunning SUMO and MATSim under one shared end time and aligning their settings one at a time. (Working tree on branch `tits-rev1-protocol`; pending commit.)
+
+- **MATSim trips now end on the shared route (behaviour change).** The new default `end_link_mode: route` ends each routed trip on the last link of the shared BFS route, so MATSim drives exactly the links SUMO drives. Before, the trip ended on an extra link starting at the destination node, picked by lookup order and often the reverse of the last route link (a U-turn), and MATSim drove that link in full: in the published seed 42 runs it added 28.1 m and 2.4 s of free-flow time per trip on average at chicago_1k (max 278 m) and 36.6 m and 3.0 s at nyc_10k (max 2,123 m). `end_link_mode: legacy` writes the old plans byte for byte.
+- **Per-run engine options in runspecs.** `engine_options` now accepts `end_time_s` for SUMO (overrides the scenario end through `--end`) and for MATSim (qsim `endTime`, default 30:00), `sumo_args` (a list appended to the SUMO command, e.g. `["--default.speeddev", "0"]`), `qsim_params` (MATSim qsim params, overridden in place or appended), and `link_capacity_tau_s` (MATSim link capacity set to SUMO meso's per-lane rate, lanes × 3600 / (tau + 7.5 m / speed limit), the formula in SUMO 1.26.0 `MESegment.h`). An unknown key fails the cell instead of silently running on defaults.
+- **SUMO statistics and teleport log.** Every SUMO run writes `stats.xml` (`--statistic-output`, `--duration-log.statistics`) and `sumo_warnings.log` (`--error-log`). The result JSON gains `metrics.sumo_statistics` with vehicle counts (loaded, inserted, running, waiting) and teleport counts by cause, and the new `parse_sumo_teleports` reads the log into per-vehicle teleport counts, so analyses can flag every trip that teleported. That includes the trips whose teleport carried them past the end of their route: SUMO ends those at the destination without a normal arrival and writes `arrival="-1.00"` in tripinfo (seed 42: 10 at la_50k, 113 at chicago_200k, 945 at nyc_500k). On chicago_1k and la_50k the log's teleport count equals `stats.xml` exactly (20 and 1,836). Both files are output only: the chicago_1k seed 42 tripinfo is byte-identical with and without them.
+- **Prepared-input cache key.** `.prepared` now holds the bundle hash plus the prep-relevant options and a prep version (`2026-09-28-route-end`), so a cache written by older adapter code, or with a different MATSim capacity or end-link option, is rebuilt rather than reused.
+- **Defaults otherwise unchanged.** With no new options, MATSim `network.xml`, `vehicles.xml` and `config.xml` are byte-identical to the previous code (checked on chicago_1k), and SUMO results are unchanged.
+- **Tests.** 19 new fast tests (`tests/test_matsim_run_options.py` 8, `tests/test_sumo_statistics.py` 5, `tests/test_run_benchmark.py` 6), 687 in total; three cache tests updated to the new key; fast suite 541 passed, 146 skipped, 0 failed. The repository docs now quote 687; `paper.md` keeps 668, the count of the archived v1.0.2 release it describes.
+
 ## [Unreleased], Version_5
 
 ### Documentation accuracy sweep (2026-06-10)

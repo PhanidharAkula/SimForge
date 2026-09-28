@@ -60,7 +60,7 @@ MATSim (Multi-Agent Transport Simulation) is an activity-based, mesoscopic traff
 | `link.length` | `link.length` | In meters |
 | `link.speed_limit` | `link.freespeed` | m/s |
 | `link.lanes` | `link.permlanes` | Float in MATSim |
-| (computed) | `link.capacity` | `lanes * 1800` veh/hour default |
+| (computed) | `link.capacity` | `lanes * 1800` veh/hour default; with `link_capacity_tau_s` set, SUMO meso's per-lane rate `lanes * 3600 / (tau + 7.5 / speed)` (see below) |
 | (default) | `link.modes` | "car" for now |
 
 ### 2. Demand Mapping
@@ -91,8 +91,8 @@ trip_1,n1,n4,28800,car
 **Mapping Rules:**
 
 - Each trip becomes a person with a 2-activity plan (home → work)
-- `origin_node_id` → find nearest link → `home` activity location
-- `destination_node_id` → find nearest link → `work` activity location
+- `origin_node_id` → the first link (in network order) that ends at the origin node, with fallbacks when none fits (`find_link_for_origin`) → `home` activity location. The agent departs from the end of this link, so the link itself is not driven.
+- `destination_node_id` → for a routed trip, the last link of the shared route (default `end_link_mode: route`), so MATSim drives exactly the route links SUMO drives; MATSim drives that link in full before arriving. With `end_link_mode: legacy` (the behaviour of the published v1 runs) it is instead the first link that starts at the destination node, which MATSim then also drives in full, often as a U-turn back along the last route link. Unrouted trips keep the legacy lookup.
 - `departure_time_s` → `end_time` of first activity (seconds → HH:MM:SS)
 - `mode` → `leg.mode`
 - V5+ `purpose` and `dest_source` columns: read by name and ignored.
@@ -209,6 +209,15 @@ SUMO's TLS does.
 - MATSim typically runs multiple iterations with replanning
 - For fair comparison with SUMO, we run **single iteration** (`lastIteration=0`)
 - This disables replanning, making it closer to a single-pass simulation
+
+**Per-run options** (runspec `engine_options`, see `MATSimConfig`):
+
+| Option | Effect |
+| ------ | ------ |
+| `end_time_s` | qsim `endTime` (default 108000, i.e. 30:00:00) |
+| `qsim_params` | qsim params overridden in place or appended, e.g. `{stuckTime: "300"}`; empty keeps the config above byte for byte |
+| `link_capacity_tau_s` | link capacity = `lanes * 3600 / (tau + 7.5 / speed)`, SUMO 1.26.0 meso's per-lane rate for that speed limit (`MESegment.h`, `tauWithVehLength`; 7.5 m is the car's length plus gap); unset keeps `lanes * 1800` |
+| `end_link_mode` | `route` (default) or `legacy`, see Demand Mapping above |
 
 ## Output Format
 

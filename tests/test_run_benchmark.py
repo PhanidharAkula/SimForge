@@ -23,7 +23,12 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from execution.run_benchmark import BenchmarkHarness
+from execution.run_benchmark import BenchmarkHarness, _prep_fingerprint
+
+
+def _sumo_cache_key(bundle_hash: str) -> str:
+    """The .prepared content for a SUMO cache built with no engine_options."""
+    return f"{bundle_hash}\n{_prep_fingerprint('sumo', None)}"
 
 
 # ---------------------------------------------------------------------------
@@ -79,7 +84,7 @@ class TestPreparedCache:
         return hashlib.sha256(manifest_text.encode()).hexdigest()
 
     def test_warm_cache_skips_prepare(self, tmp_path: Path, monkeypatch):
-        """Cache hit when .prepared content matches the bundle's manifest hash."""
+        """Cache hit when .prepared content matches the bundle hash plus prep key."""
         bundle = tmp_path / "scenarios" / "chicago_1k_car"
         bundle_hash = self._write_bundle(bundle)
 
@@ -89,7 +94,7 @@ class TestPreparedCache:
         # scenario layer.
         cache = tmp_path / "chicago_1k_car" / ".cache" / "sumo"
         cache.mkdir(parents=True)
-        (cache / ".prepared").write_text(bundle_hash)
+        (cache / ".prepared").write_text(_sumo_cache_key(bundle_hash))
 
         called = []
         monkeypatch.setattr(
@@ -133,7 +138,7 @@ class TestPreparedCache:
             engine_options=None,
         )
         assert len(called) == 1
-        assert (cache / ".prepared").read_text() == bundle_hash
+        assert (cache / ".prepared").read_text() == _sumo_cache_key(bundle_hash)
         assert (cache / "toy.sumocfg").is_file()
 
         # Second call: warm hit, no re-invocation.
@@ -182,7 +187,66 @@ class TestPreparedCache:
         # <scoped_base>/.cache/<engine>/.prepared (with scoped_base
         # = output_base/scenario_id since output_base.name != scenario_id).
         cache = tmp_path / "chicago_1k_car" / ".cache" / "sumo"
-        assert (cache / ".prepared").read_text() == new_hash
+        assert (cache / ".prepared").read_text() == _sumo_cache_key(new_hash)
+
+    def test_bundle_only_sentinel_from_older_code_rebuilds(
+        self, tmp_path: Path, monkeypatch,
+    ):
+        """A cache marked with the bare bundle hash (the pre-revision key) is
+        rebuilt, so prepared files written by older adapter code are never
+        reused."""
+        bundle = tmp_path / "scenarios" / "chicago_1k_car"
+        bundle_hash = self._write_bundle(bundle)
+        h = BenchmarkHarness(output_base=tmp_path)
+        cache = tmp_path / "chicago_1k_car" / ".cache" / "sumo"
+        cache.mkdir(parents=True)
+        (cache / ".prepared").write_text(bundle_hash)
+
+        called = []
+
+        def fake_prepare(scenario_path, output_dir, seed=0, canonical_routes=None):
+            called.append(output_dir)
+
+        monkeypatch.setattr(h, "prepare_sumo_inputs", fake_prepare)
+        monkeypatch.setattr(h, "_canonical_routes_for", lambda *a, **kw: {})
+        h._ensure_prepared_cache(
+            scenario_path=bundle, scenario_id="chicago_1k_car",
+            engine="sumo", engine_options=None,
+        )
+        assert len(called) == 1
+        assert (cache / ".prepared").read_text() == _sumo_cache_key(bundle_hash)
+
+    def test_cache_invalidates_when_matsim_prep_options_change(
+        self, tmp_path: Path, monkeypatch,
+    ):
+        """A different MATSim link capacity or end-link mode changes the
+        prepared network.xml / plans.xml, so it must rebuild the cache, while
+        run-time-only options (end time, qsim params) must not."""
+        import adapters.matsim as matsim_pkg
+        bundle = tmp_path / "scenarios" / "chicago_1k_car"
+        self._write_bundle(bundle)
+        h = BenchmarkHarness(output_base=tmp_path)
+        seen = []
+
+        def fake_prepare(scenario_path, output_dir, cfg, random_seed=42,
+                         canonical_routes=None):
+            seen.append((cfg.link_capacity_tau_s, cfg.end_link_mode))
+
+        monkeypatch.setattr(matsim_pkg, "prepare_matsim_inputs", fake_prepare)
+        monkeypatch.setattr(h, "_canonical_routes_for", lambda *a, **kw: {})
+
+        def prep(opts):
+            h._ensure_prepared_cache(
+                scenario_path=bundle, scenario_id="chicago_1k_car",
+                engine="matsim", engine_options=opts,
+            )
+
+        prep(None)
+        prep({"end_time_s": 108000, "qsim_params": {"stuckTime": "300"}})
+        prep({"link_capacity_tau_s": 1.73})
+        prep({"link_capacity_tau_s": 1.73})
+        prep({"link_capacity_tau_s": 1.73, "end_link_mode": "legacy"})
+        assert seen == [(None, "route"), (1.73, "route"), (1.73, "legacy")]
 
     def test_scoped_base_collapses_when_output_matches_scenario(
         self, tmp_path: Path,
@@ -492,3 +556,84 @@ class TestRunSingleFailureIsolation:
         )
         assert rr.status == "failed"
         assert "Adapter failed" in (rr.error_message or "")
+
+    def test_unknown_engine_option_is_failed_result(self, tmp_path: Path):
+        """A misspelled engine_options key fails the cell instead of silently
+        running on defaults."""
+        h = BenchmarkHarness(output_base=tmp_path / "out")
+        rr = h.run_single(
+            "chicago_1k_car", Path("scenarios/chicago_1k_car"),
+            "sumo", seed=42, repeat_index=0, timeout_s=5,
+            engine_options={"end_time": 108000}, mesoscopic=True,
+        )
+        assert rr.status == "failed"
+        assert "Unknown engine_options" in (rr.error_message or "")
+        assert "end_time" in (rr.error_message or "")
+
+
+# ---------------------------------------------------------------------------
+# Engine options from a runspec reach the engines.
+# ---------------------------------------------------------------------------
+
+
+class TestEngineOptions:
+    def test_matsim_config_from_options(self):
+        from execution.run_benchmark import _matsim_config_from_options
+        default = _matsim_config_from_options(None)
+        assert default.end_time_s == 108000
+        assert default.qsim_params == {}
+        assert default.link_capacity_tau_s is None
+        assert default.end_link_mode == "route"
+        cfg = _matsim_config_from_options({
+            "heap_gb": 64, "end_time_s": 36000,
+            "qsim_params": {"stuckTime": "300"},
+            "link_capacity_tau_s": "1.73", "end_link_mode": "legacy",
+        })
+        assert cfg.java_heap_gb == 64
+        assert cfg.end_time_s == 36000
+        assert cfg.qsim_params == {"stuckTime": "300"}
+        assert cfg.link_capacity_tau_s == 1.73
+        assert cfg.end_link_mode == "legacy"
+
+    def test_sumo_options_reach_the_command_line(self, tmp_path: Path, monkeypatch):
+        import subprocess
+        import adapters.sumo.sumo_adapter as sumo_mod
+        import adapters.common.engine_binaries as eb
+        captured = {}
+
+        def fake_run(cmd, **kw):
+            captured["cmd"] = cmd
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        monkeypatch.setattr(eb, "find_engine_binary", lambda name: "/bin/sumo")
+        monkeypatch.setattr(sumo_mod.subprocess, "run", fake_run)
+        cfg = tmp_path / "toy.sumocfg"
+        cfg.write_text("<configuration/>")
+        h = BenchmarkHarness(output_base=tmp_path / "out")
+        ok, _, err = h.run_sumo(
+            cfg, 5, 42, mesoscopic=True, end_time_s=108000,
+            extra_args=["--default.speeddev", "0"],
+        )
+        assert ok and err is None
+        cmd = captured["cmd"]
+        assert cmd[cmd.index("--end") + 1] == "108000"
+        assert cmd[cmd.index("--statistic-output") + 1] == "stats.xml"
+        assert cmd[-2:] == ["--default.speeddev", "0"]
+
+    def test_sumo_defaults_add_no_end_override(self, tmp_path: Path, monkeypatch):
+        """Without end_time_s the scenario end in the .sumocfg stays in force."""
+        import subprocess
+        import adapters.sumo.sumo_adapter as sumo_mod
+        import adapters.common.engine_binaries as eb
+        captured = {}
+
+        def fake_run(cmd, **kw):
+            captured["cmd"] = cmd
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        monkeypatch.setattr(eb, "find_engine_binary", lambda name: "/bin/sumo")
+        monkeypatch.setattr(sumo_mod.subprocess, "run", fake_run)
+        cfg = tmp_path / "toy.sumocfg"
+        cfg.write_text("<configuration/>")
+        BenchmarkHarness(output_base=tmp_path / "out").run_sumo(cfg, 5, 42, mesoscopic=True)
+        assert "--end" not in captured["cmd"]

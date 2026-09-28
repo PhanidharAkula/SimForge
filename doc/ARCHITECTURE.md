@@ -216,6 +216,8 @@ runs:
 
 The harness expands each `runs[]` entry into `repeats` individual runs, monotonically incrementing seeds when `seed_increment` is enabled. After execution, `analyze_benchmark.py` and `generate_plots.py` consume the resulting `runs/<name>/benchmark_results_<name>.json`.
 
+An optional `engine_options` map per entry tunes the engine; any other key fails the cell rather than being ignored. SUMO takes `end_time_s` (overrides the scenario end) and `sumo_args` (extra command-line arguments). MATSim takes `heap_gb`, `iterations`, `end_time_s` (default 30:00), `qsim_params`, `link_capacity_tau_s` and `end_link_mode`. DTALite takes `iterations`, `column_updating_iterations` and `simulation_output`. The adapter `MAPPING.md` files describe each option.
+
 ### 2.5 Evaluation Metrics
 
 Three metric families, each in a dedicated module:
@@ -499,7 +501,7 @@ Census-calibrated balances realism with reproducibility at zero cost.
 
 ### 6.1 Test Suite Organization
 
-A representative subset (the full 31-file table with per-file counts lives
+A representative subset (the full 33-file table with per-file counts lives
 in `TESTING.md` and `CONTRIBUTING.md`):
 
 | Test File                         | Tests   | Scope                             |
@@ -515,7 +517,7 @@ in `TESTING.md` and `CONTRIBUTING.md`):
 | `test_validator.py`               | 2       | Bundle validation checks          |
 | `test_scenario_data_integrity.py` | 36 × N  | 36 checks per bundle present (180 with all 5) |
 | `test_pipeline_e2e.py`            | 20      | Bad data, routing, robustness     |
-| **Total (all 31 files)**          | **668** | Fast tier 522 by default; full gate via `--runslow` |
+| **Total (all 33 files)**          | **687** | Fast tier 541 by default; full gate via `--runslow` |
 
 ### 6.2 Determinism Guarantees
 

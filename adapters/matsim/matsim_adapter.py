@@ -19,7 +19,7 @@ Usage:
 
 import csv
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 from xml.etree import ElementTree as ET
@@ -45,6 +45,23 @@ class MATSimConfig:
     # Memory settings
     java_heap_gb: int = 4
 
+    # Extra or overriding <module name="qsim"> params, e.g.
+    # {"stuckTime": "300"}. Values are written verbatim.
+    qsim_params: Dict[str, str] = field(default_factory=dict)
+
+    # Link capacity. None keeps lanes * 1800 veh/h. A number tau (seconds)
+    # sets each link to SUMO meso's per-lane rate for its speed limit,
+    # lanes * 3600 / (tau + effective car length / speed), the formula in
+    # SUMO 1.26.0 MESegment.h (tauWithVehLength), so both engines can run
+    # on the same capacity.
+    link_capacity_tau_s: Optional[float] = None
+
+    # Where a routed trip ends. "route" ends on the last link of the shared
+    # route, so MATSim drives exactly the links SUMO drives. "legacy" keeps
+    # the pre-revision behaviour: an extra end link picked by lookup order,
+    # driven in full after the route (reproduces the published v1 runs).
+    end_link_mode: str = "route"
+
     def to_dict(self) -> dict:
         return {
             "iterations": self.iterations,
@@ -53,6 +70,9 @@ class MATSimConfig:
             "start_time_s": self.start_time_s,
             "end_time_s": self.end_time_s,
             "java_heap_gb": self.java_heap_gb,
+            "qsim_params": dict(self.qsim_params),
+            "link_capacity_tau_s": self.link_capacity_tau_s,
+            "end_link_mode": self.end_link_mode,
         }
 
 
@@ -346,8 +366,28 @@ def build_matsim_vehicles_xml() -> str:
     return matsim_vehicle_type_xml()
 
 
-def build_matsim_network_xml(nodes: Dict, links: List) -> str:
-    """Build MATSim network.xml from the canonical nodes and links."""
+def sumo_meso_lane_capacity(speed_mps: float, tau_s: float) -> float:
+    """SUMO meso's per-lane rate in veh/h for one speed limit.
+
+    SUMO 1.26.0 (MESegment.h, tauWithVehLength) spaces departures from a
+    segment by tau * vehicle tau + lengthWithGap / speed limit, with the
+    speed floored at 0.05 m/s. Our car has vehicle tau 1.0 and
+    lengthWithGap 7.5 m, so one lane passes 3600 / (tau + 7.5 / speed)
+    vehicles per hour.
+    """
+    from adapters.common.vehicle_types import CAR_EFFECTIVE_LENGTH_M
+    return 3600.0 / (tau_s + CAR_EFFECTIVE_LENGTH_M / max(0.05, speed_mps))
+
+
+def build_matsim_network_xml(
+    nodes: Dict, links: List, capacity_tau_s: Optional[float] = None,
+) -> str:
+    """Build MATSim network.xml from the canonical nodes and links.
+
+    ``capacity_tau_s`` None writes lanes * 1800 veh/h on every link; a
+    number writes SUMO meso's rate for that link's speed limit instead
+    (see ``sumo_meso_lane_capacity``).
+    """
     lines = []
     lines.append('<?xml version="1.0" encoding="utf-8"?>')
     lines.append('<!DOCTYPE network SYSTEM "http://www.matsim.org/files/dtd/network_v2.dtd">')
@@ -365,9 +405,13 @@ def build_matsim_network_xml(nodes: Dict, links: List) -> str:
 
     lines.append('  <links capperiod="01:00:00">')
     for link in valid_links:
-        # Capacity = lanes * 1800 veh/h, a typical saturation flow.
+        # Capacity = lanes * 1800 veh/h, a typical saturation flow, unless
+        # the caller asked for SUMO meso's speed-dependent rate.
         lanes = max(1, link["lanes"])  # at least one lane
-        capacity = lanes * 1800
+        if capacity_tau_s is None:
+            capacity = lanes * 1800
+        else:
+            capacity = f"{lanes * sumo_meso_lane_capacity(link['speed'], capacity_tau_s):.2f}"
         length = max(1.0, link["length"])  # floor at 1 m
         # modes="car" is what makes the link routable.
         lines.append(
@@ -401,11 +445,20 @@ def build_matsim_plans_xml(
     feasible: Set[str],
     network_path: Optional[Path] = None,
     canonical_routes: Optional[Dict[str, List[str]]] = None,
+    end_link_mode: str = "route",
 ) -> str:
     """Build MATSim plans.xml from demand.csv.
 
     Only trips in ``feasible`` (the shared cross-engine set) get written, so
     MATSim runs the same trips as everyone else.
+
+    ``end_link_mode`` decides where a routed trip ends. With "route" the
+    trip ends on the last link of the shared route, so the links MATSim
+    drives are exactly the SUMO route (MATSim departs from the end of the
+    start link and drives its end link in full). With "legacy" the trip
+    ends on an extra link that starts at the destination node, picked by
+    lookup order; MATSim then drives that link too, which is how the
+    published v1 runs were built.
 
     Like the SUMO adapter, routes come from one of two places. If
     ``canonical_routes`` is passed in (the shared BFS output from
@@ -424,6 +477,10 @@ def build_matsim_plans_xml(
     turn restrictions. Older bundles and synthetic networks have no such
     block, and there MATSim just routes on its own.
     """
+    if end_link_mode not in ("route", "legacy"):
+        raise ValueError(
+            f"end_link_mode must be 'route' or 'legacy', got {end_link_mode!r}"
+        )
     from pipeline.network.turn_restrictions import (
         parse_turn_restrictions, build_forbidden_moves,
         shortest_path_with_restrictions,
@@ -576,9 +633,17 @@ def build_matsim_plans_xml(
                 # analyzer happily read as perfect determinism when it was
                 # really no data at all. Found 2026-05-02 (Phase 12).
                 #
-                # The real traversal is [origin_link, *route_link_ids,
-                # dest_link]; we de-dup in case the BFS already landed on
-                # origin_link or dest_link (rare).
+                # The agent departs from the END of origin_link, so the start
+                # link itself is not driven. With end_link_mode "route" the
+                # trip ends on the route's last link, which MATSim drives in
+                # full before arriving, so the driven links are exactly
+                # route_link_ids, the same links SUMO drives. With "legacy"
+                # the traversal is [origin_link, *route_link_ids, dest_link]
+                # and dest_link (picked by lookup order, often the reverse of
+                # the last route link) is driven as well. We de-dup in case
+                # the BFS already landed on origin_link or dest_link (rare).
+                if end_link_mode == "route":
+                    dest_link = route_link_ids[-1]
                 full_path = []
                 if not route_link_ids or route_link_ids[0] != origin_link:
                     full_path.append(origin_link)
@@ -637,7 +702,25 @@ def build_matsim_config_xml(
     """Build MATSim config.xml from a MATSimConfig."""
     start_time = seconds_to_time_string(config.start_time_s)
     end_time = seconds_to_time_string(config.end_time_s)
-    
+
+    # qsim params in their published order; config.qsim_params overrides a
+    # value in place or appends a new param, so an empty dict reproduces the
+    # v1 config byte for byte.
+    qsim = {
+        "startTime": start_time,
+        "endTime": end_time,
+        "flowCapacityFactor": str(config.flow_capacity_factor),
+        "storageCapacityFactor": str(config.storage_capacity_factor),
+        "numberOfThreads": "4",
+        "mainMode": "car",
+        "vehiclesSource": "modeVehicleTypesFromVehiclesData",
+        "simStarttimeInterpretation": "onlyUseStarttime",
+    }
+    qsim.update({k: str(v) for k, v in config.qsim_params.items()})
+    qsim_lines = "\n".join(
+        f'        <param name="{k}" value="{v}"/>' for k, v in qsim.items()
+    )
+
     return f'''<?xml version="1.0" ?>
 <!DOCTYPE config SYSTEM "http://www.matsim.org/files/dtd/config_v2.dtd">
 <config>
@@ -661,14 +744,7 @@ def build_matsim_config_xml(
     </module>
     
     <module name="qsim">
-        <param name="startTime" value="{start_time}"/>
-        <param name="endTime" value="{end_time}"/>
-        <param name="flowCapacityFactor" value="{config.flow_capacity_factor}"/>
-        <param name="storageCapacityFactor" value="{config.storage_capacity_factor}"/>
-        <param name="numberOfThreads" value="4"/>
-        <param name="mainMode" value="car"/>
-        <param name="vehiclesSource" value="modeVehicleTypesFromVehiclesData"/>
-        <param name="simStarttimeInterpretation" value="onlyUseStarttime"/>
+{qsim_lines}
     </module>
     
     <module name="controler">
@@ -797,7 +873,9 @@ def prepare_matsim_inputs(
     # keeps the trips and the emitted network consistent.
     nodes, links, _reachable = clean_network(nodes, links)
 
-    network_xml = build_matsim_network_xml(nodes, links)
+    network_xml = build_matsim_network_xml(
+        nodes, links, capacity_tau_s=config.link_capacity_tau_s,
+    )
     network_out = output_dir / "network.xml"
     network_out.write_text(network_xml, encoding="utf-8")
     logger.info("  Created: %s", network_out)
@@ -811,6 +889,7 @@ def prepare_matsim_inputs(
     plans_xml = build_matsim_plans_xml(
         demand_path, links, feasible, network_path=network_path,
         canonical_routes=canonical_routes,
+        end_link_mode=config.end_link_mode,
     )
     plans_out = output_dir / "plans.xml"
     plans_out.write_text(plans_xml, encoding="utf-8")

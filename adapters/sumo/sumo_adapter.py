@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import csv
 import logging
+import re
 import subprocess
 import time
 from collections import deque
@@ -771,6 +772,9 @@ def run_sumo(
     seed: Optional[int] = None,
     ignore_route_errors: bool = True,
     mesoscopic: bool = False,
+    end_time_s: Optional[int] = None,
+    extra_args: Optional[List[str]] = None,
+    statistics: bool = True,
 ) -> Tuple[bool, float, Optional[str]]:
     """Run SUMO against a prepared `.sumocfg`.
 
@@ -779,6 +783,16 @@ def run_sumo(
     written up in `doc/engines/THIRD_ENGINE_OPTIONS.md`).
     `execution.run_benchmark.BenchmarkHarness.run_sumo` just delegates here
     so the actual behaviour stays in the adapter.
+
+    ``end_time_s`` overrides the scenario end time written in the
+    `.sumocfg` (SUMO lets the command line win over the config file).
+    ``extra_args`` are appended to the command as given, e.g.
+    ``["--default.speeddev", "0", "--time-to-teleport", "-1"]``.
+    ``statistics`` writes SUMO's overall statistics (teleports, vehicles
+    still waiting or running at the end) to ``stats.xml`` next to the
+    config, and every warning and error to ``sumo_warnings.log``, which
+    names each teleported vehicle (see ``parse_sumo_teleports``). Both only
+    add output files and do not change the simulation.
 
     Returns (success, runtime_seconds, error_message_or_None).
     """
@@ -799,6 +813,15 @@ def run_sumo(
     if mesoscopic:
         cmd.extend(["--mesosim"])
         logger.info("Using mesoscopic simulation mode (faster)")
+    if end_time_s is not None:
+        cmd.extend(["--end", str(int(end_time_s))])
+    if statistics:
+        cmd.extend([
+            "--statistic-output", "stats.xml", "--duration-log.statistics",
+            "--error-log", "sumo_warnings.log",
+        ])
+    if extra_args:
+        cmd.extend(str(a) for a in extra_args)
     logger.info("Running: %s", " ".join(cmd))
 
     start_time = time.monotonic()
@@ -863,4 +886,64 @@ def parse_sumo_output(output_dir: Path) -> dict:
                 }
         except (OSError, ValueError) as e:
             logger.warning("Failed to parse tripinfo: %s", e)
+    stats_path = Path(output_dir) / "stats.xml"
+    if stats_path.exists():
+        try:
+            sumo_stats = parse_sumo_statistics(stats_path)
+            if sumo_stats:
+                metrics["sumo_statistics"] = sumo_stats
+        except (OSError, ValueError, ET.ParseError) as e:
+            logger.warning("Failed to parse SUMO statistics: %s", e)
     return metrics
+
+
+_TELEPORT_WARNING = re.compile(
+    r"Warning: (?:Teleporting vehicle '([^']+)'|Vehicle '([^']+)' teleports beyond arrival edge)"
+)
+
+
+def parse_sumo_teleports(log_path: Path) -> Dict[str, int]:
+    """Count teleports per vehicle from SUMO's ``--error-log``.
+
+    SUMO writes "Teleporting vehicle '<id>'; ..." each time a vehicle
+    starts a teleport (in meso always "waited too long", a jam; the
+    microsim uses the same opening for its other causes, collisions
+    included), and "Vehicle '<id>' teleports beyond arrival edge ..." when
+    the teleport carries it past the end of its route. That second kind ends the trip at the destination without a
+    normal arrival, so its tripinfo record has ``arrival="-1.00"``
+    (SUMO 1.26.0 MELoop.cpp teleportVehicle and changeSegment). Returns
+    {vehicle_id: number of teleport starts}, with every vehicle that
+    appears in either message present, so the keys are exactly the trips
+    that teleported at least once.
+    """
+    counts: Dict[str, int] = {}
+    with open(log_path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = _TELEPORT_WARNING.search(line)
+            if m is None:
+                continue
+            if m.group(1) is not None:
+                counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+            else:
+                counts.setdefault(m.group(2), 0)
+    return counts
+
+
+def parse_sumo_statistics(stats_path: Path) -> dict:
+    """Read the vehicle and teleport counts from SUMO's --statistic-output.
+
+    ``<vehicles loaded inserted running waiting>`` gives how many vehicles
+    were loaded, got onto the network, were still driving at the end, and
+    were still waiting to be inserted; ``<teleports total jam yield
+    wrongLane>`` counts SUMO's teleports by cause.
+    """
+    root = ET.parse(stats_path).getroot()
+    out: dict = {}
+    for tag, keys in (
+        ("vehicles", ("loaded", "inserted", "running", "waiting")),
+        ("teleports", ("total", "jam", "yield", "wrongLane")),
+    ):
+        el = root.find(tag)
+        if el is not None:
+            out[tag] = {k: int(float(el.get(k, "0"))) for k in keys}
+    return out

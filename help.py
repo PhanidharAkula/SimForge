@@ -186,8 +186,8 @@ PROJECT STRUCTURE (alphabetical, repo root):
   runspecs/           Benchmark configuration files (YAML)
   scenarios/          Generated canonical data bundles
   scripts/            5 ready-to-use generation scripts (01–05)
-  tests/              Test suite (pytest, 668 tests across 31 files
-                      with all 5 bundles generated; ~596 with just the 3
+  tests/              Test suite (pytest, 687 tests across 33 files
+                      with all 5 bundles generated; ~615 with just the 3
                       tracked bundles. +36 parametrized integrity tests
                       per bundle in scenarios/. Default `pytest` runs the
                       FAST suite only (~30 s); `pytest --runslow` runs the
@@ -775,20 +775,20 @@ HELP_TESTS = """
   TEST SUITE REFERENCE
 ====================================================================
 
-SimForge ships 668 tests across 31 files when all 5 bundles are
+SimForge ships 687 tests across 33 files when all 5 bundles are
 generated (chicago_1k_car + nyc_10k_car + la_50k_car tracked, plus
 chicago_200k_car + nyc_500k_car generated locally via the scripts/).
-The count is 488 base + 36 parametrized per bundle in `scenarios/`,
+The count is 507 base + 36 parametrized per bundle in `scenarios/`,
 so:
-  • 0 bundles in scenarios/        → 488 tests
-  • 3 tracked bundles only         → 488 + 3×36 = ~596 tests
-  • all 5 bundles generated        → 488 + 5×36 = 668 tests
+  • 0 bundles in scenarios/        → 507 tests
+  • 3 tracked bundles only         → 507 + 3×36 = ~615 tests
+  • all 5 bundles generated        → 507 + 5×36 = 687 tests
 
 A `slow` pytest marker gates the heavy tests. By default `pytest`
 runs the FAST suite only (unit tests + small-bundle integration),
 skipping the slow engine / BFS-routing / huge-bundle (200K/500K)
 tests. The full suite runs with `pytest --runslow`.
-  • default `pytest`     → ~30 s (this run: 522 passed, 146 skipped),
+  • default `pytest`     → ~30 s (this run: 541 passed, 146 skipped),
                            the everyday command
   • `pytest --runslow`   → the full suite, ~20-30 min, the pre-ship /
                            CI gate. On Apple Silicon (arm64) 13 SUMO
@@ -830,8 +830,8 @@ MARKERS (registered in pyproject.toml; --strict-markers enforced):
     python -m pytest -m integration
     python -m pytest -m "not requires_sumo"
 
-TEST FILES (31 files / 668 tests with all 5 bundles in scenarios/;
-~596 with just the 3 tracked bundles. Alphabetical):
+TEST FILES (33 files / 687 tests with all 5 bundles in scenarios/;
+~615 with just the 3 tracked bundles. Alphabetical):
 
   test_adapter_contract.py        (6)   Three-function adapter contract regression
   test_adapter_determinism.py     (8)   Byte-identical re-runs @determinism
@@ -857,6 +857,8 @@ TEST FILES (31 files / 668 tests with all 5 bundles in scenarios/;
                                         + route-text format pin
                                         (~10 min on M-series Mac, see
                                         TESTING.md §3 for the -k escape)
+  test_matsim_run_options.py      (8)   MATSim end-link modes, SUMO-meso
+                                        link capacity, qsim params (fast)
   test_metrics_travel_time.py     (2)   tripinfo.xml parser
   test_osm_fetch.py               (20)  Mocked Overpass/osmnx pipeline
   test_parse_model_file.py        (27)  ModelGen file parser +
@@ -865,11 +867,12 @@ TEST FILES (31 files / 668 tests with all 5 bundles in scenarios/;
   test_pipeline_e2e.py            (20)  13 corruption + 3 robustness + 4 routing
   test_recover_partial_summary.py (6)   Partial-summary recovery from interrupted runs
   test_reproducibility_metrics.py (15)  R-score core + edge cases
-  test_run_benchmark.py           (22)  BenchmarkHarness explicit-output flag,
+  test_run_benchmark.py           (28)  BenchmarkHarness explicit-output flag,
                                         prep-cache hot/cold + bundle-hash
-                                        invalidation, scoped_base collapse,
-                                        routes-cache migration, per-cell
-                                        failure isolation
+                                        and prep-option invalidation,
+                                        scoped_base collapse, routes-cache
+                                        migration, per-cell failure isolation,
+                                        engine_options checks
   test_run_cli.py                 (3)   run.py parity with the harness
                                         (failure isolation, monotonic timing)
   test_runspec.py                 (23)  RunSpec/RunConfig schema: mode aliases,
@@ -883,6 +886,8 @@ TEST FILES (31 files / 668 tests with all 5 bundles in scenarios/;
                                           3 tracked → 108 tests (3×36)
                                           5 generated → 180 tests (5×36)
   test_sumo_adapter.py            (4)   SUMO input bundle + sweep
+  test_sumo_statistics.py         (5)   stats.xml counts + per-vehicle
+                                        teleports from the error log
   test_turn_restrictions.py       (17)  OSM restriction parser,
                                         forbidden-move builder, state-aware
                                         BFS, DTALite movement.csv writer
@@ -905,7 +910,7 @@ WHAT THE OUTPUT LOOKS LIKE:
   Default, per-file rollup rows + sticky progress bar:
     tests/test_feasibility.py    PASSED
     tests/test_engine_smoke.py   SKIPPED
-    [████████████░░░░░░░░░░░░░░] 50%  ✓ 334  ✗ 0  ⠼  test 334/668  elapsed 1m 30s
+    [████████████░░░░░░░░░░░░░░] 50%  ✓ 343  ✗ 0  ⠼  test 343/687  elapsed 1m 30s
 
   With -v, per-test ✓/✗/⊘ rows:
     ✓ tests/test_feasibility.py::test_drops_outside_scc

@@ -243,6 +243,17 @@ single value). Both adapters thus pack vehicles identically into queues.
 </configuration>
 ```
 
+### Run-time options
+
+`run_sumo` always runs the generated `toy.sumocfg` with `--seed <N>` and `--ignore-route-errors` (plus `--mesosim` for mesoscopic cells), and writes SUMO's overall statistics to `stats.xml` (`--statistic-output stats.xml --duration-log.statistics`) and its warnings to `sumo_warnings.log` (`--error-log`), which names every teleported vehicle (`parse_sumo_teleports`). Both are output only and leave the simulation unchanged. Runspec `engine_options` add:
+
+| Option | Effect |
+| ------ | ------ |
+| `end_time_s` | `--end <N>`, overriding the scenario end time in `toy.sumocfg` (the command line wins over the config file) |
+| `sumo_args` | a list appended to the command as given, e.g. `["--default.speeddev", "0", "--time-to-teleport", "-1"]` |
+
+Everything else runs on SUMO 1.26.0 defaults, for example `--time-to-teleport 300`, `--max-depart-delay -1` and, in meso, `--meso-junction-control false` with `--meso-tauff 1.13`, `--meso-taufj 1.13`, `--meso-taujf 1.73`, `--meso-taujj 1.4`.
+
 ---
 
 ## Units
@@ -268,6 +279,8 @@ The adapter generates the following files in the output directory:
 | `routes.rou.xml` | Vehicle routes                    | demand.csv  |
 | `toy.sumocfg`    | Simulation configuration          | config.xml  |
 | `tripinfo.xml`   | **(Output)** Trip completion data | SUMO run    |
+| `stats.xml`      | **(Output)** Vehicle and teleport counts (`<vehicles>`, `<teleports>`), read into `metrics.sumo_statistics` | SUMO run |
+| `sumo_warnings.log` | **(Output)** SUMO warnings, one line per teleport start ("Teleporting vehicle ...") and per jump past the route end ("teleports beyond arrival edge"); `parse_sumo_teleports` turns it into per-vehicle teleport counts | SUMO run |
 
 ---
 
