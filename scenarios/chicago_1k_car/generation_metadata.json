@@ -12,10 +12,10 @@
   "radius_km": 2.0,
   "seed": 42,
   "demand_strategy": "census_schedule_first",
-  "node_count": 20058,
-  "link_count": 58778,
-  "signal_count": 560,
-  "generation_time_s": 110.9,
+  "node_count": 1248,
+  "link_count": 2768,
+  "signal_count": 510,
+  "generation_time_s": 86.2,
   "osm_source": {
     "type": "pbf",
     "path": "/Users/phanidharakula/Library/Mobile Documents/com~apple~CloudDocs/Projects/SimForge/osm_data/illinois-2026-04-22.osm.pbf",
@@ -34,13 +34,13 @@
     "pandas": "2.3.3"
   },
   "demand_provenance": {
-    "schedule_driven_count": 194,
-    "gravity_fallback_count": 806,
-    "schedule_driven_pct": 19.4,
-    "scheduled_pool_size": 185,
+    "schedule_driven_count": 168,
+    "gravity_fallback_count": 832,
+    "schedule_driven_pct": 16.8,
+    "scheduled_pool_size": 159,
     "fallback_reasons": {
-      "schedule_dest_orphan_or_outside_bbox": 12527,
-      "home_outside_scc": 465
+      "schedule_dest_orphan_or_outside_bbox": 12715,
+      "home_outside_scc": 303
     }
   }
 }

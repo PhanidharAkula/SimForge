@@ -431,8 +431,8 @@ def build_matsim_network_xml(
 
 class _LinkRef:
     """Tiny shim so MATSim's dict-style links work with the generic
-    `pipeline.network.turn_restrictions.shortest_path_with_restrictions`
-    BFS, which just wants each edge_lookup value to have an `.id`."""
+    `pipeline.network.routing.fastest_path_with_restrictions` router,
+    which just wants each edge_lookup value to have an `.id`."""
     __slots__ = ("id",)
 
     def __init__(self, link_id: str):
@@ -461,15 +461,15 @@ def build_matsim_plans_xml(
     published v1 runs were built.
 
     Like the SUMO adapter, routes come from one of two places. If
-    ``canonical_routes`` is passed in (the shared BFS output from
+    ``canonical_routes`` is passed in (the shared output of
     ``adapters.common.canonical_routes.compute_canonical_routes``), we look
-    up each trip's path there and skip the inline BFS; both adapters share
-    that dict, so the scenario pays the BFS cost once. If it's ``None`` (the
-    standalone CLI path), we run our own state-aware BFS in the loop, loading
-    turn restrictions from ``network_path``.
+    up each trip's path there and skip our own routing; both adapters share
+    that dict, so the scenario pays the routing cost once. If it's ``None``
+    (the standalone CLI path), we route each trip here with the fastest
+    free-flow search, loading turn restrictions from ``network_path``.
 
     Either way, when the network.xml carries an OSM ``<turn_restrictions>``
-    block we pre-route with the same state-aware BFS the SUMO adapter uses
+    block we pre-route with the same state-aware search the SUMO adapter uses
     and write the link sequence straight into MATSim's
     ``<route type="links">``. MATSim then drives that exact path instead of
     routing itself, so SUMO and MATSim run identical paths and the
@@ -481,9 +481,11 @@ def build_matsim_plans_xml(
         raise ValueError(
             f"end_link_mode must be 'route' or 'legacy', got {end_link_mode!r}"
         )
+    from pipeline.network.routing import (
+        fastest_path_with_restrictions, free_flow_time_s,
+    )
     from pipeline.network.turn_restrictions import (
         parse_turn_restrictions, build_forbidden_moves,
-        shortest_path_with_restrictions,
     )
 
     lines = []
@@ -504,13 +506,19 @@ def build_matsim_plans_xml(
     for link in valid_links:
         link_adjacency.setdefault(link["from"], []).append(link["to"])
 
-    # edge_lookup for the state-aware BFS: (from_node, to_node) -> object-with-id.
+    # edge_lookup for the state-aware router: (from_node, to_node) -> object-with-id.
     edge_lookup: Dict[Tuple[str, str], _LinkRef] = {
         (link["from"], link["to"]): _LinkRef(link["id"])
         for link in valid_links
     }
+    # Free-flow travel time per link, the router's cost (same formula and
+    # floors as the shared canonical routes and the SUMO adapter).
+    link_cost: Dict[str, float] = {
+        link["id"]: free_flow_time_s(link["length"], link["speed"])
+        for link in valid_links
+    }
 
-    # If the harness already ran the shared BFS, skip the turn-restriction
+    # If the harness already computed the shared routes, skip the turn-restriction
     # setup. The flag tells the per-trip loop below which path to take.
     using_shared_routes = canonical_routes is not None
     forbidden_moves: dict = {}
@@ -526,7 +534,7 @@ def build_matsim_plans_xml(
                 ]
             forbidden_moves = build_forbidden_moves(restrictions, outgoing_links_by_node)
             logger.info(
-                "[matsim] state-aware BFS: %d turn restrictions, "
+                "[matsim] state-aware routing: %d turn restrictions, "
                 "%d forbidden (via,from)→to entries",
                 len(restrictions), len(forbidden_moves),
             )
@@ -554,7 +562,7 @@ def build_matsim_plans_xml(
     restriction_fallbacks = 0
     pre_routed = 0
     n_processed = 0
-    PROGRESS_EVERY = 10000  # Phase 12.3: surface BFS-prep progress at WARNING
+    PROGRESS_EVERY = 10000  # Phase 12.3: surface routing-prep progress at WARNING
     with demand_path.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         for row in reader:
@@ -589,11 +597,12 @@ def build_matsim_plans_xml(
             if using_shared_routes:
                 path_nodes = canonical_routes.get(trip_id) or None
             elif forbidden_moves:
-                path_nodes = shortest_path_with_restrictions(
+                path_nodes = fastest_path_with_restrictions(
                     origin=origin, dest=dest,
                     adjacency=link_adjacency,
                     edge_lookup=edge_lookup,
                     forbidden_moves=forbidden_moves,
+                    link_cost=link_cost,
                 )
                 if path_nodes is None:
                     restriction_fallbacks += 1
@@ -641,7 +650,7 @@ def build_matsim_plans_xml(
                 # the traversal is [origin_link, *route_link_ids, dest_link]
                 # and dest_link (picked by lookup order, often the reverse of
                 # the last route link) is driven as well. We de-dup in case
-                # the BFS already landed on origin_link or dest_link (rare).
+                # the route already landed on origin_link or dest_link (rare).
                 if end_link_mode == "route":
                     dest_link = route_link_ids[-1]
                 full_path = []
@@ -669,7 +678,7 @@ def build_matsim_plans_xml(
             n_processed += 1
             if n_processed % PROGRESS_EVERY == 0:
                 logger.warning(
-                    "[matsim] BFS-prep: %d feasible trips routed", n_processed
+                    "[matsim] routing prep: %d feasible trips routed", n_processed
                 )
 
     if forbidden_moves:

@@ -104,13 +104,7 @@ trip_1,n1,n4,28800,car
 ### Turn restrictions (V5+)
 
 V5+ Phase 7 wires turn-restriction enforcement into the MATSim adapter.
-For each trip the adapter pre-routes via state-aware BFS using
-`pipeline/network/turn_restrictions.shortest_path_with_restrictions`,
-then writes a `<route type="links" start_link="..." end_link="...">interior</route>`
-per the MATSim 15 **population_v6** DTD. The engine drives the
-prescribed route verbatim and never crosses a forbidden movement.
-Falls back to plain BFS when no restriction-respecting path exists
-(rare; SCC-feasible by construction).
+For each trip the adapter uses the shared fastest free-flow route (`adapters/common/canonical_routes.py`, the same route SUMO gets; standalone, it routes with the same `pipeline/network/routing.fastest_path_with_restrictions` search), then writes a `<route type="links" start_link="..." end_link="...">interior</route>` per the MATSim 15 **population_v6** DTD. The engine drives the prescribed route verbatim and never crosses a forbidden movement. Routing falls back to an unrestricted search when no restriction-respecting path exists (rare; SCC-feasible by construction). The v1 runs used fewest-link BFS routes instead (see the SUMO MAPPING notes).
 
 > Note: pre-V11.2 used the plans_v4 DTD, V11.2 corrected it to
 > population_v6 because plans_v4's `<route>` element only accepts

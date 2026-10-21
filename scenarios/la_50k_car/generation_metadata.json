@@ -12,10 +12,10 @@
   "radius_km": 10.0,
   "seed": 42,
   "demand_strategy": "census_schedule_first",
-  "node_count": 159042,
-  "link_count": 466938,
-  "signal_count": 2153,
-  "generation_time_s": 445.5,
+  "node_count": 22337,
+  "link_count": 63979,
+  "signal_count": 2102,
+  "generation_time_s": 261.6,
   "osm_source": {
     "type": "pbf",
     "path": "/Users/phanidharakula/Library/Mobile Documents/com~apple~CloudDocs/Projects/SimForge/osm_data/california-2026-04-22.osm.pbf",
@@ -37,11 +37,12 @@
     "schedule_driven_count": 50000,
     "gravity_fallback_count": 0,
     "schedule_driven_pct": 100.0,
-    "scheduled_pool_size": 83017,
+    "scheduled_pool_size": 83941,
     "fallback_reasons": {
-      "schedule_dest_orphan_or_outside_bbox": 248207,
-      "home_outside_scc": 22,
-      "schedule_dest_outside_scc": 1103
+      "schedule_dest_orphan_or_outside_bbox": 248221,
+      "home_outside_scc": 106,
+      "schedule_dest_outside_scc": 79,
+      "schedule_dest_equals_home": 2
     }
   }
 }

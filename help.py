@@ -186,8 +186,8 @@ PROJECT STRUCTURE (alphabetical, repo root):
   runspecs/           Benchmark configuration files (YAML)
   scenarios/          Generated canonical data bundles
   scripts/            5 ready-to-use generation scripts (01–05)
-  tests/              Test suite (pytest, 687 tests across 33 files
-                      with all 5 bundles generated; ~615 with just the 3
+  tests/              Test suite (pytest, 742 tests across 35 files
+                      with all 5 bundles generated; ~670 with just the 3
                       tracked bundles. +36 parametrized integrity tests
                       per bundle in scenarios/. Default `pytest` runs the
                       FAST suite only (~30 s); `pytest --runslow` runs the
@@ -775,20 +775,20 @@ HELP_TESTS = """
   TEST SUITE REFERENCE
 ====================================================================
 
-SimForge ships 687 tests across 33 files when all 5 bundles are
+SimForge ships 742 tests across 35 files when all 5 bundles are
 generated (chicago_1k_car + nyc_10k_car + la_50k_car tracked, plus
 chicago_200k_car + nyc_500k_car generated locally via the scripts/).
-The count is 507 base + 36 parametrized per bundle in `scenarios/`,
+The count is 562 base + 36 parametrized per bundle in `scenarios/`,
 so:
-  • 0 bundles in scenarios/        → 507 tests
-  • 3 tracked bundles only         → 507 + 3×36 = ~615 tests
-  • all 5 bundles generated        → 507 + 5×36 = 687 tests
+  • 0 bundles in scenarios/        → 562 tests
+  • 3 tracked bundles only         → 562 + 3×36 = ~670 tests
+  • all 5 bundles generated        → 562 + 5×36 = 742 tests
 
 A `slow` pytest marker gates the heavy tests. By default `pytest`
 runs the FAST suite only (unit tests + small-bundle integration),
 skipping the slow engine / BFS-routing / huge-bundle (200K/500K)
 tests. The full suite runs with `pytest --runslow`.
-  • default `pytest`     → ~30 s (this run: 541 passed, 146 skipped),
+  • default `pytest`     → ~30 s (this run: 595 passed, 147 skipped),
                            the everyday command
   • `pytest --runslow`   → the full suite, ~20-30 min, the pre-ship /
                            CI gate. On Apple Silicon (arm64) 13 SUMO
@@ -830,8 +830,8 @@ MARKERS (registered in pyproject.toml; --strict-markers enforced):
     python -m pytest -m integration
     python -m pytest -m "not requires_sumo"
 
-TEST FILES (33 files / 687 tests with all 5 bundles in scenarios/;
-~615 with just the 3 tracked bundles. Alphabetical):
+TEST FILES (35 files / 742 tests with all 5 bundles in scenarios/;
+~670 with just the 3 tracked bundles. Alphabetical):
 
   test_adapter_contract.py        (6)   Three-function adapter contract regression
   test_adapter_determinism.py     (8)   Byte-identical re-runs @determinism
@@ -840,7 +840,7 @@ TEST FILES (33 files / 687 tests with all 5 bundles in scenarios/;
   test_audit_fairness.py          (40)  Q1-Q5 audit helpers + 5-layout detector
                                         (mode-segmented + back-compat)
                                         + _discover_modes + synthetic-run-dir test
-  test_canonical_routes.py        (11)  Shared parallel-BFS route cache
+  test_canonical_routes.py        (12)  Shared parallel route cache (fastest + BFS)
   test_confidence.py              (18)  Student's-t 95 % CI core + edge cases
   test_demand_composition.py      (7)   `purpose` column tally,
                                         AM/PM peak split, chain-leg counter,
@@ -849,6 +849,8 @@ TEST FILES (33 files / 687 tests with all 5 bundles in scenarios/;
   test_dtalite_adapter.py         (46)  DTALite adapter writers, settings,
                                         demand-driven zoning, end-to-end smoke
   test_engine_smoke.py            (4)   Real-binary SUMO/MATSim/DTALite [skip-on-miss]
+  test_fastest_routing.py        (10)  Fastest free-flow routing, algorithm
+                                        switch, cache keys
   test_feasibility.py             (19)  Shared cross-engine trip filter
                                         + mode-aware feasibility
   test_fidelity_metrics.py        (21)  RMSE / GEH / KS / combined
@@ -860,6 +862,7 @@ TEST FILES (33 files / 687 tests with all 5 bundles in scenarios/;
   test_matsim_run_options.py      (8)   MATSim end-link modes, SUMO-meso
                                         link capacity, qsim params (fast)
   test_metrics_travel_time.py     (2)   tripinfo.xml parser
+  test_network_filter.py         (44)  PBF car-road filter (OSMnx drive rules)
   test_osm_fetch.py               (20)  Mocked Overpass/osmnx pipeline
   test_parse_model_file.py        (27)  ModelGen file parser +
                                         JWTRNS mapping + HBSchool helpers
@@ -910,7 +913,7 @@ WHAT THE OUTPUT LOOKS LIKE:
   Default, per-file rollup rows + sticky progress bar:
     tests/test_feasibility.py    PASSED
     tests/test_engine_smoke.py   SKIPPED
-    [████████████░░░░░░░░░░░░░░] 50%  ✓ 343  ✗ 0  ⠼  test 343/687  elapsed 1m 30s
+    [████████████░░░░░░░░░░░░░░] 50%  ✓ 371  ✗ 0  ⠼  test 371/742  elapsed 1m 30s
 
   With -v, per-test ✓/✗/⊘ rows:
     ✓ tests/test_feasibility.py::test_drops_outside_scc

@@ -158,7 +158,7 @@ Each adapter translates the canonical bundle into simulator-specific input forma
 **SUMO adapter internals** (most complex):
 
 1. Parse `network.xml` → build adjacency graph
-2. Parse `demand.csv` → BFS shortest path for each trip (at conversion time, not simulation time)
+2. Parse `demand.csv` → fastest free-flow route for each trip (at conversion time, not simulation time)
 3. Generate `.nod.xml`, `.edg.xml`, `.tll.xml` from network + signals
 4. Run `netconvert` to produce `.net.xml`
 5. Generate `.rou.xml` with full routes (not OD pairs)
@@ -293,7 +293,7 @@ layer is invisible to anyone who never runs
 the maps and documented in `visualization/README.md`:
 
 - **SUMO ≈ MATSim, DTALite differs in `link_load`**, same routes
-  (SimForge BFS) produce same spatial traffic structure; DTALite's UE
+  (SimForge pre-routing) produce same spatial traffic structure; DTALite's UE
   picks different links. Direct visual proof of the fair-comparison
   contract.
 - **`animated_flow` shows departure bursts**, PUMS JWMNP integer-
@@ -335,7 +335,7 @@ pipeline/validation/validate_bundle.py
     │
     ▼
 adapters/sumo/sumo_adapter.py
-    │ uses: xml.etree, csv, subprocess (netconvert), collections.deque (BFS)
+    │ uses: xml.etree, csv, subprocess (netconvert), pipeline.network.routing (Dijkstra)
     │
 adapters/matsim/matsim_adapter.py
     │ uses: xml.etree, csv
@@ -427,9 +427,9 @@ User: python run.py --scenario chicago_1k_car --engine sumo --mode meso --seed 4
 [2] adapters/common/feasibility.py: compute SCC, write feasibility_report.json
         │ → on a correctly-generated bundle the filter is a no-op (defence in depth)
         ▼
-[3] SUMO adapter: parse network.xml → state-aware BFS route each trip
+[3] SUMO adapter: parse network.xml → fastest free-flow route for each trip
     (turn-restriction routing: avoids forbidden movements per
-    `<turn_restrictions>`, falls back to plain BFS when no
+    `<turn_restrictions>`, falls back to unrestricted routing when no
     restriction-respecting path exists)
     → write SUMO files
         │ → runs/<name>/chicago_1k_car/sumo/seed_42/{.net.xml, .rou.xml, .sumocfg}
@@ -460,15 +460,15 @@ User: python run.py --scenario chicago_1k_car --engine sumo --mode meso --seed 4
 
 (SimForge ships 3 adapters: SUMO, MATSim, DTALite.)
 
-### 5.2 Why BFS at Conversion Time?
+### 5.2 Why route at conversion time?
 
-**Problem**: SUMO requires explicit vehicle routes (sequence of edges), not OD pairs.
+**Problem**: SUMO requires explicit vehicle routes (sequence of edges), not OD pairs, and a fair comparison needs both engines to drive the same routes.
 
-**Alternative A**: Use SUMO's `duarouter`, adds external dependency, slower, non-reproducible across SUMO versions.
+**Alternative A**: Use SUMO's `duarouter`, adds external dependency, slower, non-reproducible across SUMO versions, and MATSim would still route on its own.
 
-**Alternative B**: BFS in adapter, deterministic, no external tool, same route regardless of SUMO version.
+**Alternative B**: Route once in SimForge, deterministic, no external tool, the same routes for every engine regardless of engine version.
 
-**Chosen**: Alternative B. BFS guarantees byte-identical routes given the same network, regardless of simulator version.
+**Chosen**: Alternative B. Each trip gets its fastest route at free flow (least sum of link length / speed limit, the default cost of SUMO's router), by a Dijkstra that honours turn restrictions and breaks equal-cost ties by network link order, so routes are byte-identical given the same network. Until 2026-10 (the v1 runs) this step used breadth-first search, which minimises the number of links rather than travel time; it took 1.28-1.59x the free-flow time of the fastest route on the small tiers, so it was replaced (`algorithm="bfs"` keeps it for reproducing v1).
 
 ### 5.3 Why MATSim lastIteration=0?
 
@@ -501,7 +501,7 @@ Census-calibrated balances realism with reproducibility at zero cost.
 
 ### 6.1 Test Suite Organization
 
-A representative subset (the full 33-file table with per-file counts lives
+A representative subset (the full 35-file table with per-file counts lives
 in `TESTING.md` and `CONTRIBUTING.md`):
 
 | Test File                         | Tests   | Scope                             |
@@ -517,7 +517,7 @@ in `TESTING.md` and `CONTRIBUTING.md`):
 | `test_validator.py`               | 2       | Bundle validation checks          |
 | `test_scenario_data_integrity.py` | 36 × N  | 36 checks per bundle present (180 with all 5) |
 | `test_pipeline_e2e.py`            | 20      | Bad data, routing, robustness     |
-| **Total (all 33 files)**          | **687** | Fast tier 541 by default; full gate via `--runslow` |
+| **Total (all 35 files)**          | **742** | Fast tier 595 by default; full gate via `--runslow` |
 
 ### 6.2 Determinism Guarantees
 

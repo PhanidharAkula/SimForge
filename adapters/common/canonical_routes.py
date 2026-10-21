@@ -1,12 +1,18 @@
-"""Shared canonical-routes BFS.
+"""Shared canonical routes.
 
 For every feasible trip, both the SUMO and MATSim adapters need its
-shortest path through the canonical network, honoring OSM turn
-restrictions when the turn-restriction metadata is there. Previously each
-adapter ran its own copy of that same BFS over the same network. This
-module does it once: compute the routes per ``(scenario,
-feasible_trip_set)``, cache them to a JSONL file keyed by content hash,
-and hand both adapters the same `Dict[trip_id, List[node_id]]`.
+route through the canonical network, honoring OSM turn restrictions when
+the turn-restriction metadata is there. This module computes the routes
+once per ``(scenario, feasible_trip_set)``, caches them to a JSONL file
+keyed by content hash, and hands both adapters the same
+`Dict[trip_id, List[node_id]]`.
+
+The route is the fastest one at free flow (least sum of link length /
+speed limit, by Dijkstra in ``pipeline.network.routing``), the default
+cost of SUMO's router. ``algorithm="bfs"`` gives the v1 behaviour instead,
+the path with the fewest links found by breadth-first search, so the
+published v1 runs stay reproducible; the rest of this docstring and the
+design doc describe the shared machinery, which is the same for both.
 
 The byte-identity rule (an adapter's route XML must match what it produced
 before this shared module) is pinned by
@@ -74,6 +80,11 @@ from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 from xml.etree import ElementTree as ET
 
 from adapters.common.feasibility import feasible_trip_ids as _feasible_trip_ids
+from pipeline.network.routing import (
+    fastest_path,
+    fastest_path_with_restrictions,
+    free_flow_time_s,
+)
 from pipeline.network.scc import compute_largest_scc
 from pipeline.network.turn_restrictions import (
     build_forbidden_moves,
@@ -81,10 +92,15 @@ from pipeline.network.turn_restrictions import (
     shortest_path_with_restrictions,
 )
 
-# Cache schema version. Bump when changing how routes are computed or
-# stored on disk; the version is part of the cache key, so a bump
-# invalidates every existing cache file in one go.
-_CACHE_SCHEMA_VERSION = 1
+# Routing algorithms: "fastest" (default) or the v1 "bfs".
+ALGORITHMS = ("fastest", "bfs")
+
+# Cache schema versions, part of the cache key: bump one when changing how
+# its routes are computed or stored, and every existing cache file for that
+# algorithm is invalidated in one go. The BFS key is left exactly as v1 built
+# it, so v1 cache files still serve algorithm="bfs".
+_CACHE_SCHEMA_VERSION = 1           # algorithm="bfs"
+_FASTEST_CACHE_SCHEMA_VERSION = 2   # algorithm="fastest"
 
 # Minimum wall-clock seconds between progress emissions. Rate-limit by
 # time, not trip count, so the heartbeat is meaningful at any hardware
@@ -133,8 +149,9 @@ def compute_canonical_routes(
     workers: int = 1,
     cache_root: Optional[Path] = None,
     progress: bool = True,
+    algorithm: str = "fastest",
 ) -> Dict[str, List[str]]:
-    """Compute canonical shortest-path routes for every feasible trip.
+    """Compute canonical routes for every feasible trip.
 
     Returns a dict mapping ``trip_id -> list of node ids`` (origin first,
     destination last). The result is content-addressed: cached on disk
@@ -165,15 +182,21 @@ def compute_canonical_routes(
         heartbeat is logged via ``logger.warning`` on a wall-clock
         interval (``_PROGRESS_INTERVAL_S``, 60 s) so both interactive
         and SBATCH logs show live progress.
+    algorithm:
+        ``"fastest"`` (default): least free-flow travel time, by Dijkstra.
+        ``"bfs"``: the v1 routes, fewest links, by breadth-first search.
 
     Returns
     -------
     Dict[str, List[str]]:
         Routes keyed by trip_id. A trip with no restriction-respecting path
-        falls back to plain BFS, same as the old adapters did. A trip that's
-        genuinely unroutable (which the feasibility filter should have caught
-        already) maps to an empty list, so adapters can spot it and report it.
+        falls back to the same search without turn restrictions, as the old
+        adapters did. A trip that's genuinely unroutable (which the
+        feasibility filter should have caught already) maps to an empty
+        list, so adapters can spot it and report it.
     """
+    if algorithm not in ALGORITHMS:
+        raise ValueError(f"algorithm must be one of {ALGORITHMS}, got {algorithm!r}")
     scenario_dir = Path(scenario_dir).resolve()
     network_path = scenario_dir / "network.xml"
     demand_path = scenario_dir / "demand.csv"
@@ -186,22 +209,25 @@ def compute_canonical_routes(
         network_path=network_path,
         demand_path=demand_path,
         feasible_trip_ids=feasible_trip_ids,
+        algorithm=algorithm,
     )
     cache_file: Optional[Path] = None
     if cache_root is not None:
         cache_root = Path(cache_root)
         cache_root.mkdir(parents=True, exist_ok=True)
         cache_file = cache_root / f"canonical_routes_{cache_key}.jsonl"
-        cached = _load_cache(cache_file, expected_count=len(feasible_trip_ids))
+        cached = _load_cache(
+            cache_file, expected_count=len(feasible_trip_ids), algorithm=algorithm,
+        )
         if cached is not None:
             logger.warning(
-                "[bfs] cache hit  : %s routes loaded from %s",
-                _fmt_int(len(cached)), cache_file.name,
+                "[routes] cache hit  : %s %s routes loaded from %s",
+                _fmt_int(len(cached)), algorithm, cache_file.name,
             )
             return cached
         logger.warning(
-            "[bfs] cache miss : computing %s routes  (workers=%d)",
-            _fmt_int(len(feasible_trip_ids)), workers,
+            "[routes] cache miss : computing %s %s routes  (workers=%d)",
+            _fmt_int(len(feasible_trip_ids)), algorithm, workers,
         )
 
     # Compute. ``workers > 1`` dispatches to multiprocessing.Pool with one
@@ -216,6 +242,7 @@ def compute_canonical_routes(
             feasible_trip_ids=feasible_trip_ids,
             workers=workers,
             progress=progress,
+            algorithm=algorithm,
         )
     else:
         routes = _compute_serial(
@@ -223,19 +250,20 @@ def compute_canonical_routes(
             demand_path=demand_path,
             feasible_trip_ids=feasible_trip_ids,
             progress=progress,
+            algorithm=algorithm,
         )
     elapsed = time.monotonic() - t0
     rate = len(routes) / elapsed if elapsed > 0 else 0
     logger.warning(
-        "[bfs] done       : %s routes in %s  (%.0f trips/s, workers=%d)",
-        _fmt_int(len(routes)), _fmt_dur(elapsed), rate, workers,
+        "[routes] done       : %s %s routes in %s  (%.0f trips/s, workers=%d)",
+        _fmt_int(len(routes)), algorithm, _fmt_dur(elapsed), rate, workers,
     )
 
     # Cache write (atomic).
     if cache_file is not None:
-        _write_cache(cache_file, routes, cache_key)
+        _write_cache(cache_file, routes, cache_key, algorithm)
         logger.warning(
-            "[bfs] cached     : %s routes -> %s",
+            "[routes] cached     : %s routes -> %s",
             _fmt_int(len(routes)), cache_file.name,
         )
 
@@ -252,16 +280,22 @@ def _cache_key(
     network_path: Path,
     demand_path: Path,
     feasible_trip_ids: Set[str],
+    algorithm: str = "fastest",
 ) -> str:
-    """SHA-256 over inputs that fully determine the BFS output.
+    """SHA-256 over inputs that fully determine the routes.
 
-    Any change to network topology, demand bytes, or the feasibility
-    filter changes the key and forces a re-computation. The schema
-    version is included so a future schema change can invalidate the
-    whole cache namespace by bumping ``_CACHE_SCHEMA_VERSION``.
+    Any change to network topology or link attributes, demand bytes, the
+    feasibility filter or the algorithm changes the key and forces a
+    re-computation. The schema version is included so a schema change can
+    invalidate a whole cache namespace by bumping its version. For
+    ``algorithm="bfs"`` the key is exactly what v1 computed, so v1 cache
+    files are still found.
     """
     h = hashlib.sha256()
-    h.update(f"canonical_routes_v{_CACHE_SCHEMA_VERSION}\0".encode())
+    if algorithm == "bfs":
+        h.update(f"canonical_routes_v{_CACHE_SCHEMA_VERSION}\0".encode())
+    else:
+        h.update(f"canonical_routes_v{_FASTEST_CACHE_SCHEMA_VERSION}_{algorithm}\0".encode())
     h.update(b"network:\0")
     h.update(network_path.read_bytes())
     h.update(b"\0demand:\0")
@@ -274,12 +308,13 @@ def _cache_key(
 
 
 def _load_cache(
-    cache_file: Path, expected_count: int,
+    cache_file: Path, expected_count: int, algorithm: str = "fastest",
 ) -> Optional[Dict[str, List[str]]]:
     """Read a JSONL cache file. Returns ``None`` if absent, malformed,
-    or truncated. The header line records the expected count; we cross-
-    check against the body length to detect partial writes (e.g. from
-    an interrupted previous run).
+    truncated, or written by a different algorithm. The header line
+    records the expected count; we cross-check against the body length to
+    detect partial writes (e.g. from an interrupted previous run). v1
+    headers carry no algorithm and count as ``"bfs"``.
     """
     if not cache_file.is_file():
         return None
@@ -299,6 +334,12 @@ def _load_cache(
             logger.warning(
                 "[canonical_routes] cache file missing header: %s — ignoring",
                 cache_file,
+            )
+            return None
+        if header.get("algorithm", "bfs") != algorithm:
+            logger.warning(
+                "[canonical_routes] cache file holds %s routes, %s wanted: %s, ignoring",
+                header.get("algorithm", "bfs"), algorithm, cache_file,
             )
             return None
         if header.get("trip_count") != len(routes):
@@ -325,6 +366,7 @@ def _load_cache(
 
 def _write_cache(
     cache_file: Path, routes: Dict[str, List[str]], cache_key: str,
+    algorithm: str = "fastest",
 ) -> None:
     """Write the JSONL cache atomically: temp file in the same dir,
     then rename. Avoids leaving partial writes that look like valid
@@ -339,7 +381,9 @@ def _write_cache(
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             header = {
                 "_meta": True,
-                "version": _CACHE_SCHEMA_VERSION,
+                "version": (_CACHE_SCHEMA_VERSION if algorithm == "bfs"
+                            else _FASTEST_CACHE_SCHEMA_VERSION),
+                "algorithm": algorithm,
                 "trip_count": len(routes),
                 "cache_key": cache_key,
                 "computed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -480,6 +524,74 @@ def _plain_bfs(
     return None
 
 
+def _parse_link_costs(network_path: Path) -> Dict[str, float]:
+    """Free-flow travel time of every link, keyed by link id.
+
+    Reads ``length`` and ``speed_limit`` with the SUMO adapter's defaults
+    and floors (``parse_canonical_network``), so the canonical routes and
+    the adapters' standalone routing see the same cost for every link.
+    """
+    costs: Dict[str, float] = {}
+    for _ev, el in ET.iterparse(str(network_path)):
+        if el.tag == "link":
+            lid = el.get("id")
+            if lid:
+                try:
+                    length = float(el.get("length") or "0")
+                except ValueError:
+                    length = 0.0
+                try:
+                    speed = float(el.get("speed_limit") or "13.9")
+                except ValueError:
+                    speed = 13.9
+                costs[lid] = free_flow_time_s(length, speed)
+            el.clear()
+    return costs
+
+
+def _route_one(
+    origin: str,
+    dest: str,
+    *,
+    adjacency: Dict[str, List[str]],
+    edge_lookup: Dict[Tuple[str, str], _LinkRef],
+    forbidden_moves: Dict[Tuple[str, str], FrozenSet[str]],
+    link_cost: Optional[Dict[str, float]],
+    algorithm: str,
+) -> Tuple[Optional[List[str]], bool]:
+    """Route one trip. Returns ``(path or None, used_unrestricted_fallback)``.
+
+    With turn restrictions, the restriction-respecting search runs first
+    and the unrestricted one only if it finds nothing, as before.
+    """
+    if algorithm == "bfs":
+        if forbidden_moves:
+            path = shortest_path_with_restrictions(
+                origin=origin, dest=dest, adjacency=adjacency,
+                edge_lookup=edge_lookup, forbidden_moves=forbidden_moves,
+            )
+            if path is None:
+                return _plain_bfs(adjacency, origin, dest), True
+            return path, False
+        return _plain_bfs(adjacency, origin, dest), False
+    if forbidden_moves:
+        path = fastest_path_with_restrictions(
+            origin=origin, dest=dest, adjacency=adjacency,
+            edge_lookup=edge_lookup, forbidden_moves=forbidden_moves,
+            link_cost=link_cost,
+        )
+        if path is None:
+            return fastest_path(
+                origin=origin, dest=dest, adjacency=adjacency,
+                edge_lookup=edge_lookup, link_cost=link_cost,
+            ), True
+        return path, False
+    return fastest_path(
+        origin=origin, dest=dest, adjacency=adjacency,
+        edge_lookup=edge_lookup, link_cost=link_cost,
+    ), False
+
+
 # ---------------------------------------------------------------------------
 # Serial driver
 # ---------------------------------------------------------------------------
@@ -491,16 +603,18 @@ def _compute_serial(
     demand_path: Path,
     feasible_trip_ids: Set[str],
     progress: bool,
+    algorithm: str = "fastest",
 ) -> Dict[str, List[str]]:
-    """Run the BFS in the calling process, one trip at a time.
+    """Route every trip in the calling process, one trip at a time.
 
-    Matches the legacy in-adapter BFS exactly: SCC-filter the network,
-    build forbidden-moves from turn restrictions, then for each feasible
-    trip call ``shortest_path_with_restrictions`` (state-aware) and fall
-    back to plain BFS when no restriction-respecting path exists.
+    Matches the adapters' standalone routing exactly: SCC-filter the
+    network, build forbidden-moves from turn restrictions, then for each
+    feasible trip run the restriction-respecting search and fall back to
+    the unrestricted one when it finds no path (see ``_route_one``).
     """
     nodes, adjacency, edge_lookup = _parse_network_for_routing(network_path)
     nodes, adjacency, edge_lookup = _scc_filter(nodes, adjacency, edge_lookup)
+    link_cost = _parse_link_costs(network_path) if algorithm != "bfs" else None
 
     # Turn restrictions → forbidden-moves table (V5+).
     restrictions = parse_turn_restrictions(network_path)
@@ -514,7 +628,7 @@ def _compute_serial(
             ]
         forbidden_moves = build_forbidden_moves(restrictions, outgoing)
         logger.warning(
-            "[bfs] state-aware: %d turn restrictions, %s forbidden moves",
+            "[routes] state-aware: %d turn restrictions, %s forbidden moves",
             len(restrictions), _fmt_int(len(forbidden_moves)),
         )
 
@@ -543,19 +657,12 @@ def _compute_serial(
     # the final "done" line.
     last_progress_at = float("-inf")
     for i, (tid, origin, dest) in enumerate(work, start=1):
-        path: Optional[List[str]]
-        if forbidden_moves:
-            path = shortest_path_with_restrictions(
-                origin=origin, dest=dest,
-                adjacency=adjacency,
-                edge_lookup=edge_lookup,
-                forbidden_moves=forbidden_moves,
-            )
-            if path is None:
-                fallback_count += 1
-                path = _plain_bfs(adjacency, origin, dest)
-        else:
-            path = _plain_bfs(adjacency, origin, dest)
+        path, used_fallback = _route_one(
+            origin, dest, adjacency=adjacency, edge_lookup=edge_lookup,
+            forbidden_moves=forbidden_moves, link_cost=link_cost,
+            algorithm=algorithm,
+        )
+        fallback_count += used_fallback
         routes[tid] = path or []
 
         # Heartbeat every _PROGRESS_INTERVAL_S wall-clock seconds, not every
@@ -570,7 +677,8 @@ def _compute_serial(
 
     if fallback_count:
         logger.warning(
-            "[bfs] fallback   : %s trips used plain BFS (no restriction-respecting path)",
+            "[routes] fallback   : %s trips routed without turn restrictions "
+            "(no restriction-respecting path)",
             _fmt_int(fallback_count),
         )
     _warn_unroutable(routes)
@@ -592,7 +700,7 @@ def _warn_unroutable(routes: Dict[str, List[str]]) -> None:
         return
     sample = sorted(tid for tid, p in routes.items() if not p)[:5]
     logger.warning(
-        "[bfs] unroutable : %s feasible trip(s) produced empty routes "
+        "[routes] unroutable : %s feasible trip(s) produced empty routes "
         "(emitted as []); sample trip_ids=%s",
         _fmt_int(empty), sample,
     )
@@ -603,7 +711,7 @@ def _emit_progress(
 ) -> None:
     """Single column-aligned progress line. Format:
 
-        [bfs] progress  :   53,028/200,000 (26.5%)  ⏱  8h 30m   2,937 trips/s  w=16
+        [routes] progress  :   53,028/200,000 (26.5%)  ⏱  8h 30m   2,937 trips/s  w=16
 
     Width-aligned so successive lines stack cleanly in any log viewer.
     """
@@ -616,7 +724,7 @@ def _emit_progress(
     total_str = _fmt_int(total)
     width = len(total_str)
     logger.warning(
-        "[bfs] progress   : %*s/%s (%5.1f%%)  elapsed %-9s %6.0f trips/s  w=%d",
+        "[routes] progress   : %*s/%s (%5.1f%%)  elapsed %-9s %6.0f trips/s  w=%d",
         width, routed_str, total_str, pct,
         _fmt_dur(elapsed), rate, workers,
     )
@@ -633,7 +741,7 @@ def _emit_progress(
 _WORKER_STATE: Dict[str, object] = {}
 
 
-def _init_worker(network_path_str: str) -> None:
+def _init_worker(network_path_str: str, algorithm: str = "fastest") -> None:
     """Pool initializer: load the network and restrictions once per worker.
 
     A worker is handed only the network_path and rebuilds everything else
@@ -664,6 +772,10 @@ def _init_worker(network_path_str: str) -> None:
     _WORKER_STATE["adjacency"] = adjacency
     _WORKER_STATE["edge_lookup"] = edge_lookup
     _WORKER_STATE["forbidden_moves"] = forbidden_moves
+    _WORKER_STATE["algorithm"] = algorithm
+    _WORKER_STATE["link_cost"] = (
+        _parse_link_costs(network_path) if algorithm != "bfs" else None
+    )
 
 
 def _route_chunk(
@@ -679,21 +791,16 @@ def _route_chunk(
     adjacency = _WORKER_STATE["adjacency"]
     edge_lookup = _WORKER_STATE["edge_lookup"]
     forbidden_moves = _WORKER_STATE["forbidden_moves"]
+    link_cost = _WORKER_STATE["link_cost"]
+    algorithm = _WORKER_STATE["algorithm"]
 
     out: List[Tuple[str, List[str]]] = []
     for trip_id, origin, dest in chunk:
-        path: Optional[List[str]]
-        if forbidden_moves:
-            path = shortest_path_with_restrictions(
-                origin=origin, dest=dest,
-                adjacency=adjacency,
-                edge_lookup=edge_lookup,
-                forbidden_moves=forbidden_moves,
-            )
-            if path is None:
-                path = _plain_bfs(adjacency, origin, dest)
-        else:
-            path = _plain_bfs(adjacency, origin, dest)
+        path, _used_fallback = _route_one(
+            origin, dest, adjacency=adjacency, edge_lookup=edge_lookup,
+            forbidden_moves=forbidden_moves, link_cost=link_cost,
+            algorithm=algorithm,
+        )
         out.append((trip_id, path or []))
     return out
 
@@ -705,8 +812,9 @@ def _compute_parallel(
     feasible_trip_ids: Set[str],
     workers: int,
     progress: bool,
+    algorithm: str = "fastest",
 ) -> Dict[str, List[str]]:
-    """Parallel BFS via multiprocessing.Pool.
+    """Parallel routing via multiprocessing.Pool.
 
     Chunks the sorted-by-trip_id work list into ``workers`` slices,
     one per worker; each slice is processed serially inside its
@@ -765,7 +873,7 @@ def _compute_parallel(
     with ctx.Pool(
         processes=workers,
         initializer=_init_worker,
-        initargs=(str(network_path),),
+        initargs=(str(network_path), algorithm),
     ) as pool:
         # imap (not imap_unordered) preserves submission order, which
         # is what we need for deterministic output.
@@ -793,6 +901,7 @@ def compute_canonical_routes_for_scenario(
     workers: int = 1,
     cache_root: Optional[Path] = None,
     supported_modes: Optional[Set[str]] = None,
+    algorithm: str = "fastest",
 ) -> Dict[str, List[str]]:
     """One-shot helper: derive the feasibility set + compute routes.
 
@@ -812,4 +921,5 @@ def compute_canonical_routes_for_scenario(
         feasible_trip_ids=feasible,
         workers=workers,
         cache_root=cache_root,
+        algorithm=algorithm,
     )

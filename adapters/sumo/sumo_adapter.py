@@ -426,23 +426,26 @@ def build_sumo_routes_xml(
     Only trips in ``feasible`` (the shared cross-engine set) get routed.
 
     There are two ways routes get computed. If ``canonical_routes`` is
-    passed in (the shared BFS output from
+    passed in (the shared output of
     ``adapters.common.canonical_routes.compute_canonical_routes``), we skip
-    the inline BFS and just read the pre-computed
+    our own routing and just read the pre-computed
     ``Dict[trip_id, List[node_id]]``. Both the SUMO and MATSim adapters
-    accept the same dict, so a scenario pays the BFS cost once, not twice.
-    If it's ``None`` (the standalone CLI path), we run our own state-aware
-    BFS in the loop, same as before Phase 14.
+    accept the same dict, so a scenario pays the routing cost once, not
+    twice. If it's ``None`` (the standalone CLI path), we route each trip
+    here with the same search the shared module uses by default: the
+    fastest free-flow path (``pipeline.network.routing``).
 
-    Either way the BFS is state-aware (V5+): it honors OSM turn
-    restrictions, and when no restriction-respecting path exists it falls
-    back to plain BFS so the trip still gets rendered. On real OSM networks
-    turn restrictions don't actually disconnect any OD pair, so this
-    fallback is rare.
+    Either way routing honors OSM turn restrictions (V5+), and when no
+    restriction-respecting path exists it falls back to the same search
+    without restrictions so the trip still gets rendered. On real OSM
+    networks turn restrictions don't actually disconnect any OD pair, so
+    this fallback is rare.
     """
+    from pipeline.network.routing import (
+        fastest_path, fastest_path_with_restrictions, free_flow_time_s,
+    )
     from pipeline.network.turn_restrictions import (
         parse_turn_restrictions, build_forbidden_moves,
-        shortest_path_with_restrictions,
     )
 
     from adapters.common.vehicle_types import (
@@ -463,8 +466,10 @@ def build_sumo_routes_xml(
     # the same local counters so the logging looks identical on both paths.
     using_shared_routes = canonical_routes is not None
     forbidden_moves: dict = {}
+    link_cost: Dict[str, float] = {}
     network_path = demand_path.parent / "network.xml"
     if not using_shared_routes:
+        link_cost = {lk.id: free_flow_time_s(lk.length, lk.speed) for lk in graph.links}
         # Turn restrictions are a V5+ thing; older networks hand back an empty
         # list, and then state-aware BFS is just plain BFS.
         restrictions = parse_turn_restrictions(network_path)
@@ -479,7 +484,7 @@ def build_sumo_routes_xml(
                 ]
             forbidden_moves = build_forbidden_moves(restrictions, outgoing_links_by_node)
             logger.info(
-                "[sumo] state-aware BFS: %d turn restrictions, %d forbidden (via,from)→to entries",
+                "[sumo] state-aware routing: %d turn restrictions, %d forbidden (via,from)→to entries",
                 len(restrictions), len(forbidden_moves),
             )
     else:
@@ -492,7 +497,7 @@ def build_sumo_routes_xml(
     restriction_fallbacks = 0
 
     from pipeline.progress import ProgressBar
-    pb = ProgressBar(total=len(feasible), desc="Routing trips (BFS)")
+    pb = ProgressBar(total=len(feasible), desc="Routing trips")
 
     with demand_path.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -505,23 +510,30 @@ def build_sumo_routes_xml(
             dest = (row.get("destination_node_id") or "").strip()
             depart = (row.get("departure_time_s") or "").strip()
 
-            # Use the pre-computed route if we have one, else run the inline
-            # BFS. The two produce byte-identical paths per trip_id, which
-            # tests/test_canonical_routes.py::TestByteIdentityVsLegacy pins down.
+            # Use the pre-computed route if we have one, else route here. The
+            # two produce byte-identical paths per trip_id, which
+            # tests/test_canonical_routes.py pins down.
             if using_shared_routes:
                 path_nodes = canonical_routes.get(trip_id) or None
             elif forbidden_moves:
-                path_nodes = shortest_path_with_restrictions(
+                path_nodes = fastest_path_with_restrictions(
                     origin=origin, dest=dest,
                     adjacency=graph.adjacency,
                     edge_lookup=graph.edge_lookup,
                     forbidden_moves=forbidden_moves,
+                    link_cost=link_cost,
                 )
                 if path_nodes is None:
                     restriction_fallbacks += 1
-                    path_nodes = shortest_path_nodes(graph.adjacency, origin, dest)
+                    path_nodes = fastest_path(
+                        origin=origin, dest=dest, adjacency=graph.adjacency,
+                        edge_lookup=graph.edge_lookup, link_cost=link_cost,
+                    )
             else:
-                path_nodes = shortest_path_nodes(graph.adjacency, origin, dest)
+                path_nodes = fastest_path(
+                    origin=origin, dest=dest, adjacency=graph.adjacency,
+                    edge_lookup=graph.edge_lookup, link_cost=link_cost,
+                )
 
             if not path_nodes or len(path_nodes) < 2:
                 route_failures.append(trip_id)
@@ -552,7 +564,7 @@ def build_sumo_routes_xml(
     if forbidden_moves:
         logger.info(
             "[sumo] %d trips had no restriction-respecting path "
-            "(fell back to plain BFS); %d total trips routed.",
+            "(routed without restrictions); %d total trips routed.",
             restriction_fallbacks, len(feasible) - len(route_failures),
         )
 
@@ -626,8 +638,8 @@ def prepare_sumo_inputs(
     scc_links = [lk for lk in graph.links
                  if lk.from_node in scc_node_ids and lk.to_node in scc_node_ids]
     # Rebuild adjacency and edge_lookup against the filtered links, and don't
-    # skip this. shortest_path_nodes (the BFS) reads these two indices to
-    # route every trip; leave them stale and the BFS finds no edges, every
+    # skip this. The router reads these two indices to route every trip;
+    # leave them stale and it finds no edges, every
     # trip falls into the "SCC-feasible but SUMO failed to route" bucket, and
     # routes.rou.xml comes out empty. Found via audit_fairness Q3=0 on
     # chicago_1k_car smoke2 (Pitzer 2026-04-27).

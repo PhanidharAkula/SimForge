@@ -58,7 +58,9 @@ _KNOWN_ENGINE_OPTIONS: Dict[str, frozenset] = {
 # writing different prepared files for the same bundle, so a cache built by
 # older code gets rebuilt rather than reused. "2026-09-28-route-end": MATSim
 # trips now end on the shared route's last link (end_link_mode "route").
-_PREP_VERSION = "2026-09-28-route-end"
+# "2026-10-20-fastest-routes": the shared routes are fastest free-flow
+# routes instead of fewest-link BFS routes.
+_PREP_VERSION = "2026-10-20-fastest-routes"
 
 
 def _matsim_config_from_options(opts: Optional[dict]):
@@ -353,7 +355,7 @@ class BenchmarkHarness:
             try:
                 legacy_file.rename(target_file)
                 logger.warning(
-                    "[bfs] migrated   : %s -> %s (Phase 14.13 cache hoist)",
+                    "[routes] migrated   : %s -> %s (Phase 14.13 cache hoist)",
                     legacy_file, target_file,
                 )
             except OSError as e:
@@ -362,7 +364,7 @@ class BenchmarkHarness:
                 # migration fails, the cache miss just triggers a recompute,
                 # which is correct, if slow.
                 logger.warning(
-                    "[bfs] migration failed (%s): %s -> %s",
+                    "[routes] migration failed (%s): %s -> %s",
                     type(e).__name__, legacy_file, target_file,
                 )
 
@@ -411,7 +413,7 @@ class BenchmarkHarness:
         # adapters/common/canonical_routes.py: BFS lifecycle events
         # are always-on, INFO is reserved for verbose-only chatter).
         logger.warning(
-            "[bfs] start      : scenario=%s workers=%d cache=%s",
+            "[routes] start      : scenario=%s workers=%d cache=%s",
             scenario_id, workers, cache_root,
         )
         routes = compute_canonical_routes_for_scenario(

@@ -138,13 +138,19 @@ class TestParseNetwork:
 
 class TestRealBundledNetwork:
     def test_scc_covers_almost_every_node(self, bundled_scenario):
-        """For a clean OSM extract, SCC should cover ≥95 % of nodes."""
+        """For a clean OSM extract, SCC should cover ≥90 % of nodes.
+
+        Car-only networks lose some nodes to one-way stubs that the bbox cuts
+        off; the smallest box (chicago_1k_car, 2 km) keeps 93.1 %, the others
+        96-99 %. The pre-2026-10 bundles kept footways, whose dense two-way
+        mesh pushed coverage above 95 %.
+        """
         scc, total_nodes, total_links, scc_links = largest_scc_from_network(
             bundled_scenario / "network.xml"
         )
         assert len(scc) > 0
         coverage = len(scc) / total_nodes
-        assert coverage >= 0.95, (
+        assert coverage >= 0.90, (
             f"{bundled_scenario.name}: SCC covers only {coverage:.1%} of nodes"
         )
         assert scc_links > 0

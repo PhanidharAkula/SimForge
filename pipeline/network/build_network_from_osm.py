@@ -129,6 +129,7 @@ DEFAULT_SPEEDS_MPS = {
     "residential": 11.1,    # 40 km/h
     "living_street": 5.6,   # 20 km/h
     "unclassified": 11.1,   # 40 km/h
+    "road": 11.1,           # 40 km/h (OSM's "unknown road type")
     "service": 8.3,         # 30 km/h
 }
 
@@ -816,8 +817,9 @@ def main():
     )
     parser.add_argument(
         "--network-type", type=str, default="drive",
-        choices=["drive", "walk", "bike", "all"],
-        help="OSM network type (default: drive)"
+        choices=["drive", "drive_service", "walk", "bike", "all"],
+        help="OSM network type (default: drive). A local PBF supports drive, "
+             "drive_service and all; walk and bike need the Overpass path"
     )
     parser.add_argument(
         "--crs", type=str, default="EPSG:4326",

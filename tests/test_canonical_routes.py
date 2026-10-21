@@ -57,20 +57,26 @@ pytestmark = [
 # in-adapter BFS so the byte-identity test is self-contained)
 # ---------------------------------------------------------------------------
 
-def _legacy_inline_bfs_paths(scenario_dir: Path) -> Dict[str, List[str]]:
-    """Replicate the BFS loop embedded in
+def _legacy_inline_bfs_paths(
+    scenario_dir: Path, algorithm: str = "bfs",
+) -> Dict[str, List[str]]:
+    """Replicate the routing loop embedded in
     ``adapters/sumo/sumo_adapter.py:build_sumo_routes_xml`` and
     ``adapters/matsim/matsim_adapter.py:build_matsim_plans_xml``.
 
     This helper stays equivalent to those adapter loops so the
-    byte-identity test is meaningful: it is the reference the shared BFS
-    is checked against. If the adapters change the BFS call pattern, this
-    helper changes with them.
+    byte-identity test is meaningful: it is the reference the shared
+    routes are checked against. ``algorithm="fastest"`` is the adapters'
+    current search (``pipeline.network.routing``); ``"bfs"`` is the v1 one.
+    If the adapters change the call pattern, this helper changes with them.
     """
     from adapters.common.feasibility import feasible_trip_ids
     from adapters.sumo.sumo_adapter import (
         parse_canonical_network,
         shortest_path_nodes,
+    )
+    from pipeline.network.routing import (
+        fastest_path, fastest_path_with_restrictions, free_flow_time_s,
     )
     from pipeline.network.scc import compute_largest_scc
     from pipeline.network.turn_restrictions import (
@@ -83,6 +89,7 @@ def _legacy_inline_bfs_paths(scenario_dir: Path) -> Dict[str, List[str]]:
     demand_path = scenario_dir / "demand.csv"
 
     graph = parse_canonical_network(network_path)
+    link_cost = {lk.id: free_flow_time_s(lk.length, lk.speed) for lk in graph.links}
 
     # SCC filter (matches sumo_adapter.py:605-624 and equivalent in
     # matsim adapter): rebuild adjacency + edge_lookup over the SCC.
@@ -126,14 +133,28 @@ def _legacy_inline_bfs_paths(scenario_dir: Path) -> Dict[str, List[str]]:
                 continue
             origin = (row.get("origin_node_id") or "").strip()
             dest = (row.get("destination_node_id") or "").strip()
-            path = shortest_path_with_restrictions(
-                origin=origin, dest=dest,
-                adjacency=scc_adjacency,
-                edge_lookup=scc_edge_lookup,
-                forbidden_moves=forbidden_moves,
-            )
-            if path is None:
-                path = shortest_path_nodes(scc_adjacency, origin, dest)
+            if algorithm == "bfs":
+                path = shortest_path_with_restrictions(
+                    origin=origin, dest=dest,
+                    adjacency=scc_adjacency,
+                    edge_lookup=scc_edge_lookup,
+                    forbidden_moves=forbidden_moves,
+                )
+                if path is None:
+                    path = shortest_path_nodes(scc_adjacency, origin, dest)
+            else:
+                path = fastest_path_with_restrictions(
+                    origin=origin, dest=dest,
+                    adjacency=scc_adjacency,
+                    edge_lookup=scc_edge_lookup,
+                    forbidden_moves=forbidden_moves,
+                    link_cost=link_cost,
+                )
+                if path is None:
+                    path = fastest_path(
+                        origin=origin, dest=dest, adjacency=scc_adjacency,
+                        edge_lookup=scc_edge_lookup, link_cost=link_cost,
+                    )
             paths[trip_id] = path or []
     return paths
 
@@ -341,12 +362,13 @@ class TestByteIdentityVsLegacy:
         BFS loop, per trip_id. This is the load-bearing invariant: the
         adapters' route XML byte-identity downstream depends on it.
         """
-        legacy = _legacy_inline_bfs_paths(bundled_scenario)
+        legacy = _legacy_inline_bfs_paths(bundled_scenario, algorithm="bfs")
         new = compute_canonical_routes(
             scenario_dir=bundled_scenario,
             feasible_trip_ids=set(legacy.keys()),
             workers=1,
             cache_root=tmp_path,
+            algorithm="bfs",
         )
         assert set(legacy.keys()) == set(new.keys()), (
             "trip_id set differs between legacy and new implementations"
@@ -356,6 +378,27 @@ class TestByteIdentityVsLegacy:
                 f"trip {tid}: path mismatch\n"
                 f"  legacy:  {legacy[tid]}\n"
                 f"  new:     {new[tid]}"
+            )
+
+    def test_fastest_byte_identical_to_inline_fastest(
+        self, bundled_scenario: Path, tmp_path: Path
+    ) -> None:
+        """The default shared routes (fastest free-flow) equal the adapters'
+        own standalone routing per trip_id, so routes.rou.xml and plans.xml
+        come out the same whichever path built them."""
+        inline = _legacy_inline_bfs_paths(bundled_scenario, algorithm="fastest")
+        new = compute_canonical_routes(
+            scenario_dir=bundled_scenario,
+            feasible_trip_ids=set(inline.keys()),
+            workers=1,
+            cache_root=tmp_path,
+        )
+        assert set(inline.keys()) == set(new.keys())
+        for tid in sorted(inline.keys()):
+            assert inline[tid] == new[tid], (
+                f"trip {tid}: path mismatch\n"
+                f"  inline:  {inline[tid]}\n"
+                f"  shared:  {new[tid]}"
             )
 
 
