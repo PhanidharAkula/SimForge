@@ -13,7 +13,7 @@ network.xml  ───┬──►  nodes.nod.xml
                 │     edges.edg.xml
                 └──►  net.net.xml (via netconvert)
 
-demand.csv   ──────►  routes.rou.xml
+demand.csv   ──────►  routes.rou.xml ──►  connections.con.xml (route moves, into netconvert)
 
 signals.xml  ──────►  (embedded in net.net.xml)
 
@@ -81,10 +81,12 @@ meters, which used to produce sub-meter lane lengths):
 ```bash
 netconvert --node-files nodes.nod.xml \
            --edge-files edges.edg.xml \
+           --connection-files connections.con.xml \
            --output-file net.net.xml \
-           --proj.plain-geo \
-           --no-turnarounds
+           --proj.plain-geo
 ```
+
+`connections.con.xml` declares every edge-to-edge move the routes make (`<connection from="a" to="b"/>`, lanes left to netconvert), so the routes are built first and netconvert runs after them. Left to itself, netconvert guesses each junction's connections and drops some moves the shared routes use: every U-turn under `--no-turnarounds` (passed until 2026-10) and a few ordinary turns at junctions whose geometry it reads as ambiguous. MATSim drives any move the routes make, and SUMO loads such a route too (`--ignore-route-errors`) but strands the vehicle at the missing move until a jam teleport carries it on. In the v1 bundles 0.3% to 9.3% of trips per scenario hit one. After netconvert the adapter checks that `net.net.xml` has a connection for every route move and fails the prep if one is missing.
 
 This generates:
 
@@ -269,6 +271,7 @@ The adapter generates the following files in the output directory:
 | `edges.edg.xml`  | SUMO edge definitions             | network.xml |
 | `net.net.xml`    | Complete SUMO network             | netconvert  |
 | `routes.rou.xml` | Vehicle routes                    | demand.csv  |
+| `connections.con.xml` | Every move the routes make, input to netconvert | routes.rou.xml |
 | `toy.sumocfg`    | Simulation configuration          | config.xml  |
 | `tripinfo.xml`   | **(Output)** Trip completion data | SUMO run    |
 | `stats.xml`      | **(Output)** Vehicle and teleport counts (`<vehicles>`, `<teleports>`), read into `metrics.sumo_statistics` | SUMO run |

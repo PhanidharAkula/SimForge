@@ -8,6 +8,16 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+### SUMO's network carries every route move (2026-10-22)
+
+SUMO's compiled network lacked some of the moves the shared routes make, so SUMO did not drive exactly the routes MATSim drove. Every SUMO run is repeated. (Branch `tits-rev1-protocol`.)
+
+- **Every route move is now a connection in `net.net.xml` (bug fix).** The adapter ran netconvert with `--no-turnarounds` (since 2026-01, before the shared routes existed) and let it guess each junction's connections. The router allows any move OSM does not restrict, U-turns included, and MATSim drives the routes as given, but SUMO's network had no connection for any U-turn nor for a few ordinary turns at junctions netconvert read as ambiguous. SUMO still loaded those routes (`--ignore-route-errors`), then held each vehicle at the missing move until a jam teleport after 300 s carried it on, blocking the edge meanwhile; with teleporting off the vehicle never moved. Trips whose route used such a move (seed 42; chicago_1k, nyc_10k, la_50k, chicago_200k, nyc_500k): 9.3%, 0.3%, 3.9%, 3.8%, 4.6% in the v1 runs and 0.9%, 3.75%, 6.4%, 0.8%, 5.7% on the 2026-10-20 bundles. At chicago_1k on the new bundle those 9 trips are exactly the 9 trips SUMO teleported.
+- **The fix.** The routes are now built before netconvert; `connections.con.xml` declares every edge-to-edge move they make (`route_moves`, `build_sumo_connections_xml`), netconvert reads it through `--connection-files`, and `--no-turnarounds` is gone. After netconvert, `missing_route_moves` checks `net.net.xml` and the prep fails if any route move has no connection. Rebuilt this way, none of the five 2026-10-20 networks misses a route move; dropping `--no-turnarounds` alone still left 0.04% to 1.26% of trips on a missing move.
+- **Prepared-input cache.** The prep version is now `2026-10-22-route-connections`, so SUMO caches built by older code are rebuilt.
+- **Tests.** New `tests/test_sumo_connections.py` (4 fast, 1 slow and `requires_sumo`). 747 tests in total; fast suite 599 passed, 148 skipped, 0 failed; full `--runslow` on Apple Silicon 732 passed, 15 skipped (13 where netconvert fails on the bundles there), 0 failed.
+- **Docs.** `adapters/sumo/MAPPING.md` (the netconvert command, why the connection file, the output files) and the test counts.
+
 ### Car-only networks and fastest-route pre-routing (2026-10-20)
 
 Two fixes that change every generated bundle and every route, so all five bundles are regenerated and all runs repeated. (Working tree on branch `tits-rev1-protocol`; pending commit.)

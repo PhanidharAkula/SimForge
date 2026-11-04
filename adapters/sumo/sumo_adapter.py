@@ -7,7 +7,8 @@ What this module does:
   signals if present).
 - Summarizes it: node/link/trip counts, time horizon, that sort of thing.
 - Writes the SUMO inputs into an output directory:
-    - net.net.xml   : edges and lanes from the canonical network.xml
+    - net.net.xml   : edges and lanes from the canonical network.xml, with a
+                      connection for every move the routes make
     - routes.rou.xml: vehicles and routes from the canonical demand.csv
     - toy.sumocfg   : the SUMO config that ties them together
 
@@ -414,6 +415,59 @@ def build_sumo_edges_xml(graph: NetworkGraph) -> str:
     return "\n".join(lines)
 
 
+_ROUTE_EDGES = re.compile(r'<route id="[^"]*" edges="([^"]*)"')
+
+
+def route_moves(routes_xml: str) -> List[Tuple[str, str]]:
+    """Every edge-to-edge move the routes in ``routes_xml`` make, sorted.
+
+    A move is a pair of consecutive edges on a route: the vehicle leaves the
+    first at their shared node and enters the second. A one-edge route makes
+    no move.
+    """
+    moves: Set[Tuple[str, str]] = set()
+    for m in _ROUTE_EDGES.finditer(routes_xml):
+        edges = m.group(1).split()
+        moves.update(zip(edges[:-1], edges[1:]))
+    return sorted(moves)
+
+
+def build_sumo_connections_xml(moves: List[Tuple[str, str]]) -> str:
+    """Build the netconvert connection file that declares every route move.
+
+    netconvert guesses each junction's connections itself and leaves some
+    moves out: every turnaround under ``--no-turnarounds`` (which the adapter
+    passed until 2026-10), and a few ordinary turns at junctions whose
+    geometry it reads as ambiguous. The shared routes allow both (only OSM
+    turn restrictions forbid a move, as in MATSim), so declaring the moves
+    here makes the compiled network carry every move a route makes. Lanes are
+    left out, so netconvert picks them.
+    """
+    lines: List[str] = ['<?xml version="1.0" encoding="UTF-8"?>', '<connections>']
+    for a, b in moves:
+        lines.append(f'    <connection from="{a}" to="{b}"/>')
+    lines.append('</connections>')
+    return "\n".join(lines)
+
+
+def missing_route_moves(net_path: Path, moves: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
+    """The moves in ``moves`` that net.net.xml has no connection for.
+
+    Internal (junction) connections, whose ``from`` starts with ":", are
+    skipped; a move counts as present when any lane of the first edge
+    connects to any lane of the second.
+    """
+    present: Set[Tuple[str, str]] = set()
+    for _, el in ET.iterparse(net_path):
+        if el.tag == "connection":
+            frm = el.get("from", "")
+            if not frm.startswith(":"):
+                present.add((frm, el.get("to", "")))
+        if el.tag in ("connection", "edge", "junction"):
+            el.clear()
+    return [m for m in moves if m not in present]
+
+
 def build_sumo_routes_xml(
     summary: ScenarioSummary,
     graph: NetworkGraph,
@@ -600,11 +654,12 @@ def prepare_sumo_inputs(
 
     Makes output_dir, builds a ScenarioSummary, parses the network into a
     graph, and writes:
-      - nodes.nod.xml  (SUMO nodes, input to netconvert)
-      - edges.edg.xml  (SUMO edges, input to netconvert)
-      - net.net.xml    (netconvert's output)
-      - routes.rou.xml (a vehicle and route per trip that has a valid path)
-      - toy.sumocfg    (ties net and routes together with the time horizon)
+      - nodes.nod.xml       (SUMO nodes, input to netconvert)
+      - edges.edg.xml       (SUMO edges, input to netconvert)
+      - routes.rou.xml      (a vehicle and route per trip that has a valid path)
+      - connections.con.xml (every move the routes make, input to netconvert)
+      - net.net.xml         (netconvert's output; checked to carry every route move)
+      - toy.sumocfg         (ties net and routes together with the time horizon)
     """
     scenario_root = scenario_root.resolve()
     output_dir = output_dir.resolve()
@@ -664,6 +719,37 @@ def prepare_sumo_inputs(
     edges_path = output_dir / "edges.edg.xml"
     edges_path.write_text(edges_content, encoding="utf-8")
 
+    # The shared feasibility set: every engine simulates exactly this subset.
+    # SUMO only does cars for now, so transit/bike/walk trips drop out of the
+    # set here, which keeps the cross-engine Q3 audit on one common target.
+    feasible, feas_report = _feasibility.feasible_trip_ids(
+        network_path, demand_path, supported_modes={"car"},
+    )
+    _feasibility.log_report(feas_report, engine="sumo")
+    _feasibility.write_feasibility_report(feas_report, output_dir / "feasibility_report.json")
+
+    # Build the routes. If the caller already computed canonical routes via
+    # adapters.common.canonical_routes.compute_canonical_routes, we use those
+    # and skip the inline routing. Routing reads only the canonical graph, so
+    # it runs before netconvert: the connection file below comes from it.
+    routes_content = build_sumo_routes_xml(
+        summary, graph, demand_path, feasible,
+        canonical_routes=canonical_routes,
+    )
+    routes_path = output_dir / "routes.rou.xml"
+    routes_path.write_text(routes_content, encoding="utf-8")
+
+    # Declare every move the routes make, so the compiled network has a
+    # connection for each one. Without this, netconvert left out every U-turn
+    # (the adapter passed --no-turnarounds until 2026-10) and a few ordinary
+    # turns; SUMO still loaded those routes (--ignore-route-errors) but
+    # stranded each vehicle at the missing move until a jam teleport moved it
+    # on, while MATSim drove the same route straight through. 0.3% to 9.3% of
+    # trips per v1 scenario hit one (found 2026-10-22).
+    moves = route_moves(routes_content)
+    connections_path = output_dir / "connections.con.xml"
+    connections_path.write_text(build_sumo_connections_xml(moves), encoding="utf-8")
+
     # Run netconvert to generate proper net.net.xml. Resolve the binary
     # venv-aware (PATH, then the interpreter's own bin/) so unactivated
     # invocations still find the eclipse-sumo wheel's executables.
@@ -684,9 +770,9 @@ def prepare_sumo_inputs(
                 netconvert_bin,
                 "--node-files", str(nodes_path),
                 "--edge-files", str(edges_path),
+                "--connection-files", str(connections_path),
                 "--output-file", str(net_path),
                 "--proj.plain-geo",
-                "--no-turnarounds",
             ],
             check=False,
             capture_output=True,
@@ -731,24 +817,16 @@ def prepare_sumo_inputs(
             "  Re-install with:  uv pip install -r requirements.lock"
         ) from exc
 
-    # The shared feasibility set: every engine simulates exactly this subset.
-    # SUMO only does cars for now, so transit/bike/walk trips drop out of the
-    # set here, which keeps the cross-engine Q3 audit on one common target.
-    feasible, feas_report = _feasibility.feasible_trip_ids(
-        network_path, demand_path, supported_modes={"car"},
-    )
-    _feasibility.log_report(feas_report, engine="sumo")
-    _feasibility.write_feasibility_report(feas_report, output_dir / "feasibility_report.json")
-
-    # Build the routes. If the caller already computed canonical routes via
-    # adapters.common.canonical_routes.compute_canonical_routes, we use those
-    # and skip the inline BFS.
-    routes_content = build_sumo_routes_xml(
-        summary, graph, demand_path, feasible,
-        canonical_routes=canonical_routes,
-    )
-    routes_path = output_dir / "routes.rou.xml"
-    routes_path.write_text(routes_content, encoding="utf-8")
+    # Every route move must now exist in the compiled network. If one does
+    # not, SUMO would silently strand vehicles there (see above), so stop.
+    missing = missing_route_moves(net_path, moves)
+    if missing:
+        raise RuntimeError(
+            f"net.net.xml has no connection for {len(missing)} of the {len(moves)} "
+            f"moves the routes make, so SUMO cannot drive those routes as given. "
+            f"First: {', '.join(f'{a}->{b}' for a, b in missing[:5])}"
+        )
+    logger.info("[sumo] all %d route moves present in net.net.xml", len(moves))
 
     # Minimal SUMO config referencing the above files
     cfg_content = f"""<?xml version="1.0" encoding="UTF-8"?>

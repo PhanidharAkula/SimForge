@@ -59,8 +59,10 @@ _KNOWN_ENGINE_OPTIONS: Dict[str, frozenset] = {
 # older code gets rebuilt rather than reused. "2026-09-28-route-end": MATSim
 # trips now end on the shared route's last link (end_link_mode "route").
 # "2026-10-20-fastest-routes": the shared routes are fastest free-flow
-# routes instead of fewest-link BFS routes.
-_PREP_VERSION = "2026-10-20-fastest-routes"
+# routes instead of fewest-link BFS routes. "2026-10-22-route-connections":
+# SUMO's net.net.xml carries a connection for every route move (U-turns
+# included) and prep fails if one is missing.
+_PREP_VERSION = "2026-10-22-route-connections"
 
 
 def _matsim_config_from_options(opts: Optional[dict]):

@@ -501,7 +501,7 @@ Census-calibrated balances realism with reproducibility at zero cost.
 
 ### 6.1 Test Suite Organization
 
-A representative subset (the full 35-file table with per-file counts lives
+A representative subset (the full 36-file table with per-file counts lives
 in `TESTING.md` and `CONTRIBUTING.md`):
 
 | Test File                         | Tests   | Scope                             |
@@ -517,7 +517,7 @@ in `TESTING.md` and `CONTRIBUTING.md`):
 | `test_validator.py`               | 2       | Bundle validation checks          |
 | `test_scenario_data_integrity.py` | 36 × N  | 36 checks per bundle present (180 with all 5) |
 | `test_pipeline_e2e.py`            | 20      | Bad data, routing, robustness     |
-| **Total (all 35 files)**          | **742** | Fast tier 595 by default; full gate via `--runslow` |
+| **Total (all 36 files)**          | **747** | Fast tier 599 by default; full gate via `--runslow` |
 
 ### 6.2 Determinism Guarantees
 
