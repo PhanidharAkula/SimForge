@@ -30,6 +30,7 @@ import xml.etree.ElementTree as ET
 from typing import Dict, List, Tuple, Set, Optional
 
 from adapters.common import feasibility as _feasibility
+from adapters.common.engine_binaries import run_engine_process
 
 logger = logging.getLogger(__name__)
 
@@ -765,7 +766,7 @@ def prepare_sumo_inputs(
         )
     net_path = output_dir / "net.net.xml"
     try:
-        nc_result = subprocess.run(
+        nc_result = run_engine_process(
             [
                 netconvert_bin,
                 "--node-files", str(nodes_path),
@@ -774,9 +775,6 @@ def prepare_sumo_inputs(
                 "--output-file", str(net_path),
                 "--proj.plain-geo",
             ],
-            check=False,
-            capture_output=True,
-            text=True,
             timeout=600,
         )
         # netconvert returns non-zero for warnings; only fail on actual errors
@@ -916,14 +914,7 @@ def run_sumo(
 
     start_time = time.monotonic()
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            cwd=config_path.parent,
-            check=False,
-        )
+        result = run_engine_process(cmd, timeout=timeout_s, cwd=config_path.parent)
         runtime = time.monotonic() - start_time
         if result.returncode != 0:
             error_lines = [

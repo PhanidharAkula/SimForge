@@ -8,6 +8,15 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+### Time limits stop the real SUMO process (2026-11-04)
+
+A SUMO or netconvert run that hit its time limit kept running in the background. (Branch `tits-rev1-protocol`.)
+
+- **The bug.** The eclipse-sumo wheel's `sumo` and `netconvert` are Python wrappers that start the real binary as a child process. `subprocess.run(timeout=...)` kills only the process it started, so the wrapper died and the real binary carried on, writing to the timed-out run's folder and using CPU and memory next to the runs that followed. With a 15 s limit, the real binary was still alive and writing 20 s later; in a gridlocked nyc_500k run it was still writing about 4 h past its limit. Outputs of completed runs are not affected, because each leftover process writes only to its own run's folder, but a timed-out run's partial `tripinfo.xml` could hold output from past the limit.
+- **The fix.** New `adapters.common.engine_binaries.run_engine_process` gives the command its own process group and kills the whole group on a timeout or any other exception, Ctrl-C included. `run_sumo`, netconvert in `prepare_sumo_inputs`, `adapters/sumo/cli.py` and `run.py` all launch through it. MATSim and DTALite are unchanged: `java` is the real binary in the container and DTALite runs in process.
+- **Tests.** New `tests/test_engine_process.py` (6); it fails with the old call put back. Two tests in `tests/test_run_benchmark.py` now fake the new call. 753 tests in total.
+- **Docs.** `adapters/sumo/MAPPING.md` and the test counts.
+
 ### SUMO's network carries every route move (2026-10-22)
 
 SUMO's compiled network lacked some of the moves the shared routes make, so SUMO did not drive exactly the routes MATSim drove. Every SUMO run is repeated. (Branch `tits-rev1-protocol`.)

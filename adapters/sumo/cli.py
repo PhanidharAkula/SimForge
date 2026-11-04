@@ -17,7 +17,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from adapters.common.engine_binaries import find_engine_binary
+from adapters.common.engine_binaries import find_engine_binary, run_engine_process
 
 from .sumo_adapter import prepare_sumo_inputs
 
@@ -60,13 +60,7 @@ def _run_sumo(
 
     start = time.monotonic()
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            check=False,
-        )
+        result = run_engine_process(cmd, timeout=timeout_s)
     except subprocess.TimeoutExpired:
         return False, time.monotonic() - start, f"SUMO timed out after {timeout_s}s"
 

@@ -376,7 +376,7 @@ sbatch cluster/jobs/05_nyc_500k_car.sbatch       # or any of cluster/jobs/01..05
 | `python generate.py --preset <name>`                    | Generate a scenario from a preset                                                                                                                             |
 | `python -m evaluation.analyze_benchmark <results.json>` | Print stats + coverage diagnostic                                                                                                                             |
 | `python -m evaluation.generate_plots    <results.json>` | Render the 10 thesis figures                                                                                                                                  |
-| `python -m pytest`                                      | Fast suite, default (~30 s; slow tests skipped). Full suite (747 tests with all 5 bundles, ~675 with the 3 tracked, ~20-30 min): `python -m pytest --runslow` |
+| `python -m pytest`                                      | Fast suite, default (~30 s; slow tests skipped). Full suite (753 tests with all 5 bundles, ~680 with the 3 tracked, ~20-30 min): `python -m pytest --runslow` |
 | `tools/clean.sh [--all]`                                | Wipe regenerable caches (`--all` includes `cache/`)                                                                                                           |
 
 ---
@@ -408,7 +408,7 @@ SimForge/
 ├── tools/                  # Operator utilities (clean.sh, download_osm.py)
 ├── runspecs/               # Benchmark YAML configurations
 ├── scenarios/              # Bundled canonical scenarios
-├── tests/                  # 747 unit & integration tests across 36 files (~675 with the 3 tracked bundles); a `slow` marker gates the heavy tests, default `pytest` skips them (run with `--runslow`)
+├── tests/                  # 753 unit & integration tests across 37 files (~680 with the 3 tracked bundles); a `slow` marker gates the heavy tests, default `pytest` skips them (run with `--runslow`)
 ├── run.py                  # Convenience CLI
 ├── generate.py             # Scenario generator entry point
 ├── setup_simforge.py       # One-command bootstrap

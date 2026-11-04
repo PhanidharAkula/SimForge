@@ -17,7 +17,7 @@ It provides a **canonical data schema**, **validated scenario bundles**, **deter
 - **HPC-deployed** on two OSC clusters (Pitzer + Cardinal, with cluster-specific SLURM tuning; the shared `$HOME` is also mounted on Ascend)
 - **Scales to ~420K SCC nodes / ~1.3M directed links** (NYC 500K tier; measured from the simulated networks) across Chicago, NYC, and LA at five demand tiers (1K → 500K trips)
 - **~70–72% demand realism** (vs. ~20–40% for uniform/gravity baselines), calibrated against US Census PUMS microdata, no paid survey data
-- **747 tests across 36 files** including byte-identity determinism guards, and Student's-t 95% CIs on every KPI; a `slow` marker gates the heavy engine / BFS-routing / huge-bundle tests, so the default `pytest` runs the fast suite (~30 s) and `pytest --runslow` runs the full sweep (~20-30 min)
+- **753 tests across 37 files** including byte-identity determinism guards, and Student's-t 95% CIs on every KPI; a `slow` marker gates the heavy engine / BFS-routing / huge-bundle tests, so the default `pytest` runs the fast suite (~30 s) and `pytest --runslow` runs the full sweep (~20-30 min)
 
 > Master's thesis · Miami University · 2024–2026
 
@@ -44,7 +44,7 @@ It provides a **canonical data schema**, **validated scenario bundles**, **deter
 | 95 % CIs on every KPI                                            | ✅ Complete (Student's t)                                                                                                                                  |
 | Execution Harness                                                | ✅ Complete (`run.py` + RunSpec)                                                                                                                           |
 | Metrics & Plots                                                  | ✅ Complete (10 thesis figures)                                                                                                                            |
-| Test Suite                                                       | ✅ 747 tests across 36 files (fast default `pytest` ~30 s: 599 pass, 148 skip; full `pytest --runslow` ~20-30 min; 13 SUMO netconvert tests skip on arm64) |
+| Test Suite                                                       | ✅ 753 tests across 37 files (fast default `pytest` ~30 s: 605 pass, 148 skip; full `pytest --runslow` ~20-30 min; 13 SUMO netconvert tests skip on arm64) |
 | Bundled scenarios: `chicago_1k_car`, `nyc_10k_car`, `la_50k_car` | ✅ Generated, validated, SHA-256-stamped manifests                                                                                                         |
 | Visualization Component (opt-in)                                 | ✅ Complete (7 map types, OD choropleths, link load, congestion, travel time, route diversity, animated flow)                                              |
 
@@ -187,7 +187,7 @@ SimForge/
 ├── lib/matsim-15.0/        # MATSim JAR + libs (see SETUP.md)
 ├── runs/                   # Simulation output (gitignored)
 ├── cache/                  # Overpass HTTP cache + US Census shapefiles (gitignored)
-├── tests/                  # pytest test suite (747 tests across 36 files; slow tests gated behind --runslow)
+├── tests/                  # pytest test suite (753 tests across 37 files; slow tests gated behind --runslow)
 ├── visualization/          # Opt-in geographic-map renderer
 ├── cluster/                # SLURM sbatch templates + example runs (OSC)
 ├── run.py                  # Main CLI entry point
@@ -238,8 +238,8 @@ LPSim, POLARIS, and QarSUMO were evaluated and rejected, see the engine evaluati
 ## 🧪 Testing
 
 ```bash
-pytest tests/ -v             # Fast suite (default, ~30 s): unit + small-bundle integration; slow tests skipped (this run: 599 pass, 148 skip)
-pytest tests/ -v --runslow   # Full suite (~20-30 min, pre-ship / CI gate): all 747 tests; 13 SUMO netconvert tests skip on Apple Silicon (arm64), they run on Linux
+pytest tests/ -v             # Fast suite (default, ~30 s): unit + small-bundle integration; slow tests skipped (this run: 605 pass, 148 skip)
+pytest tests/ -v --runslow   # Full suite (~20-30 min, pre-ship / CI gate): all 753 tests; 13 SUMO netconvert tests skip on Apple Silicon (arm64), they run on Linux
 pytest tests/ -v -k sumo     # SUMO-related tests only
 ```
 

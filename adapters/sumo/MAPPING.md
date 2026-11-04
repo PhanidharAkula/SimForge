@@ -246,6 +246,8 @@ single value). Both adapters thus pack vehicles identically into queues.
 | `end_time_s` | `--end <N>`, overriding the scenario end time in `toy.sumocfg` (the command line wins over the config file) |
 | `sumo_args` | a list appended to the command as given, e.g. `["--default.speeddev", "0", "--time-to-teleport", "-1"]` |
 
+The eclipse-sumo wheel's `sumo` and `netconvert` are Python wrappers that start the real binary as a child process, so the adapter launches them through `run_engine_process` (`adapters/common/engine_binaries.py`): each gets its own process group, and a timeout kills the whole group, real binary included.
+
 Everything else runs on SUMO 1.26.0 defaults, for example `--time-to-teleport 300`, `--max-depart-delay -1` and, in meso, `--meso-junction-control false` with `--meso-tauff 1.13`, `--meso-taufj 1.13`, `--meso-taujf 1.73`, `--meso-taujj 1.4`.
 
 ---

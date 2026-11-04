@@ -1,6 +1,6 @@
 # SimForge Test Suite
 
-**747 tests** across **36 test files** covering adapters, metrics, validation,
+**753 tests** across **37 test files** covering adapters, metrics, validation,
 data integrity, end-to-end pipeline, the canonical SCC algorithm, the shared
 feasibility filter, the mode-aware benchmark analyser, the cross-engine
 fairness audit, OSM network fetching (mocked), demand generators, the
@@ -9,7 +9,7 @@ total scales with the number of bundled scenarios in `scenarios/` because
 `test_scenario_data_integrity.py` is parametrized over each one (currently
 180 = 36 × 5 bundles; the params for the two huge bundles, 200k and 500k, are
 marked `@slow` and skipped by default). With only the 3 git-tracked bundles
-the suite collects ~675 tests.
+the suite collects ~680 tests.
 
 Pytest configuration lives in `pyproject.toml` (`[tool.pytest.ini_options]`)
 with strict-marker enforcement, `testpaths = ["tests"]`, and `--tb=short`.
@@ -120,8 +120,8 @@ Registered in `pyproject.toml`. `--strict-markers` rejects unknown markers.
 
 `slow` is the only marker with auto-skip plumbing: `tests/conftest.py` skips
 `@slow` tests unless `--runslow` is given, so the everyday `pytest` run stays
-fast (~30 s, this run 599 passed and 148 skipped) while `pytest --runslow` runs
-the full ~20-30 min gate (747 tests with all 5 bundles present). The `requires_*`
+fast (~30 s, this run 605 passed and 148 skipped) while `pytest --runslow` runs
+the full ~20-30 min gate (753 tests with all 5 bundles present). The `requires_*`
 markers are advisory (no auto-skip), they let
 contributors filter explicitly with `-m "not requires_java"`.
 
@@ -434,6 +434,10 @@ The network-type filter the PBF slicer applies: every highway type OSMnx's "driv
 
 Every move the shared routes make must exist in SUMO's compiled network, or SUMO strands the vehicle there until a jam teleport. Fast checks: `route_moves` lists each consecutive edge pair once, sorted, and none for a one-edge route; `build_sumo_connections_xml` declares exactly those moves and leaves lanes to netconvert; `missing_route_moves` ignores internal junction connections. The slow test (`requires_sumo`) prepares a bundle and checks that `connections.con.xml` declares every route move and `net.net.xml` has a connection for each; it skips on Apple Silicon, where netconvert fails on the bundles.
 
+### 37. `test_engine_process.py`, Engine process time limits (6 tests)
+
+`run_engine_process` returns the exit code and text output and honours the working folder. The eclipse-sumo wheel's `sumo` and `netconvert` are wrappers that start the real binary as a child, so a stand-in of the same shape, whose child keeps writing to a file, checks that the writing stops on a time limit, on Ctrl-C and through `run_sumo`. A last check pins that the adapter (netconvert and sumo), its CLI and `run.py` all launch through this function.
+
 ---
 
 ## Platform notes
@@ -490,7 +494,8 @@ scenarios are well below the threshold and never skip.
 | Network filter         | 44      | PBF car-road filter: OSMnx drive / drive_service rules, Overpass-style matching, end-to-end slice |
 | Fastest routing        | 10      | Fastest free-flow routes, turn restrictions, tie-break, algorithm switch, cache keys |
 | SUMO route connections | 5       | Every route move present in SUMO's compiled network: route moves, connection file, prep check |
-| **Total**              | **747** | Default `pytest` runs the **fast** suite only (~30 s, this run 599 passed and 148 skipped): unit tests plus small-bundle integration, with the `@slow` engine / BFS-routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship / CI gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **747** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~675** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
+| Engine process         | 6       | A time limit or Ctrl-C stops the real engine process behind a wrapper; every SUMO launch uses it |
+| **Total**              | **753** | Default `pytest` runs the **fast** suite only (~30 s, this run 605 passed and 148 skipped): unit tests plus small-bundle integration, with the `@slow` engine / BFS-routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship / CI gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **753** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~680** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
 
 Line coverage across `adapters`, `evaluation`, and `pipeline` sits at
 **~76 %** on the full `--runslow` gate (pytest-cov + `branch = true`;

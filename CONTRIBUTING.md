@@ -17,7 +17,7 @@ python -m pytest tests/ -q      # fast suite (~30 s): default run skips the slow
 python -m pytest tests/ --runslow -q   # full suite (~20-30 min): the pre-ship / CI gate
 ```
 
-The fast `pytest` run is the everyday command (this run: 599 passed, 148 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / BFS-routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 747 tests across 36 test files with all 5 standard bundles in `scenarios/` (~675 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (the binary segfaults on large networks); they run on Linux.
+The fast `pytest` run is the everyday command (this run: 605 passed, 148 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / BFS-routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 753 tests across 37 test files with all 5 standard bundles in `scenarios/` (~680 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (the binary segfaults on large networks); they run on Linux.
 
 If `setup_simforge.py` fails, see [SETUP.md](SETUP.md) for the manual install path.
 
@@ -37,7 +37,7 @@ git checkout -b your-feature-branch
 
 ### 2. Write the test first
 
-The 747-test suite (with all 5 bundles, ~675 with just the 3 tracked) is the only thing standing between a "small fix" and a silently broken adapter. A `slow` pytest marker gates the heavy tests: default `pytest` runs the fast suite (~30 s), and `pytest --runslow` runs the full suite (~20-30 min) before a PR. The test layout (per `TESTING.md`):
+The 753-test suite (with all 5 bundles, ~680 with just the 3 tracked) is the only thing standing between a "small fix" and a silently broken adapter. A `slow` pytest marker gates the heavy tests: default `pytest` runs the fast suite (~30 s), and `pytest --runslow` runs the full suite (~20-30 min) before a PR. The test layout (per `TESTING.md`):
 
 | Test file                         | Tests  | Covers                                                                                                                            |
 | --------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -75,6 +75,7 @@ The 747-test suite (with all 5 bundles, ~675 with just the 3 tracked) is the onl
 | `test_matsim_run_options.py`      | 8      | MATSim end-link modes, SUMO-meso link capacity, qsim params (toy network, fast) |
 | `test_sumo_statistics.py`         | 5      | SUMO stats.xml counts and per-vehicle teleports from the error log |
 | `test_sumo_connections.py`        | 5      | Every route move present in SUMO's compiled network (connection file, prep check) |
+| `test_engine_process.py`          | 6      | A time limit or Ctrl-C stops the real engine process behind a wrapper; every SUMO launch uses it |
 | `test_network_filter.py`          | 44     | PBF car-road filter (OSMnx drive / drive_service rules, end-to-end slice) |
 | `test_fastest_routing.py`         | 10     | Fastest free-flow routing, turn restrictions, tie-break, algorithm switch, cache keys |
 

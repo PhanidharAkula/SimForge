@@ -26,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict
 
-from adapters.common.engine_binaries import find_engine_binary
+from adapters.common.engine_binaries import find_engine_binary, run_engine_process
 from execution.cli_format import format_error_oneline as _format_error_oneline
 
 # =============================================================================
@@ -208,13 +208,7 @@ def run_sumo(scenario_path: Path, mode: str, seed: int, output_dir: Path, timeou
     # the engine-time the runtime table reports.
     start_time = time.monotonic()
     try:
-        proc_result = subprocess.run(
-            sumo_cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
-        )
+        proc_result = run_engine_process(sumo_cmd, timeout=timeout)
         wall_time = time.monotonic() - start_time
 
         # SUMO exits non-zero on warnings (e.g. code 100) but still writes a

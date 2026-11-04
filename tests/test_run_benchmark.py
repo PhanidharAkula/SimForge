@@ -606,7 +606,7 @@ class TestEngineOptions:
             return subprocess.CompletedProcess(cmd, 0, "", "")
 
         monkeypatch.setattr(eb, "find_engine_binary", lambda name: "/bin/sumo")
-        monkeypatch.setattr(sumo_mod.subprocess, "run", fake_run)
+        monkeypatch.setattr(sumo_mod, "run_engine_process", fake_run)
         cfg = tmp_path / "toy.sumocfg"
         cfg.write_text("<configuration/>")
         h = BenchmarkHarness(output_base=tmp_path / "out")
@@ -632,7 +632,7 @@ class TestEngineOptions:
             return subprocess.CompletedProcess(cmd, 0, "", "")
 
         monkeypatch.setattr(eb, "find_engine_binary", lambda name: "/bin/sumo")
-        monkeypatch.setattr(sumo_mod.subprocess, "run", fake_run)
+        monkeypatch.setattr(sumo_mod, "run_engine_process", fake_run)
         cfg = tmp_path / "toy.sumocfg"
         cfg.write_text("<configuration/>")
         BenchmarkHarness(output_base=tmp_path / "out").run_sumo(cfg, 5, 42, mesoscopic=True)
