@@ -48,6 +48,7 @@ _KNOWN_ENGINE_OPTIONS: Dict[str, frozenset] = {
     "matsim": frozenset({
         "iterations", "heap_gb", "end_time_s", "qsim_params",
         "link_capacity_tau_s", "end_link_mode",
+        "strategies", "max_plan_memory", "innovation_off_fraction", "write_interval",
     }),
     "dtalite": frozenset({
         "iterations", "column_updating_iterations", "simulation_output",
