@@ -116,6 +116,12 @@ _DEFAULT_CAPACITY_VPH_PER_LANE = 1800
 # walking pace anyway.
 _DTALITE_MIN_SPEED_KMH = 5.0
 
+# DTALite reads zone_id 0 as "no zone" (its log says "origin zone 0 has not
+# been defined in node.csv"), so the trips of a canonical node n0 that carries
+# demand would get no path. Zone ids are therefore the node's integer id plus
+# one, in node.csv and demand.csv alike; node and link ids stay as they are.
+_ZONE_ID_OFFSET = 1
+
 
 @dataclass
 class DTALiteConfig:
@@ -286,7 +292,7 @@ def write_dtalite_node_csv(
                 )
             seen_idx[idx] = node.id
             is_zone = zone_node_ids is None or node.id in zone_node_ids
-            zone_cell = idx if is_zone else ""
+            zone_cell = idx + _ZONE_ID_OFFSET if is_zone else ""
             production = 1 if is_zone else 0
             attraction = 1 if is_zone else 0
             w.writerow([
@@ -501,7 +507,7 @@ def write_dtalite_demand_csv(
                 # pads the agreement metric without simulating anything, and
                 # SUMO and MATSim drop them too.
                 continue
-            od_counts[(o_idx, d_idx)] += 1
+            od_counts[(o_idx + _ZONE_ID_OFFSET, d_idx + _ZONE_ID_OFFSET)] += 1
     with out_path.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["o_zone_id", "d_zone_id", "volume"])

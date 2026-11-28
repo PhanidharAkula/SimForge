@@ -128,26 +128,28 @@ class TestNodeCsv:
         write_dtalite_node_csv(tiny_graph, out)
         assert b"\r\n" not in out.read_bytes()
 
-    def test_zone_id_defaults_to_node_id_when_no_filter(self, tiny_graph, tmp_path):
+    def test_zone_id_is_node_id_plus_one_when_no_filter(self, tiny_graph, tmp_path):
         # zone_node_ids=None means every node is a zone (test fixture mode).
+        # DTALite reads zone 0 as "no zone", so zones are numbered from 1.
         out = tmp_path / "node.csv"
         write_dtalite_node_csv(tiny_graph, out)
         with out.open() as f:
             rows = list(csv.DictReader(f))
         for r in rows:
-            assert r["zone_id"] == r["node_id"]
+            assert int(r["zone_id"]) == int(r["node_id"]) + 1
             assert r["production"] == "1"
             assert r["attraction"] == "1"
 
     def test_zone_id_demand_filtered(self, tiny_graph, tmp_path):
-        # Pass only n0 + n2 as zones; n1 should be transit-only.
+        # Pass only n0 + n2 as zones; n1 should be transit-only. Node n0 must
+        # still get a usable zone id, not 0.
         out = tmp_path / "node.csv"
         write_dtalite_node_csv(tiny_graph, out, zone_node_ids={"n0", "n2"})
         with out.open() as f:
             rows = {r["node_id"]: r for r in csv.DictReader(f)}
-        assert rows["0"]["zone_id"] == "0"
+        assert rows["0"]["zone_id"] == "1"
         assert rows["1"]["zone_id"] == ""
-        assert rows["2"]["zone_id"] == "2"
+        assert rows["2"]["zone_id"] == "3"
         assert rows["1"]["production"] == "0"
         assert rows["1"]["attraction"] == "0"
 
@@ -294,9 +296,10 @@ class TestDemandCsv:
         with out.open() as f:
             rows = list(csv.DictReader(f))
         od_volume = {(r["o_zone_id"], r["d_zone_id"]): int(r["volume"]) for r in rows}
-        assert od_volume[("0", "1")] == 2
-        assert od_volume[("1", "2")] == 1
-        assert od_volume[("2", "0")] == 1
+        # Zone ids are node ids plus one, matching node.csv, so n0 is zone 1.
+        assert od_volume[("1", "2")] == 2
+        assert od_volume[("2", "3")] == 1
+        assert od_volume[("3", "1")] == 1
 
     def test_only_emits_feasible_trips(self, tmp_path):
         demand = tmp_path / "demand.csv"

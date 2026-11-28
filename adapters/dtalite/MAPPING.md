@@ -17,7 +17,7 @@
 | `node[id]` (e.g. n42) | `node_id`       | Strip prefix → integer                          |
 | `node[x]`             | `x_coord`       | passthrough (lon, 6 decimals)                   |
 | `node[y]`             | `y_coord`       | passthrough (lat, 6 decimals)                   |
-| n/a | `zone_id`       | Set to `node_id` IFF node appears as origin/dest in demand; otherwise blank (transit-only) |
+| n/a | `zone_id`       | Set to `node_id` + 1 IFF node appears as origin/dest in demand; otherwise blank (transit-only). DTALite reads zone 0 as "no zone", so zones are numbered from 1 |
 | n/a | `production`    | 1 if zone, 0 otherwise                          |
 | n/a | `attraction`    | 1 if zone, 0 otherwise                          |
 
@@ -51,8 +51,8 @@
 
 | Canonical column           | GMNS column      | Conversion                              |
 |----------------------------|------------------|-----------------------------------------|
-| `origin_node_id` (e.g. n42)| `o_zone_id`      | Strip prefix → integer (must be a zone in node.csv) |
-| `destination_node_id`      | `d_zone_id`      | Strip prefix → integer                  |
+| `origin_node_id` (e.g. n42)| `o_zone_id`      | Strip prefix → integer, + 1 (the zone id in node.csv) |
+| `destination_node_id`      | `d_zone_id`      | Strip prefix → integer, + 1             |
 | n/a | `volume`         | Aggregated count: number of trips per (origin, destination) pair |
 
 **Trip aggregation.** Canonical demand is per-trip (one row per vehicle). DTALite's UE assignment expects an OD matrix (one row per OD pair with vehicle count). The writer aggregates trips by (origin, destination) and emits `volume = count`. Per-trip departure times are NOT preserved, DTALite distributes departures uniformly inside the demand period window (controlled by `[demand_period]` in `settings.csv`).
