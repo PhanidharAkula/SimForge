@@ -594,6 +594,17 @@ class TestEngineOptions:
         assert cfg.qsim_params == {"stuckTime": "300"}
         assert cfg.link_capacity_tau_s == 1.73
         assert cfg.end_link_mode == "legacy"
+        assert default.strategies is None and default.max_plan_memory == 1
+        assert default.innovation_off_fraction is None and default.write_interval == 1
+        replan = _matsim_config_from_options({
+            "iterations": 100, "strategies": [["ChangeExpBeta", 0.9], ["ReRoute", "0.1"]],
+            "max_plan_memory": "5", "innovation_off_fraction": 0.8, "write_interval": 100,
+        })
+        assert replan.iterations == 100
+        assert replan.strategies == [("ChangeExpBeta", 0.9), ("ReRoute", 0.1)]
+        assert replan.max_plan_memory == 5
+        assert replan.innovation_off_fraction == 0.8
+        assert replan.write_interval == 100
 
     def test_sumo_options_reach_the_command_line(self, tmp_path: Path, monkeypatch):
         import subprocess

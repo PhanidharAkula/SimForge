@@ -136,3 +136,39 @@ class TestQsimParams:
         assert dict(params)["endTime"] == "10:00:00"
         assert dict(params)["numberOfThreads"] == "8"
         assert params[-1] == ("stuckTime", "300")
+
+
+class TestReplanning:
+    """The strategy module and output intervals (MATSim replanning, R2.1)."""
+
+    def _root(self, cfg: MATSimConfig):
+        return ET.fromstring(build_matsim_config_xml(cfg).split("\n", 2)[2])
+
+    def _strategy(self, cfg: MATSimConfig):
+        mod = next(m for m in self._root(cfg).iter("module") if m.get("name") == "strategy")
+        params = [(p.get("name"), p.get("value")) for p in mod.findall("param")]
+        sets = [{p.get("name"): p.get("value") for p in s.findall("param")} for s in mod.findall("parameterset")]
+        return params, sets
+
+    def _controler(self, cfg: MATSimConfig):
+        mod = next(m for m in self._root(cfg).iter("module") if m.get("name") == "controler")
+        return {p.get("name"): p.get("value") for p in mod.findall("param")}
+
+    def test_defaults_keep_the_published_strategy_block(self):
+        params, sets = self._strategy(MATSimConfig())
+        assert params == [("maxAgentPlanMemorySize", "1")]
+        assert sets == [{"strategyName": "BestScore", "weight": "1.0"}]
+        ctl = self._controler(MATSimConfig())
+        assert ctl["lastIteration"] == "0"
+        assert ctl["writeEventsInterval"] == "1" and ctl["writePlansInterval"] == "1"
+
+    def test_replanning_options(self):
+        cfg = MATSimConfig(iterations=100, strategies=[("ChangeExpBeta", 0.9), ("ReRoute", 0.1)],
+                           max_plan_memory=5, innovation_off_fraction=0.8, write_interval=100)
+        params, sets = self._strategy(cfg)
+        assert params == [("maxAgentPlanMemorySize", "5"), ("fractionOfIterationsToDisableInnovation", "0.8")]
+        assert sets == [{"strategyName": "ChangeExpBeta", "weight": "0.9"},
+                        {"strategyName": "ReRoute", "weight": "0.1"}]
+        ctl = self._controler(cfg)
+        assert ctl["lastIteration"] == "100"
+        assert ctl["writeEventsInterval"] == "100" and ctl["writePlansInterval"] == "100"

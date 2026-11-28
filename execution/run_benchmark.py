@@ -82,6 +82,15 @@ def _matsim_config_from_options(opts: Optional[dict]):
         kwargs["link_capacity_tau_s"] = None if tau is None else float(tau)
     if "end_link_mode" in opts:
         kwargs["end_link_mode"] = opts["end_link_mode"]
+    # Replanning (all run-time options, so none goes into the prep cache key).
+    if "strategies" in opts:
+        kwargs["strategies"] = [(str(n), float(w)) for n, w in opts["strategies"]]
+    if "max_plan_memory" in opts:
+        kwargs["max_plan_memory"] = int(opts["max_plan_memory"])
+    if "innovation_off_fraction" in opts:
+        kwargs["innovation_off_fraction"] = float(opts["innovation_off_fraction"])
+    if "write_interval" in opts:
+        kwargs["write_interval"] = int(opts["write_interval"])
     return MATSimConfig(**kwargs)
 
 

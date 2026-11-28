@@ -62,6 +62,20 @@ class MATSimConfig:
     # driven in full after the route (reproduces the published v1 runs).
     end_link_mode: str = "route"
 
+    # Replanning. None keeps the published strategy block (BestScore only,
+    # plan memory 1), under which agents never change their plans whatever
+    # `iterations` says. A list of (strategyName, weight) pairs turns MATSim's
+    # replanning loop on, e.g. [("ChangeExpBeta", 0.9), ("ReRoute", 0.1)].
+    strategies: Optional[List[Tuple[str, float]]] = None
+    max_plan_memory: int = 1
+    # Share of iterations after which innovative strategies such as ReRoute
+    # stop and agents only choose among the plans they have (MATSim's
+    # fractionOfIterationsToDisableInnovation); None leaves MATSim's default.
+    innovation_off_fraction: Optional[float] = None
+    # Write events and plans every N iterations; 1 (every iteration) is the
+    # published setting. A long replanning run sets it high to save disk.
+    write_interval: int = 1
+
     def to_dict(self) -> dict:
         return {
             "iterations": self.iterations,
@@ -73,6 +87,10 @@ class MATSimConfig:
             "qsim_params": dict(self.qsim_params),
             "link_capacity_tau_s": self.link_capacity_tau_s,
             "end_link_mode": self.end_link_mode,
+            "strategies": None if self.strategies is None else [list(s) for s in self.strategies],
+            "max_plan_memory": self.max_plan_memory,
+            "innovation_off_fraction": self.innovation_off_fraction,
+            "write_interval": self.write_interval,
         }
 
 
@@ -730,6 +748,22 @@ def build_matsim_config_xml(
         f'        <param name="{k}" value="{v}"/>' for k, v in qsim.items()
     )
 
+    # The strategy module. With the defaults (strategies None, memory 1, no
+    # innovation cut-off) this is the published block byte for byte.
+    strategy = [f'        <param name="maxAgentPlanMemorySize" value="{config.max_plan_memory}"/>']
+    if config.innovation_off_fraction is not None:
+        strategy.append(
+            f'        <param name="fractionOfIterationsToDisableInnovation" value="{config.innovation_off_fraction}"/>'
+        )
+    for name, weight in (config.strategies or [("BestScore", 1.0)]):
+        strategy += [
+            '        <parameterset type="strategysettings">',
+            f'            <param name="strategyName" value="{name}"/>',
+            f'            <param name="weight" value="{float(weight)}"/>',
+            '        </parameterset>',
+        ]
+    strategy_lines = "\n".join(strategy)
+
     return f'''<?xml version="1.0" ?>
 <!DOCTYPE config SYSTEM "http://www.matsim.org/files/dtd/config_v2.dtd">
 <config>
@@ -760,8 +794,8 @@ def build_matsim_config_xml(
         <param name="outputDirectory" value="{output_dir}"/>
         <param name="firstIteration" value="0"/>
         <param name="lastIteration" value="{config.iterations}"/>
-        <param name="writeEventsInterval" value="1"/>
-        <param name="writePlansInterval" value="1"/>
+        <param name="writeEventsInterval" value="{config.write_interval}"/>
+        <param name="writePlansInterval" value="{config.write_interval}"/>
         <param name="mobsim" value="qsim"/>
         <param name="overwriteFiles" value="deleteDirectoryIfExists"/>
     </module>
@@ -796,11 +830,7 @@ def build_matsim_config_xml(
     </module>
     
     <module name="strategy">
-        <param name="maxAgentPlanMemorySize" value="1"/>
-        <parameterset type="strategysettings">
-            <param name="strategyName" value="BestScore"/>
-            <param name="weight" value="1.0"/>
-        </parameterset>
+{strategy_lines}
     </module>
 </config>
 '''
