@@ -1,0 +1,41 @@
+Checks on SUMO's runs on one compiled net per network, Sat Nov  7 02:22:23 PM EST 2026
+
+== jobs
+42 submitted: {'COMPLETED': 42}
+closest to its time limit: one_C3a_sweep_nyc_r20_400k_car 12:01:06 of 14:00:00
+closest to its memory request: one_C3a_sweep_nyc_r20_400k_car 7017484K of 16G
+
+== nets
+la: 3e4fdd45c378b8d396a20c1c14226559, recorded True, equal to its source True
+chicago: 92e2c78ea0e9e709d77c0dc4ede97a2c, recorded True, equal to its source True
+nyc: 15a3e82222e6b8e87be5ab844099b4b7, recorded True, equal to its source True
+levels that stand: 8 configs compiled the same net body, 0 did not
+
+== status
+336 of 336 runs reported: {'success': 335, 'timeout': 1}
+pending (0): []
+cut at their limit: [('sweep_nyc_r20_400k_car', 'ladder_C3a_sumo', 78300.0)]
+
+== routes and moves
+trips 1,795,000; route moves used, summed over levels 1,269,928; traversals 148,218,195; moves missing from the network's net 0
+
+== seeds: distinct tripinfo bodies per level
+ladder_B0_sumo: {5: 21} (distinct bodies: levels)
+ladder_C1_sumo: {1: 21} (distinct bodies: levels)
+ladder_C2_sumo: {1: 21} (distinct bodies: levels)
+ladder_C3a_sumo: {0: 1, 1: 20} (distinct bodies: levels)
+
+== the compiled-network test's runs, reproduced byte for byte
+33 of 33 compared, of 33
+
+== SUMO warnings, all finished runs
+  28,320,000  Warning: Ids of internal routes are ignored (vehicle *).
+   6,626,246  Warning: Teleporting vehicle *; waited too long, from edge *:#, time=#.
+   6,562,749  Warning: Vehicle * ends teleporting on edge *:#, time=#.
+      79,799  Warning: Teleporting vehicle *; waited too long, from edge *:# to edge *:#, time=#.
+      59,113  Warning: Vehicle * teleports beyond arrival edge *, time=#.
+
+== failures
+status: sweep_nyc_r20_400k_car ladder_C3a_sumo: 1 error lines in the log, first:   ✗ Failed cells (full error in benchmark_results_ladder_C3a_sumo.json `error_message` field):
+jobs: one_C3a_sweep_nyc_r20_400k_car 16260851: commit, container or rc=0 line missing in the job's output
+checks failed: 2

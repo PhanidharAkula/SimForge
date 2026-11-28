@@ -1,0 +1,32 @@
+diag_C3a_nojam_sumo la_50k_car s42: status success, runtime 22.880801097489893, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nojam_sumo la_50k_car s43: status success, runtime 22.380266211926937, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nojam_sumo la_50k_car s44: status success, runtime 22.464076378382742, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nojam_sumo la_50k_car s45: status success, runtime 22.6217337641865, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nojam_sumo la_50k_car s46: status success, runtime 22.482033488340676, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nojam_sumo la_50k_car net.net.xml: same as ladder_C3a_sumo: True
+diag_C3a_nojam_sumo la_50k_car routes.rou.xml: same as ladder_C3a_sumo: True
+diag_C3a_nojam_sumo la_50k_car connections.con.xml: same as ladder_C3a_sumo: True
+diag_C3a_nomq_nojam_sumo la_50k_car s42: status success, runtime 20.154242208227515, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nomq_nojam_sumo la_50k_car s43: status success, runtime 19.95718050422147, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nomq_nojam_sumo la_50k_car s44: status success, runtime 19.801265412010252, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nomq_nojam_sumo la_50k_car s45: status success, runtime 19.84525772323832, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nomq_nojam_sumo la_50k_car s46: status success, runtime 19.776148027274758, arrived 50000, running 0, waiting 0, teleports 0
+diag_C3a_nomq_nojam_sumo la_50k_car net.net.xml: same as ladder_C3a_sumo: True
+diag_C3a_nomq_nojam_sumo la_50k_car routes.rou.xml: same as ladder_C3a_sumo: True
+diag_C3a_nomq_nojam_sumo la_50k_car connections.con.xml: same as ladder_C3a_sumo: True
+diag_C3a_nojam_sumo chicago_200k_car s42: status success, runtime 4335.914675502107, arrived 92304, running 95448, waiting 12248, teleports 0
+diag_C3a_nojam_sumo chicago_200k_car s43: status success, runtime 3903.369506320916, arrived 92304, running 95448, waiting 12248, teleports 0
+diag_C3a_nojam_sumo chicago_200k_car s44: status success, runtime 3339.889598968439, arrived 92304, running 95448, waiting 12248, teleports 0
+diag_C3a_nojam_sumo chicago_200k_car s45: status success, runtime 3900.3020455418155, arrived 92304, running 95448, waiting 12248, teleports 0
+diag_C3a_nojam_sumo chicago_200k_car s46: status success, runtime 3916.9357196837664, arrived 92304, running 95448, waiting 12248, teleports 0
+diag_C3a_nojam_sumo chicago_200k_car net.net.xml: same as ladder_C3a_sumo: True
+diag_C3a_nojam_sumo chicago_200k_car routes.rou.xml: same as ladder_C3a_sumo: True
+diag_C3a_nojam_sumo chicago_200k_car connections.con.xml: same as ladder_C3a_sumo: True
+diag_C3a_nomq_nojam_sumo chicago_200k_car s42: status success, runtime 1658.7435549208894, arrived 72391, running 114742, waiting 12867, teleports 0
+diag_C3a_nomq_nojam_sumo chicago_200k_car s43: status success, runtime 1645.5375275462866, arrived 72391, running 114742, waiting 12867, teleports 0
+diag_C3a_nomq_nojam_sumo chicago_200k_car s44: status success, runtime 1632.2854572283104, arrived 72391, running 114742, waiting 12867, teleports 0
+diag_C3a_nomq_nojam_sumo chicago_200k_car s45: status success, runtime 1637.7552009476349, arrived 72391, running 114742, waiting 12867, teleports 0
+diag_C3a_nomq_nojam_sumo chicago_200k_car s46: status success, runtime 1661.453436032869, arrived 72391, running 114742, waiting 12867, teleports 0
+diag_C3a_nomq_nojam_sumo chicago_200k_car net.net.xml: same as ladder_C3a_sumo: True
+diag_C3a_nomq_nojam_sumo chicago_200k_car routes.rou.xml: same as ladder_C3a_sumo: True
+diag_C3a_nomq_nojam_sumo chicago_200k_car connections.con.xml: same as ladder_C3a_sumo: True

@@ -1,0 +1,5 @@
+network,scenario,trips,routes,lane_km,mean_route_km,vc_mean,dc_p50,dc_p95,dc_p99,share_lane_km_over,over_capacity_share,peak_veh_free_flow,peak_over_storage,routes_differing_from_largest,trips_without_od_in_largest
+nyc10,sweep_nyc_r10_050k_car,50000,50000,6859,10.282,0.04174,0.0256,1.0411,2.9704,0.0375,0.5295,36653,0.0401,0,0
+nyc10,sweep_nyc_r10_025k_car,25000,25000,6859,10.337,0.02098,0.0156,0.55,1.5389,0.0163,0.3285,18363,0.0201,0,0
+nyc10,sweep_nyc_r10_010k_car,10000,10000,6859,10.35,0.0084,0.0085,0.2422,0.6311,0.0011,0.0537,7377,0.0081,0,0
+nyc10,sweep_nyc_r10_005k_car,5000,5000,6859,10.268,0.00417,0.0056,0.1344,0.32,0.0002,0.0185,3668,0.004,0,1

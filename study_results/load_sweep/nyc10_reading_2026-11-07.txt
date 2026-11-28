@@ -1,0 +1,9 @@
+C2 corrected ratio at 30:00, mean (seed range)
+level                       load %             NYC 10 km        LA, interpolated   NYC 20 km, interpolated  reading
+sweep_nyc_r10_005k_car         1.8     1.029 (1.029-1.029)       outside the range                            reported, not read
+sweep_nyc_r10_010k_car         5.4     1.064 (1.063-1.064)       outside the range                            reported, not read
+sweep_nyc_r10_025k_car        32.9     1.146 (1.144-1.148)       1.137 (1.136-1.138)         1.122 (1.121-1.122)  like LA; differences +0.009 and +0.024, threshold 0.020
+sweep_nyc_r10_050k_car        52.9     1.213 (1.212-1.214)       1.259 (1.256-1.262)         1.165 (1.165-1.166)  between, or like both; differences -0.047 and +0.047, threshold 0.027
+
+levels read: 2; verdicts: ['like LA', 'between, or like both']
+reading: the levels disagree, so neither explains it alone

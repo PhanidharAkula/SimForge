@@ -1,0 +1,24 @@
+E8 stage E: la_50k B0 seed 42 on Cardinal and Pitzer, same container image and code
+
+  cardinal e8x_cardinal_17315686.out: job 17315686 on c0004.ten.osc.edu (cardinal) at Sat Nov 28 12:29:58 PM EST 2026
+  cardinal e8x_cardinal_17315686.out: cpu: Intel(R) Xeon(R) CPU Max 9470
+  cardinal e8x_cardinal_17315686.out: code commit aaeaa1361acc7dde04111a44bc3135c2aea277d6
+  cardinal e8x_cardinal_17315686.out: container 723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153
+  pitzer e8x_pitzer_58028589.out: job 58028589 on p0001.ten.osc.edu (pitzer) at Sat Nov 28 12:31:46 PM EST 2026
+  pitzer e8x_pitzer_58028589.out: cpu: Intel(R) Xeon(R) Gold 6148 CPU @ 2.40GHz
+  pitzer e8x_pitzer_58028589.out: code commit aaeaa1361acc7dde04111a44bc3135c2aea277d6
+  pitzer e8x_pitzer_58028589.out: container 723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153
+
+SUMO tripinfo, from <tripinfos> on:
+  cardinal: md5 569217a6802c09c57c55caff4bf51901, records 50000
+  pitzer: md5 569217a6802c09c57c55caff4bf51901, records 50000
+  E1 (Cardinal, same code): md5 569217a6802c09c57c55caff4bf51901, records 50000
+  Cardinal against Pitzer: trips in one only 0; trips that differ 0 of 50000; largest travel-time difference 0.00 s
+  Cardinal against E1: trips in one only 0; trips that differ 0 of 50000; largest travel-time difference 0.00 s
+
+MATSim output_trips, decompressed:
+  cardinal: md5 a3a9a6447e18da0b3c1bd91bd0850027, trips 50000
+  pitzer: md5 a3a9a6447e18da0b3c1bd91bd0850027, trips 50000
+  E1 (Cardinal, rev2 code): md5 a3a9a6447e18da0b3c1bd91bd0850027, trips 50000
+  Cardinal against Pitzer: trips in one only 0; trips that differ 0 of 50000; largest travel-time difference 0.00 s
+  Cardinal against E1 (rev2 code): trips in one only 0; trips that differ 0 of 50000; largest travel-time difference 0.00 s

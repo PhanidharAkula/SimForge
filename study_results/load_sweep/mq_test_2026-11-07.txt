@@ -1,0 +1,21 @@
+job 16281729 on c0002.ten.osc.edu at Sat Nov  7 04:37:33 PM EST 2026
+container 723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153
+default sweep_chicago_r15_050k_car rc=0 26 s
+nomq sweep_chicago_r15_025k_car rc=0 17 s
+nomq sweep_chicago_r15_050k_car rc=0 24 s
+nomq sweep_chicago_r15_100k_car rc=0 44 s
+nomq la_50k_car rc=0 22 s
+nomq sweep_nyc_r20_050k_car rc=0 35 s
+control, Chicago 50k with the option at its default: tripinfo body identical to the one-network run
+level                         window   SUMO done, per-lane one queue  MATSim ratio, per-lane one queue SUMO change on both
+la_50k_car                    30:00                 100.0%    100.0%  100.0%           1.158     1.162                0.4%
+la_50k_car                    10:00                 100.0%    100.0%  100.0%           1.158     1.162                0.4%
+sweep_chicago_r15_025k_car    30:00                 100.0%    100.0%  100.0%           0.947     1.207               27.4%
+sweep_chicago_r15_025k_car    10:00                  95.3%     86.3%   94.2%           0.937     1.189               22.0%
+sweep_chicago_r15_050k_car    30:00                 100.0%    100.0%  100.0%           0.928     1.266               36.4%
+sweep_chicago_r15_050k_car    10:00                  71.9%     61.6%   67.9%           1.034     1.309               14.1%
+sweep_chicago_r15_100k_car    30:00                  99.9%    100.0%  100.0%           0.943     1.567               66.2%
+sweep_chicago_r15_100k_car    10:00                  55.5%     46.2%   57.4%           1.132     1.461               10.2%
+sweep_nyc_r20_050k_car        30:00                 100.0%    100.0%  100.0%           1.142     1.110               -2.8%
+sweep_nyc_r20_050k_car        10:00                 100.0%    100.0%  100.0%           1.142     1.110               -2.8%
+finished at Sat Nov  7 04:40:27 PM EST 2026

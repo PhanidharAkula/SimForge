@@ -1,0 +1,42 @@
+== chicago_1k_car (regen/run1, SimForge routes: fastest): 1000 trips compared (all feasible), 51 turn restrictions, 0 fastest-route fallbacks
+  identical route: 1000 (100.0%)
+  BFS / fastest free-flow time: mean 1.000, median 1.000, total 1.000; share > 1.10: 0.000, > 1.25: 0.000, > 1.50: 0.000, > 2: 0.000; below 1 (BFS faster): 0
+  BFS / fastest distance: mean 1.000, median 1.000, total 1.000
+  mean free-flow time: BFS 172.4 s, fastest 172.4 s; mean links: BFS 25.9, fastest 25.9
+  share of route length on non-car links: BFS 0.000, fastest 0.000; trips using any non-car link: BFS 0.003, fastest 0.003
+  network (largest SCC): 2637 links, 6 (0.2%) on non-car types, 0.001 of link length
+== chicago_1k_car (regen/run1, SimForge routes: bfs): 1000 trips compared (all feasible), 51 turn restrictions, 0 fastest-route fallbacks
+  identical route: 147 (14.7%)
+  BFS / fastest free-flow time: mean 1.224, median 1.145, total 1.271; share > 1.10: 0.577, > 1.25: 0.366, > 1.50: 0.140, > 2: 0.003; below 1 (BFS faster): 0
+  BFS / fastest distance: mean 1.135, median 1.062, total 1.164
+  mean free-flow time: BFS 219.1 s, fastest 172.4 s; mean links: BFS 20.8, fastest 25.9
+  share of route length on non-car links: BFS 0.000, fastest 0.000; trips using any non-car link: BFS 0.003, fastest 0.003
+  network (largest SCC): 2637 links, 6 (0.2%) on non-car types, 0.001 of link length
+== nyc_10k_car (regen/run1, SimForge routes: fastest): 10000 trips compared (all feasible), 164 turn restrictions, 0 fastest-route fallbacks
+  identical route: 10000 (100.0%)
+  BFS / fastest free-flow time: mean 1.000, median 1.000, total 1.000; share > 1.10: 0.000, > 1.25: 0.000, > 1.50: 0.000, > 2: 0.000; below 1 (BFS faster): 0
+  BFS / fastest distance: mean 1.000, median 1.000, total 1.000
+  mean free-flow time: BFS 408.0 s, fastest 408.0 s; mean links: BFS 47.1, fastest 47.1
+  share of route length on non-car links: BFS 0.000, fastest 0.000; trips using any non-car link: BFS 0.000, fastest 0.000
+  network (largest SCC): 6061 links, 0 (0.0%) on non-car types, 0.000 of link length
+== nyc_10k_car (regen/run1, SimForge routes: bfs): 10000 trips compared (all feasible), 164 turn restrictions, 0 fastest-route fallbacks
+  identical route: 911 (9.1%)
+  BFS / fastest free-flow time: mean 1.197, median 1.140, total 1.203; share > 1.10: 0.600, > 1.25: 0.288, > 1.50: 0.082, > 2: 0.008; below 1 (BFS faster): 0
+  BFS / fastest distance: mean 1.152, median 1.077, total 1.156
+  mean free-flow time: BFS 490.9 s, fastest 408.0 s; mean links: BFS 35.9, fastest 47.1
+  share of route length on non-car links: BFS 0.000, fastest 0.000; trips using any non-car link: BFS 0.000, fastest 0.000
+  network (largest SCC): 6061 links, 0 (0.0%) on non-car types, 0.000 of link length
+== la_50k_car (regen/run1, SimForge routes: fastest): 50000 trips compared (all feasible), 1201 turn restrictions, 0 fastest-route fallbacks
+  identical route: 50000 (100.0%)
+  BFS / fastest free-flow time: mean 1.000, median 1.000, total 1.000; share > 1.10: 0.000, > 1.25: 0.000, > 1.50: 0.000, > 2: 0.000; below 1 (BFS faster): 0
+  BFS / fastest distance: mean 1.000, median 1.000, total 1.000
+  mean free-flow time: BFS 457.5 s, fastest 457.5 s; mean links: BFS 46.6, fastest 46.6
+  share of route length on non-car links: BFS 0.000, fastest 0.000; trips using any non-car link: BFS 0.003, fastest 0.003
+  network (largest SCC): 63539 links, 6 (0.0%) on non-car types, 0.000 of link length
+== la_50k_car (regen/run1, SimForge routes: bfs): 50000 trips compared (all feasible), 1201 turn restrictions, 0 fastest-route fallbacks
+  identical route: 8309 (16.6%)
+  BFS / fastest free-flow time: mean 1.163, median 1.119, total 1.166; share > 1.10: 0.555, > 1.25: 0.209, > 1.50: 0.042, > 2: 0.007; below 1 (BFS faster): 0
+  BFS / fastest distance: mean 1.116, median 1.044, total 1.116
+  mean free-flow time: BFS 533.6 s, fastest 457.5 s; mean links: BFS 36.8, fastest 46.6
+  share of route length on non-car links: BFS 0.000, fastest 0.000; trips using any non-car link: BFS 0.006, fastest 0.003
+  network (largest SCC): 63539 links, 6 (0.0%) on non-car types, 0.000 of link length

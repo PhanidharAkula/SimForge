@@ -1,0 +1,354 @@
+E3 analysis: 8 runs, window 30:00 (108000 s); innovation cut-off at 80% of the last iteration
+
+Check notes: none
+
+config.xml lines that differ from E1's single-pass run:
+  runs: B0 nyc_10k_car s42, B0 nyc_10k_car s43, B0 la_50k_car s42, B0 la_50k_car s43, C2 nyc_10k_car s42, C2 nyc_10k_car s43, C2 la_50k_car s42, C2 la_50k_car s43
+    -        <param name="lastIteration" value="0"/>
+    -        <param name="writeEventsInterval" value="1"/>
+    -        <param name="writePlansInterval" value="1"/>
+    +        <param name="lastIteration" value="100"/>
+    +        <param name="writeEventsInterval" value="100"/>
+    +        <param name="writePlansInterval" value="100"/>
+    -        <param name="maxAgentPlanMemorySize" value="1"/>
+    +        <param name="maxAgentPlanMemorySize" value="5"/>
+    +        <param name="fractionOfIterationsToDisableInnovation" value="0.8"/>
+    -            <param name="strategyName" value="BestScore"/>
+    -            <param name="weight" value="1.0"/>
+    +            <param name="strategyName" value="ChangeExpBeta"/>
+    +            <param name="weight" value="0.9"/>
+    +        </parameterset>
+    +        <parameterset type="strategysettings">
+    +            <param name="strategyName" value="ReRoute"/>
+    +            <param name="weight" value="0.1"/>
+
+== B0 nyc_10k_car seed 42
+  last: 100
+  status: success
+  runtime_s: 355.468
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 10000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.7195
+  plans per agent (mean): 4.9531
+  agents with more than one distinct route in memory share: 0.7506
+  changed routes: length change (m, mean): 14.9189
+  changed routes: exact free-flow change (s, mean): 29.1033
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 457.052
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 460.777
+  MATSim mean tt change: 0.00815006
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (408.029, 431.761, 25.2904)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (428.969, 453.757, 7.0193)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (7195, 504.781, 514.296)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (2805, 334.624, 323.497)
+  ratio E1 single pass: (10000, 0.992148, 1.04649, 0.992148)
+  ratio it.0: (10000, 0.992148, 1.04649, 0.992148)
+  ratio it.100: (10000, 0.984127, 1.04008, 0.984127)
+  changed-route trips: corrected ratio it.0 / it.100: (7195, 1.04601, 1.02871)
+  same-route trips: corrected ratio it.0 / it.100: (2805, 1.04835, 1.08651)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 105.307
+  avg executed score it.1: 105.308
+  avg executed score it.80: 105.29
+  avg executed score it.90: 105.293
+  avg executed score it.100: 105.295
+  score change cut-off -> last: 4.87647e-05
+
+== B0 nyc_10k_car seed 43
+  last: 100
+  status: success
+  runtime_s: 297.06
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 10000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.7207
+  plans per agent (mean): 4.9499
+  agents with more than one distinct route in memory share: 0.7455
+  changed routes: length change (m, mean): 14.308
+  changed routes: exact free-flow change (s, mean): 29.4613
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 456.971
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 460.879
+  MATSim mean tt change: 0.00855284
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (408.029, 431.761, 25.2098)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (429.262, 454.125, 6.7542)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (7207, 504.689, 514.575)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (2793, 333.841, 322.325)
+  ratio E1 single pass: (10000, 0.987196, 1.04127, 0.987196)
+  ratio it.0: (10000, 0.987196, 1.04127, 0.987196)
+  ratio it.100: (10000, 0.978824, 1.03464, 0.978824)
+  changed-route trips: corrected ratio it.0 / it.100: (7207, 1.04294, 1.02513)
+  same-route trips: corrected ratio it.0 / it.100: (2793, 1.03477, 1.0739)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 105.307
+  avg executed score it.1: 105.306
+  avg executed score it.80: 105.29
+  avg executed score it.90: 105.293
+  avg executed score it.100: 105.295
+  score change cut-off -> last: 4.95514e-05
+
+== B0 la_50k_car seed 42
+  last: 100
+  status: success
+  runtime_s: 1042.7
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 50000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.68768
+  plans per agent (mean): 4.95216
+  agents with more than one distinct route in memory share: 0.7203
+  changed routes: length change (m, mean): -498.081
+  changed routes: exact free-flow change (s, mean): 109.729
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 1347.28
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 623.32
+  MATSim mean tt change: -0.537348
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (457.456, 480.508, 866.769)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (532.915, 562.802, 60.5178)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (34384, 1798.31, 814.12)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (15616, 354.177, 203.208)
+  ratio E1 single pass: (50000, 1.12365, 1.14321, 1.12365)
+  ratio it.0: (50000, 1.12365, 1.14321, 1.12365)
+  ratio it.100: (50000, 2.42871, 2.55103, 2.42871)
+  changed-route trips: corrected ratio it.0 / it.100: (34384, 1.13704, 2.59602)
+  same-route trips: corrected ratio it.0 / it.100: (15616, 1.21274, 2.15573)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 103.647
+  avg executed score it.1: 104.164
+  avg executed score it.80: 105.728
+  avg executed score it.90: 105.745
+  avg executed score it.100: 105.748
+  score change cut-off -> last: 0.000182492
+
+== B0 la_50k_car seed 43
+  last: 100
+  status: success
+  runtime_s: 1015.5
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 50000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.68844
+  plans per agent (mean): 4.9527
+  agents with more than one distinct route in memory share: 0.71934
+  changed routes: length change (m, mean): -493.112
+  changed routes: exact free-flow change (s, mean): 110.398
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 1345.69
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 624.022
+  MATSim mean tt change: -0.536279
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (457.456, 480.508, 865.177)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (533.459, 563.395, 60.6266)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (34422, 1796.35, 815.08)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (15578, 349.87, 201.849)
+  ratio E1 single pass: (50000, 1.17078, 1.19118, 1.17078)
+  ratio it.0: (50000, 1.17078, 1.19118, 1.17078)
+  ratio it.100: (50000, 2.52474, 2.65197, 2.52474)
+  changed-route trips: corrected ratio it.0 / it.100: (34422, 1.18621, 2.70214)
+  same-route trips: corrected ratio it.0 / it.100: (15578, 1.24814, 2.2061)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 103.652
+  avg executed score it.1: 104.139
+  avg executed score it.80: 105.721
+  avg executed score it.90: 105.742
+  avg executed score it.100: 105.745
+  score change cut-off -> last: 0.000230357
+
+== C2 nyc_10k_car seed 42
+  last: 100
+  status: success
+  runtime_s: 436.12
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 10000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.7208
+  plans per agent (mean): 4.9558
+  agents with more than one distinct route in memory share: 0.7497
+  changed routes: length change (m, mean): 19.7724
+  changed routes: exact free-flow change (s, mean): 29.4878
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 464.124
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 463.322
+  MATSim mean tt change: -0.00172691
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (408.029, 431.761, 32.3626)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (429.284, 454.095, 9.2272)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (7208, 515.43, 518.518)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (2792, 331.668, 320.825)
+  ratio E1 single pass: (10000, 0.959269, 1.01096, 0.959269)
+  ratio it.0: (10000, 0.959269, 1.01096, 0.959269)
+  ratio it.100: (10000, 0.960929, 1.0153, 0.960929)
+  changed-route trips: corrected ratio it.0 / it.100: (7208, 1.01165, 1.00837)
+  same-route trips: corrected ratio it.0 / it.100: (2792, 1.00819, 1.04425)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 105.287
+  avg executed score it.1: 105.29
+  avg executed score it.80: 105.281
+  avg executed score it.90: 105.285
+  avg executed score it.100: 105.287
+  score change cut-off -> last: 5.59529e-05
+
+== C2 nyc_10k_car seed 43
+  last: 100
+  status: success
+  runtime_s: 288.164
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 10000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.7215
+  plans per agent (mean): 4.9539
+  agents with more than one distinct route in memory share: 0.7466
+  changed routes: length change (m, mean): 14.2602
+  changed routes: exact free-flow change (s, mean): 29.4866
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 464.123
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 463.435
+  MATSim mean tt change: -0.00148301
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (408.029, 431.761, 32.3619)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (429.304, 454.187, 9.2481)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (7215, 513.817, 517.686)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (2785, 335.383, 322.889)
+  ratio E1 single pass: (10000, 0.959271, 1.01096, 0.959271)
+  ratio it.0: (10000, 0.959271, 1.01096, 0.959271)
+  ratio it.100: (10000, 0.960696, 1.0152, 0.960696)
+  changed-route trips: corrected ratio it.0 / it.100: (7215, 1.01153, 1.00684)
+  same-route trips: corrected ratio it.0 / it.100: (2785, 1.00871, 1.05001)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 105.287
+  avg executed score it.1: 105.288
+  avg executed score it.80: 105.282
+  avg executed score it.90: 105.286
+  avg executed score it.100: 105.288
+  score change cut-off -> last: 5.53886e-05
+
+== C2 la_50k_car seed 42
+  last: 100
+  status: success
+  runtime_s: 1335.64
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 50000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.68976
+  plans per agent (mean): 4.9519
+  agents with more than one distinct route in memory share: 0.7216
+  changed routes: length change (m, mean): -493.645
+  changed routes: exact free-flow change (s, mean): 109.817
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 1361.13
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 627.578
+  MATSim mean tt change: -0.538928
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (457.456, 480.508, 880.619)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (533.204, 563.157, 64.4203)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (34488, 1816.84, 819.626)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (15512, 347.927, 200.595)
+  ratio E1 single pass: (49999, 1.15665, 1.17658, 1.15664)
+  ratio it.0: (49999, 1.15665, 1.17658, 1.15664)
+  ratio it.100: (49999, 2.50865, 2.63438, 2.50859)
+  changed-route trips: corrected ratio it.0 / it.100: (34487, 1.17243, 2.68602)
+  same-route trips: corrected ratio it.0 / it.100: (15512, 1.22524, 2.16707)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 103.608
+  avg executed score it.1: 104.122
+  avg executed score it.80: 105.713
+  avg executed score it.90: 105.733
+  avg executed score it.100: 105.735
+  score change cut-off -> last: 0.000207311
+
+== C2 la_50k_car seed 43
+  last: 100
+  status: success
+  runtime_s: 1342.8
+  plans.xml same as E1: True
+  network.xml same as E1: True
+  trips: 50000
+  it.0 dep_time != scheduled: 0
+  it.100 dep_time != scheduled: 0
+  it.100 trips == output_trips: True
+  agents with a new start link, end link or departure: 0
+  it.0 trips differing from E1 single pass: 0
+  it.0 offsets differing from E1 static (> 0.001 s): 0
+  route changed share: 0.68898
+  plans per agent (mean): 4.9533
+  agents with more than one distinct route in memory share: 0.72242
+  changed routes: length change (m, mean): -496.12
+  changed routes: exact free-flow change (s, mean): 109.607
+  MATSim completion it.0: 1
+  MATSim mean tt it.0 (s): 1360.67
+  MATSim completion it.100: 1
+  MATSim mean tt it.100 (s): 627.635
+  MATSim mean tt change: -0.538731
+  it.0: exact free flow / MATSim free flow / delay of driven routes (s, mean): (457.456, 480.508, 880.163)
+  it.100: exact free flow / MATSim free flow / delay of driven routes (s, mean): (532.973, 562.891, 64.7448)
+  changed-route trips: MATSim mean tt it.0 / it.100 (s): (34449, 1812.78, 819.218)
+  same-route trips: MATSim mean tt it.0 / it.100 (s): (15551, 359.152, 203.237)
+  ratio E1 single pass: (49999, 1.15704, 1.17698, 1.15703)
+  ratio it.0: (49999, 1.15704, 1.17698, 1.15703)
+  ratio it.100: (49999, 2.50842, 2.63397, 2.50836)
+  changed-route trips: corrected ratio it.0 / it.100: (34448, 1.17113, 2.67818)
+  same-route trips: corrected ratio it.0 / it.100: (15551, 1.243, 2.24075)
+  iterations in scorestats: (0, 100, 101)
+  avg executed score it.0: 103.609
+  avg executed score it.1: 104.102
+  avg executed score it.80: 105.721
+  avg executed score it.90: 105.733
+  avg executed score it.100: 105.736
+  score change cut-off -> last: 0.000133995
+
+Summary (ratio tuples: matched trips, uncorrected, corrected, all-trips)
+config tier seed | score cut-off->last | MATSim tt it.0 -> last | routes changed | corrected ratio: E1, it.0, last, change
+B0 nyc_10k_car 42 | +0.005% | 457.1 -> 460.8 (+0.82%) | 72.0% | 1.0465, 1.0465, 1.0401, -0.0064
+B0 nyc_10k_car 43 | +0.005% | 457.0 -> 460.9 (+0.86%) | 72.1% | 1.0413, 1.0413, 1.0346, -0.0066
+B0 la_50k_car 42 | +0.018% | 1347.3 -> 623.3 (-53.73%) | 68.8% | 1.1432, 1.1432, 2.5510, +1.4078
+B0 la_50k_car 43 | +0.023% | 1345.7 -> 624.0 (-53.63%) | 68.8% | 1.1912, 1.1912, 2.6520, +1.4608
+C2 nyc_10k_car 42 | +0.006% | 464.1 -> 463.3 (-0.17%) | 72.1% | 1.0110, 1.0110, 1.0153, +0.0043
+C2 nyc_10k_car 43 | +0.006% | 464.1 -> 463.4 (-0.15%) | 72.2% | 1.0110, 1.0110, 1.0152, +0.0042
+C2 la_50k_car 42 | +0.021% | 1361.1 -> 627.6 (-53.89%) | 69.0% | 1.1766, 1.1766, 2.6344, +1.4578
+C2 la_50k_car 43 | +0.013% | 1360.7 -> 627.6 (-53.87%) | 68.9% | 1.1770, 1.1770, 2.6340, +1.4570

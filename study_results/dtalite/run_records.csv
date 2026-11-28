@@ -1,0 +1,6 @@
+tier,zones,engine_time_s,peak_memory_gb,source
+chicago_1k_car,751,0.7,0.74,"harness engine time (seed 42); peak memory = SLURM sacct MaxRSS of the job, recorded 2026-11-28"
+nyc_10k_car,2807,5.9,1.60,"rerun with zone ids from 1 (commit e52246b); same sources"
+la_50k_car,11857,153,21.1,"same sources"
+chicago_200k_car,18295,473,49.8,"same sources"
+nyc_500k_car,37440,3092,202.2,"same sources; one node, 4 threads used"

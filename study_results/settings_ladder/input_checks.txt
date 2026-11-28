@@ -1,0 +1,16 @@
+chicago_1k_car: 1000 trips; MATSim driven links == SUMO route edges 1000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+nyc_10k_car: 10000 trips; MATSim driven links == SUMO route edges 10000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+la_50k_car: 50000 trips; MATSim driven links == SUMO route edges 50000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+chicago_200k_car: 200000 trips; MATSim driven links == SUMO route edges 200000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+nyc_500k_car: 500000 trips; MATSim driven links == SUMO route edges 500000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+chicago_1k_car sumo routes.rou.xml: 1 distinct across 6 configs
+chicago_1k_car matsim plans.xml: 1 distinct across 6 configs
+nyc_10k_car sumo routes.rou.xml: 1 distinct across 10 configs
+nyc_10k_car matsim plans.xml: 1 distinct across 9 configs
+la_50k_car sumo routes.rou.xml: 1 distinct across 6 configs
+la_50k_car matsim plans.xml: 1 distinct across 6 configs
+chicago_200k_car sumo routes.rou.xml: 1 distinct across 6 configs
+chicago_200k_car matsim plans.xml: 1 distinct across 6 configs
+nyc_500k_car sumo routes.rou.xml: 1 distinct across 10 configs
+nyc_500k_car matsim plans.xml: 1 distinct across 9 configs
+runs extracted: 370; by status: {'timeout': 10, 'success': 360}

@@ -1,0 +1,57 @@
+Python 3.9.21
+== per_seed cells, 30:00
+diag_C3a_nojam_sumo la_50k_car s43: sumo_completion 1, matsim_completion 1, matched 50000, ratio 1.06281, ratio_corr 1.08089, ratio_alltrips 1.06281, rmse 520.875 | max relative difference 1.44e-15
+diag_C3a_nomq_nojam_sumo la_50k_car s46: sumo_completion 1, matsim_completion 1, matched 50000, ratio 1.2136, ratio_corr 1.23411, ratio_alltrips 1.2136, rmse 909.367 | max relative difference 3.60e-16
+diag_C3a_nojam_sumo chicago_200k_car s44: sumo_completion 0.46152, matsim_completion 0.35831, matched 69051, ratio 1.10139, ratio_corr 1.12059, ratio_alltrips 2.77306, rmse 2065.93 | max relative difference 2.18e-15
+diag_C3a_nomq_nojam_sumo chicago_200k_car s45: sumo_completion 0.361955, matsim_completion 0.36468, matched 63557, ratio 1.27601, ratio_corr 1.30785, ratio_alltrips 1.56971, rmse 1399.92 | max relative difference 6.79e-16
+== fixed_set rows
+la_50k_car s42 ladder_C3a_sumo: common 50000, tt 1571.104, delay 7.589, ratio_corr 1.1546 | max relative difference 1.92e-16
+la_50k_car s42 diag_C3a_nomq_sumo: common 50000, tt 1556.700, delay 8.785, ratio_corr 1.1440 | max relative difference 1.94e-16
+la_50k_car s42 diag_C3a_nojam_sumo: common 50000, tt 1464.727, delay 6.187, ratio_corr 1.0764 | max relative difference 2.06e-16
+la_50k_car s42 diag_C3a_nomq_nojam_sumo: common 50000, tt 1683.818, delay 5.366, ratio_corr 1.2374 | max relative difference 1.79e-16
+chicago_200k_car s46 ladder_C3a_sumo: common 62258, tt 493.229, delay 11.280, ratio_corr 1.1729 | max relative difference 1.89e-16
+chicago_200k_car s46 diag_C3a_nomq_sumo: common 62258, tt 429.819, delay 9.265, ratio_corr 1.0221 | max relative difference 2.17e-16
+chicago_200k_car s46 diag_C3a_nojam_sumo: common 62258, tt 496.120, delay 10.686, ratio_corr 1.1798 | max relative difference 1.88e-16
+chicago_200k_car s46 diag_C3a_nomq_nojam_sumo: common 62258, tt 512.200, delay 7.731, ratio_corr 1.2180 | max relative difference 1.82e-16
+== chicago_200k arrivals by hour (SUMO seed 42, MATSim mean of seeds), then finished by pulse
+hour,ladder_C3a_sumo,diag_C3a_nomq_sumo,diag_C3a_nojam_sumo,diag_C3a_nomq_nojam_sumo,ladder_C3a_matsim
+7,30781,30544,30719,30212,30119
+8,15823,9607,12901,5866,9588
+9,6062,3114,3591,1523,1751
+10,5885,2322,5145,2616,2230
+11,6609,1055,5136,1163,1580
+12,5278,479,2892,2131,0
+13,5801,70,902,744,0
+14,8284,10,35,0,0
+15,5232,0,0,0,0
+16,32124,26129,27515,26069,25509
+17,14932,1998,3468,2067,1916
+18,5536,0,0,0,0
+19,4063,0,0,0,0
+20,2834,0,0,0,0
+21,2902,0,0,0,0
+22,5193,0,0,0,0
+23,4641,0,0,0,0
+24,4974,0,0,0,0
+25,11005,0,0,0,0
+26,8845,0,0,0,0
+27,6375,0,0,0,0
+28,4316,0,0,0,0
+29,2505,0,0,0,0
+ladder_C3a_sumo: morning 100000, afternoon 100000
+diag_C3a_nomq_sumo: morning 47201, afternoon 28127
+diag_C3a_nojam_sumo: morning 61321, afternoon 30983
+diag_C3a_nomq_nojam_sumo: morning 44255, afternoon 28136
+ladder_C3a_matsim: morning 45268, afternoon 27426
+== MATSim seed-to-seed RMSE on trips finished in both seeds
+la_50k_car: 10 pairs, RMSE mean 55.4, min 50.3, max 62.2
+chicago_200k_car: 10 pairs, RMSE mean 501.3, min 294.4, max 850.0
+== la_50k SUMO waiting to enter, all 50,000 trips
+ladder_C3a_sumo: mean 7.59, share > 0 0.1633, share > 60 s 0.0239, p99 112.0, max 3736.0
+diag_C3a_nomq_sumo: mean 8.79, share > 0 0.1578, share > 60 s 0.0225, p99 111.0, max 3768.0
+diag_C3a_nojam_sumo: mean 6.19, share > 0 0.0608, share > 60 s 0.0147, p99 87.0, max 3445.0
+diag_C3a_nomq_nojam_sumo: mean 5.37, share > 0 0.0567, share > 60 s 0.0138, p99 83.0, max 4640.0
+
+real	0m18.477s
+user	0m16.752s
+sys	0m1.302s

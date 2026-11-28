@@ -1,0 +1,65 @@
+E8 independent recomputation of sample cells (raw outputs, standard library only)
+== C2 sweep_la_r10_050k_g44_car 30:00
+    SUMO completion: recomputed 1.000000, table 1.000000
+    MATSim completion: recomputed 1.000000, table 1.000000
+    matched trips: recomputed 50000.000000, table 50000.000000
+    corrected ratio: recomputed 1.164883, table 1.164883
+    SUMO mean, own completed: recomputed 1548.006020, table 1548.006020
+    MATSim mean, own completed: recomputed 1351.897900, table 1351.897900
+    fixed-set trips: recomputed 50000.000000, table 50000.000000
+    fixed-set gap (s): recomputed 219.111825, table 219.111824  MISMATCH
+== B0 sweep_nyc_r20_300k_g45_car 30:00
+    SUMO completion: recomputed 0.756283, table 0.756283
+    MATSim completion: recomputed 1.000000, table 1.000000
+    matched trips: recomputed 226885.000000, table 226885.000000
+    corrected ratio: recomputed 2.099054, table 2.099054
+    SUMO mean, own completed: recomputed 22889.167935, table 22889.167935
+    MATSim mean, own completed: recomputed 14909.462947, table 14909.462947
+    fixed-set trips: recomputed 186790.000000, table 186790.000000
+    fixed-set gap (s): recomputed 9845.705495, table 9845.705493
+== C1 sweep_chicago_r15_010k_g43_car original
+    SUMO completion: recomputed 1.000000, table 1.000000
+    MATSim completion: recomputed 1.000000, table 1.000000
+    matched trips: recomputed 10000.000000, table 10000.000000
+    corrected ratio: recomputed 0.980892, table 0.980892  MISMATCH
+    SUMO mean, own completed: recomputed 1181.002400, table 1181.002400
+    MATSim mean, own completed: recomputed 1244.080500, table 1244.080500
+    fixed-set trips: recomputed 10000.000000, table 10000.000000
+    fixed-set gap (s): recomputed -23.006478, table -23.006482  MISMATCH
+== C2 sweep_chicago_r15_300k_g46_car original
+    SUMO completion: recomputed 0.368497, table 0.368497
+    MATSim completion: recomputed 0.405727, table 0.405727
+    matched trips: recomputed 96254.000000, table 96254.000000
+    corrected ratio: recomputed 1.480223, table 1.480223
+    SUMO mean, own completed: recomputed 1405.492424, table 1405.492424
+    MATSim mean, own completed: recomputed 1314.293613, table 1314.293613
+    fixed-set trips: recomputed 92563.000000, table 92563.000000
+    fixed-set gap (s): recomputed 209.263839, table 209.263839  MISMATCH
+== B0 sweep_la_r10_100k_g46_car original
+    SUMO completion: recomputed 0.865360, table 0.865360
+    MATSim completion: recomputed 0.984740, table 0.984740
+    matched trips: recomputed 85892.000000, table 85892.000000
+    corrected ratio: recomputed 1.181736, table 1.181736
+    SUMO mean, own completed: recomputed 2543.773089, table 2543.773089
+    MATSim mean, own completed: recomputed 2620.904330, table 2620.904330
+    fixed-set trips: recomputed 78608.000000, table 78608.000000
+    fixed-set gap (s): recomputed 260.687006, table 260.687005
+== C2 sweep_nyc_r20_100k_car 30:00
+    SUMO completion: recomputed 0.999990, table 0.999990
+    MATSim completion: recomputed 1.000000, table 1.000000
+    matched trips: recomputed 99999.000000, table 99999.000000
+    corrected ratio: recomputed 1.204666, table 1.204666
+    SUMO mean, own completed: recomputed 4996.009290, table 4996.009290
+    MATSim mean, own completed: recomputed 4191.410110, table 4191.410110
+    fixed-set trips: recomputed 99997.000000, table 99997.000000
+    fixed-set gap (s): recomputed 848.735811, table 848.735812  MISMATCH
+== B0 la_50k_car original
+    SUMO completion: recomputed 1.000000, table 1.000000
+    MATSim completion: recomputed 1.000000, table 1.000000
+    matched trips: recomputed 50000.000000, table 50000.000000
+    corrected ratio: recomputed 1.172935, table 1.172935
+    SUMO mean, own completed: recomputed 1553.229840, table 1553.229840
+    MATSim mean, own completed: recomputed 1347.277140, table 1347.277140
+    fixed-set trips: recomputed 49999.000000, table 49999.000000
+    fixed-set gap (s): recomputed 229.016478, table 229.016477  MISMATCH
+largest relative difference: 1.48e-07

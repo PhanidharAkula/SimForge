@@ -1,0 +1,42 @@
+E5 comparison, Sat Nov 28 01:40:42 AM EST 2026, script md5 440ad4629e11c2a556b7eae06e207c71
+First runs (commit aaeaa13), except nyc_10k, which is the zone-id fix rerun (commit e52246b); chicago_1k and la_50k fix reruns are identical apart from zone ids
+===== dtalite_chicago_1k / chicago_1k_car
+DTALite: 905 path rows, volume 1000.0, mean travel time 171.93 s, mean path free-flow time 171.93 s, mean path length 2.861 km, paths broken or unknown links 0
+turn restrictions in network.xml: 47 banned pairs, 4 only-type links; DTALite paths using a banned move: 65 rows, 65.0 vehicles (6.500% of volume)
+free-flow check on 1000.0 vehicles with a matching OD pair: DTALite path minus shared route -0.48 s on average; DTALite's path faster by over 1 s for 2.80% and slower by over 1 s for 0.00% of the volume
+MATSim B0: completion 100.00-100.00%, mean 193.30 s (193.28-193.35); DTALite/MATSim 0.8894; corrected mean 180.06 s, DTALite/MATSim corrected 0.9548; KS 0.1400 (weighted 0.1400) against critical 0.0607
+SUMO B0: completion 100.00-100.00%, mean 186.52 s (185.21-188.24); DTALite/SUMO 0.9218; KS 0.0950 (weighted 0.0950) against critical 0.0607
+===== dtalite_fix_nyc_10k / nyc_10k_car
+DTALite: 9517 path rows, volume 10000.0, mean travel time 408.59 s, mean path free-flow time 407.37 s, mean path length 5.499 km, paths broken or unknown links 0
+turn restrictions in network.xml: 134 banned pairs, 30 only-type links; DTALite paths using a banned move: 1276 rows, 1212.2 vehicles (12.122% of volume)
+free-flow check on 10000.0 vehicles with a matching OD pair: DTALite path minus shared route -0.66 s on average; DTALite's path faster by over 1 s for 6.12% and slower by over 1 s for 0.12% of the volume
+MATSim B0: completion 100.00-100.00%, mean 456.99 s (456.97-457.05); DTALite/MATSim 0.8941; corrected mean 433.26 s, DTALite/MATSim corrected 0.9431; KS 0.0957 (weighted 0.0957) against critical 0.0192
+SUMO B0: completion 100.00-100.00%, mean 452.48 s (451.12-454.15); DTALite/SUMO 0.9030; KS 0.0887 (weighted 0.0887) against critical 0.0192
+===== dtalite_la_50k / la_50k_car
+DTALite: 51841 path rows, volume 50000.3, mean travel time 460.55 s, mean path free-flow time 457.79 s, mean path length 9.227 km, paths broken or unknown links 0
+turn restrictions in network.xml: 1048 banned pairs, 149 only-type links; DTALite paths using a banned move: 1044 rows, 910.8 vehicles (1.822% of volume)
+free-flow check on 50000.3 vehicles with a matching OD pair: DTALite path minus shared route +0.33 s on average; DTALite's path faster by over 1 s for 2.37% and slower by over 1 s for 8.87% of the volume
+MATSim B0: completion 100.00-100.00%, mean 1345.76 s (1344.15-1347.28); DTALite/MATSim 0.3422; corrected mean 1322.71 s, DTALite/MATSim corrected 0.3482; KS 0.4879 (weighted 0.4852) against critical 0.0086
+SUMO B0: completion 100.00-100.00%, mean 1536.21 s (1493.90-1575.50); DTALite/SUMO 0.2998; KS 0.5100 (weighted 0.5076) against critical 0.0086
+===== dtalite_chicago_200k / chicago_200k_car
+DTALite: 342365 path rows, volume 200000.0, mean travel time 1087.46 s, mean path free-flow time 769.64 s, mean path length 13.811 km, paths broken or unknown links 0
+turn restrictions in network.xml: 320 banned pairs, 34 only-type links; DTALite paths using a banned move: 33555 rows, 18028.6 vehicles (9.014% of volume)
+free-flow check on 200000.0 vehicles with a matching OD pair: DTALite path minus shared route +38.85 s on average; DTALite's path faster by over 1 s for 7.76% and slower by over 1 s for 44.27% of the volume
+MATSim B0: completion 96.91-97.04%, mean 12091.98 s (12069.85-12102.83); DTALite/MATSim 0.0899; corrected mean 12052.20 s, DTALite/MATSim corrected 0.0902; KS 0.4546 (weighted 0.4699) against critical 0.0044
+SUMO B0: completion 99.96-99.97%, mean 12405.17 s (12259.07-12462.45); DTALite/SUMO 0.0877; KS 0.5089 (weighted 0.5150) against critical 0.0044
+
+nyc_500k (job 17289888):
+===== dtalite_nyc_500k / nyc_500k_car
+DTALite: 804771 path rows, volume 499999.6, mean travel time 108050.50 s, mean path free-flow time 1114.70 s, mean path length 17.660 km, paths broken or unknown links 0
+turn restrictions in network.xml: 1861 banned pairs, 348 only-type links; DTALite paths using a banned move: 258204 rows, 118626.4 vehicles (23.725% of volume)
+free-flow check on 499999.6 vehicles with a matching OD pair: DTALite path minus shared route +179.43 s on average; DTALite's path faster by over 1 s for 1.38% and slower by over 1 s for 63.04% of the volume
+MATSim B0: completion 94.19-94.45%, mean 26093.77 s (26041.39-26174.47); DTALite/MATSim 4.1409; corrected mean 26050.36 s, DTALite/MATSim corrected 4.1478; KS 0.2592 (weighted 0.2589) against critical 0.0028
+SUMO B0: completion 70.71-71.24%, mean 22881.42 s (22701.76-23008.66); DTALite/SUMO 4.7222; KS 0.2592 (weighted 0.2589) against critical 0.0030
+
+First nyc_10k run (commit aaeaa13, 10 trips at node n0 without a path):
+===== dtalite_nyc_10k / nyc_10k_car
+DTALite: 9507 path rows, volume 9990.0, mean travel time 408.56 s, mean path free-flow time 407.34 s, mean path length 5.499 km, paths broken or unknown links 0
+turn restrictions in network.xml: 134 banned pairs, 30 only-type links; DTALite paths using a banned move: 1275 rows, 1211.2 vehicles (12.124% of volume)
+free-flow check on 9990.0 vehicles with a matching OD pair: DTALite path minus shared route -0.66 s on average; DTALite's path faster by over 1 s for 6.12% and slower by over 1 s for 0.12% of the volume
+MATSim B0: completion 100.00-100.00%, mean 456.99 s (456.97-457.05); DTALite/MATSim 0.8940; corrected mean 433.26 s, DTALite/MATSim corrected 0.9430; KS 0.0956 (weighted 0.0956) against critical 0.0192
+SUMO B0: completion 100.00-100.00%, mean 452.48 s (451.12-454.15); DTALite/SUMO 0.9029; KS 0.0887 (weighted 0.0887) against critical 0.0192

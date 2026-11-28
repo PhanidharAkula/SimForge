@@ -1,0 +1,29 @@
+# Generator runs (gen_test.py): requested trips, trips written, schedule-driven and gravity counts, school-leg share, departure quantiles, md5
+{"city": "la", "n": 50000, "got": 50000, "sec": 19, "md5": "adc117fb35160f84a9e607cfda9d9529", "prov": 50000, "gravity": 0, "pool": 83941, "commuters": 446924, "school_pct": 52.84, "dep_q05_q50_q95": [27600, 28200, 28500]}
+{"city": "la", "n": 10000, "got": 10000, "sec": 17, "md5": "1f3995a280089ae904c6d17f4cfcf3d5", "prov": 10000, "gravity": 0, "pool": 83941, "commuters": 446924, "school_pct": 52.78, "dep_q05_q50_q95": [27600, 28200, 28500]}
+{"city": "la", "n": 110000, "got": 110000, "sec": 18, "md5": "619f68188ebb432974d84866a1f194c6", "prov": 110000, "gravity": 0, "pool": 83941, "commuters": 446924, "school_pct": 53.07, "dep_q05_q50_q95": [27600, 28200, 28500]}
+{"city": "la", "n": 130000, "got": 130000, "sec": 26, "md5": "1f44ca19f85100d69c82906fe4a2a02e", "prov": 114265, "gravity": 15735, "pool": 83941, "commuters": 446924, "school_pct": 46.65, "dep_q05_q50_q95": [27000, 28080, 28500]}
+{"city": "chicago", "n": 100000, "got": 100000, "sec": 27, "md5": "6b236d97284032e67b3f96907e443194", "prov": 100000, "gravity": 0, "pool": 259911, "commuters": 533428, "school_pct": 54.53, "dep_q05_q50_q95": [27000, 27600, 28500]}
+{"city": "chicago", "n": 10000, "got": 10000, "sec": 27, "md5": "a81b2c06c4ec853fd6bb3aae9fcedbfd", "prov": 10000, "gravity": 0, "pool": 259911, "commuters": 533428, "school_pct": 55.02, "dep_q05_q50_q95": [27000, 27600, 28500]}
+{"city": "chicago", "n": 300000, "got": 300000, "sec": 29, "md5": "8996ba31d909637e96669b82e68a4a7a", "prov": 300000, "gravity": 0, "pool": 259911, "commuters": 533428, "school_pct": 54.75, "dep_q05_q50_q95": [27000, 27600, 28500]}
+{"city": "chicago", "n": 400000, "got": 400000, "sec": 55, "md5": "a96c4a05fbc9a347bf178e73c8180918", "prov": 357773, "gravity": 42227, "pool": 259911, "commuters": 533428, "school_pct": 48.93, "dep_q05_q50_q95": [27000, 27600, 28500]}
+{"city": "nyc", "n": 500000, "got": 500000, "sec": 65, "md5": "da5ba9c15c8f21df1bd9b64f2560dc18", "prov": 500000, "gravity": 0, "pool": 443064, "commuters": 776418, "school_pct": 57.45, "dep_q05_q50_q95": [26700, 27600, 28320]}
+{"city": "nyc", "n": 10000, "got": 10000, "sec": 58, "md5": "0678f259dc6aed623c7bd9f45c2c179d", "prov": 10000, "gravity": 0, "pool": 443064, "commuters": 776418, "school_pct": 57.02, "dep_q05_q50_q95": [26700, 27600, 28260]}
+{"city": "nyc", "n": 300000, "got": 300000, "sec": 58, "md5": "4317676769329ca836950325bb8b71d9", "prov": 300000, "gravity": 0, "pool": 443064, "commuters": 776418, "school_pct": 57.41, "dep_q05_q50_q95": [26700, 27600, 28320]}
+
+# Reference md5: scenarios/la_50k_car/demand.csv and scenarios/nyc_500k_car/demand.csv
+adc117fb35160f84a9e607cfda9d9529
+da5ba9c15c8f21df1bd9b64f2560dc18
+
+# Nesting (nesting_check.py)
+LA 10k in 50k: smaller 10000, larger 50000, trips of the smaller not in the larger 0
+LA 50k in 110k: smaller 50000, larger 110000, trips of the smaller not in the larger 1
+Chicago 10k in 100k: smaller 10000, larger 100000, trips of the smaller not in the larger 0
+Chicago 100k in 300k: smaller 100000, larger 300000, trips of the smaller not in the larger 0
+Chicago 200k tier AM half in AM-only 100k: smaller 100000, larger 100000, trips of the smaller not in the larger 0
+AM-only 100k in the tier's AM half: smaller 100000, larger 100000, trips of the smaller not in the larger 0
+NYC 10k in 300k: smaller 10000, larger 300000, trips of the smaller not in the larger 1
+NYC 300k in 500k: smaller 300000, larger 500000, trips of the smaller not in the larger 1
+
+# Public generator test: generate.py --city la --radius 10 --trips 10000 --start-time 21600 --end-time 36000 --seed 42, 4 min 21 s
+network.xml and signals.xml md5 identical to scenarios/la_50k_car; demand.csv md5 identical to the direct call; validate_bundle True; git status clean

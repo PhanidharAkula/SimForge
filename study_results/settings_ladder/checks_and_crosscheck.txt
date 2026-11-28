@@ -1,0 +1,23 @@
+chicago_1k_car: 1000 trips; MATSim driven links == SUMO route edges 1000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+nyc_10k_car: 10000 trips; MATSim driven links == SUMO route edges 10000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+la_50k_car: 50000 trips; MATSim driven links == SUMO route edges 50000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+chicago_200k_car: 200000 trips; MATSim driven links == SUMO route edges 200000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+nyc_500k_car: 500000 trips; MATSim driven links == SUMO route edges 500000, differ 0; MATSim plan departure != SUMO route depart 0; SUMO vehicles without a MATSim plan 0
+chicago_1k_car sumo routes.rou.xml: 1 distinct across 6 configs
+chicago_1k_car matsim plans.xml: 1 distinct across 6 configs
+nyc_10k_car sumo routes.rou.xml: 1 distinct across 10 configs
+nyc_10k_car matsim plans.xml: 1 distinct across 9 configs
+la_50k_car sumo routes.rou.xml: 1 distinct across 6 configs
+la_50k_car matsim plans.xml: 1 distinct across 6 configs
+chicago_200k_car sumo routes.rou.xml: 1 distinct across 6 configs
+chicago_200k_car matsim plans.xml: 1 distinct across 6 configs
+nyc_500k_car sumo routes.rou.xml: 1 distinct across 10 configs
+nyc_500k_car matsim plans.xml: 1 distinct across 9 configs
+runs extracted: 370; by status: {'success': 360, 'timeout': 10}
+ladder_B0_sumo vs ladder_B0_matsim nyc_10k_car s42 30:00: sumo_completion 1, matsim_completion 1, matched 10000, ratio 0.992148, ratio_corr 1.04649, ratio_alltrips 0.992148, rmse 54.5724 | max relative difference to metrics.py 6.15e-15
+ladder_C1_sumo vs ladder_B0_matsim chicago_1k_car s43 original: sumo_completion 0.961, matsim_completion 0.968, matched 959, ratio 0.933941, ratio_corr 1.00414, ratio_alltrips 0.931791, rmse 19.7426 | max relative difference to metrics.py 4.42e-16
+ladder_C3a_sumo vs ladder_C3a_matsim nyc_10k_car s45 30:00: sumo_completion 1, matsim_completion 1, matched 10000, ratio 0.959027, ratio_corr 1.01071, ratio_alltrips 0.959027, rmse 49.6118 | max relative difference to metrics.py 6.37e-15
+ladder_B0_sumo vs ladder_B0_matsim nyc_500k_car s42 original: sumo_completion 0.317034, matsim_completion 0.355552, matched 144462, ratio 2.04395, ratio_corr 2.08166, ratio_alltrips 1.06693, rmse 1229.2 | max relative difference to metrics.py 1.37e-14
+ladder_C2_sumo vs ladder_C2_matsim la_50k_car s44 30:00: sumo_completion 0.99998, matsim_completion 1, matched 49999, ratio 1.15386, ratio_corr 1.17369, ratio_alltrips 1.15385, rmse 651.456 | max relative difference to metrics.py 1.32e-15
+ladder_B0_sumo vs ladder_B0_matsim chicago_200k_car s43 original: sumo_completion 0.877585, matsim_completion 0.845585, matched 161522, ratio 1.06543, ratio_corr 1.07086, ratio_alltrips 1.14018, rmse 7318.39 | max relative difference to metrics.py 3.73e-15
+ladder_C3a_sumo vs ladder_C3a_matsim chicago_200k_car s46 30:00: sumo_completion 1, matsim_completion 0.37215, matched 74430, ratio 1.16744, ratio_corr 1.18257, ratio_alltrips 10.9645, rmse 3176.39 | max relative difference to metrics.py 7.14e-15

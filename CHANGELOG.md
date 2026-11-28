@@ -8,6 +8,27 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+### Study results (2026-11-28)
+
+The result files and scripts behind every number in the cross-simulator paper now ship with the code. (Branch `tits-rev1-protocol`.)
+
+- **`study_results/`.** Summary tables for the settings ladder, the fixed-network load sweep, the further demand draws, MATSim with route choice, DTALite at every tier, run times and the input checks, with a README that maps each table, figure and section of the paper to its files. The per-trip run outputs are too large for the repository and are not included.
+- **Figures.** The scripts that plot the paper's figures from these files, with their shared style; each reproduces its PDF byte for byte, and the README lists the checksums.
+
+### MATSim replanning options (2026-11-28)
+
+MATSim can now run with route choice from a runspec. (Branch `tits-rev1-protocol`.)
+
+- **New `MATSimConfig` options.** `strategies`, `max_plan_memory`, `innovation_off_fraction` and `write_interval`, passed through from runspec `engine_options`. With the defaults, `config.xml` is byte-identical to before (BestScore only, plan memory 1, output every iteration), so existing runs are unchanged.
+- **Runspec check.** `run_single` rejects unknown engine options; the four new ones are now on its list, without which every replanning run failed before starting.
+- **Tests.** New `tests/test_matsim_run_options.py`; `tests/test_run_benchmark.py` covers the pass-through.
+
+### DTALite zone ids start at 1 (2026-11-28)
+
+DTALite reads zone id 0 as no zone, so trips that start or end at canonical node `n0` got no path (10 of 10,000 at `nyc_10k`). Zone ids are now the node's integer id plus one in `node.csv` and `demand.csv`; node and link ids are unchanged. At tiers with no trip at `n0` the rerun gives a byte-identical `link_performance.csv` and the same paths. (Branch `tits-rev1-protocol`.)
+
+- **Tests and docs.** `tests/test_dtalite_adapter.py` and `adapters/dtalite/MAPPING.md`.
+
 ### Time limits stop the real SUMO process (2026-11-04)
 
 A SUMO or netconvert run that hit its time limit kept running in the background. (Branch `tits-rev1-protocol`.)

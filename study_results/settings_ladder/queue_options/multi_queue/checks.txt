@@ -1,0 +1,19 @@
+la_50k_car s42: status success, runtime 21.185929423663765, arrived 50000, running 0, waiting 0, teleports 0
+la_50k_car s43: status success, runtime 20.401140859816223, arrived 50000, running 0, waiting 0, teleports 0
+la_50k_car s44: status success, runtime 20.44783014198765, arrived 50000, running 0, waiting 0, teleports 0
+la_50k_car s45: status success, runtime 20.368826508987695, arrived 50000, running 0, waiting 0, teleports 0
+la_50k_car s46: status success, runtime 20.334946120157838, arrived 50000, running 0, waiting 0, teleports 0
+la_50k_car net.net.xml: same as ladder_C3a_sumo: False
+la_50k_car routes.rou.xml: same as ladder_C3a_sumo: True
+la_50k_car connections.con.xml: same as ladder_C3a_sumo: True
+chicago_200k_car s42: status success, runtime 642.4012653762475, arrived 75328, running 111845, waiting 12827, teleports 0
+chicago_200k_car s43: status success, runtime 639.7572296103463, arrived 75328, running 111845, waiting 12827, teleports 0
+chicago_200k_car s44: status success, runtime 647.8698612693697, arrived 75328, running 111845, waiting 12827, teleports 0
+chicago_200k_car s45: status success, runtime 643.7165227718651, arrived 75328, running 111845, waiting 12827, teleports 0
+chicago_200k_car s46: status success, runtime 647.853634878993, arrived 75328, running 111845, waiting 12827, teleports 0
+chicago_200k_car net.net.xml: same as ladder_C3a_sumo: False
+chicago_200k_car routes.rou.xml: same as ladder_C3a_sumo: True
+chicago_200k_car connections.con.xml: same as ladder_C3a_sumo: True
+{'scenario': 'la_50k_car', 'edges': 63714, 'edges_multi_lane': 29946, 'edges_multi_queue': 16883, 'route_moves': 2280673, 'moves_from_multi_queue_edge': 921651, 'moves_limited_to_some_lanes': 380107, 'share_from_multi_queue_edge': 0.4041136103246717, 'share_limited_to_some_lanes': 0.16666440125348966}
+{'scenario': 'chicago_200k_car', 'edges': 72251, 'edges_multi_lane': 20690, 'edges_multi_queue': 11861, 'route_moves': 14296375, 'moves_from_multi_queue_edge': 7478073, 'moves_limited_to_some_lanes': 2289839, 'share_from_multi_queue_edge': 0.5230747654562783, 'share_limited_to_some_lanes': 0.1601692037317152}
+Note added 2026-11-04: the net.net.xml lines above say False because the check compared whole files. The files differ only in the comment header (netconvert's time stamp and the input paths); the rest is identical (md5 a925d3ede82e0f5570e66531fe4fff8c at la_50k, d766014d692fc1ad73c069cd5d2179d5 at chicago_200k). analyze.py now compares after the header.

@@ -1,0 +1,81 @@
+E3 route checks: banned moves, U-turns and road types of MATSim's routes at the last iteration
+
+== B0 nyc_10k_car seed 42: 134 banned pairs and 30 only-type links in the bundle
+  shared routes: banned moves at the start 29, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 1208 (1208 trips), on driven links 326 (324 trips, 3.24%); vehicle-km 55051
+    banned moves by restriction type: start no_left_turn 9, start no_right_turn 1, start no_u_turn 19
+  it.100 routes: banned moves at the start 27, on driven links 1004 (trips with one 936, 9.36%); U-turns at the start 1201 (1201 trips), on driven links 157 (157 trips, 1.57%); vehicle-km 55158
+    banned moves by restriction type: driven no_left_turn 744, driven no_right_turn 156, driven no_u_turn 51, driven only_* (to-link outside) 53, start no_left_turn 8, start no_right_turn 1, start no_u_turn 18
+  vehicle-km share by highway type, shared -> it.100: primary 35.5 -> 35.2%; secondary 27.1 -> 26.9%; motorway 16.5 -> 13.4%; residential 9.2 -> 12.1%; trunk 5.6 -> 6.6%; motorway_link 2.8 -> 2.0%; tertiary 2.0 -> 2.3%; unclassified 0.7 -> 0.7%
+  it.100, all trips: matched 10000, SUMO mean 453.5 s, MATSim mean 460.8 s, corrected ratio 1.0401
+  it.100, without banned-move trips: matched 9064, SUMO mean 443.7 s, MATSim mean 450.6 s, corrected ratio 1.0407
+  it.100, banned-move trips only: matched 936, SUMO mean 548.2 s, MATSim mean 558.8 s, corrected ratio 1.0355
+
+== B0 nyc_10k_car seed 43: 134 banned pairs and 30 only-type links in the bundle
+  shared routes: banned moves at the start 29, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 1208 (1208 trips), on driven links 326 (324 trips, 3.24%); vehicle-km 55051
+    banned moves by restriction type: start no_left_turn 9, start no_right_turn 1, start no_u_turn 19
+  it.100 routes: banned moves at the start 27, on driven links 998 (trips with one 928, 9.28%); U-turns at the start 1181 (1181 trips), on driven links 140 (140 trips, 1.40%); vehicle-km 55154
+    banned moves by restriction type: driven no_left_turn 741, driven no_right_turn 157, driven no_u_turn 48, driven only_* (to-link outside) 52, start no_left_turn 9, start no_right_turn 1, start no_u_turn 17
+  vehicle-km share by highway type, shared -> it.100: primary 35.5 -> 35.2%; secondary 27.1 -> 27.0%; motorway 16.5 -> 13.3%; residential 9.2 -> 12.2%; trunk 5.6 -> 6.6%; motorway_link 2.8 -> 2.0%; tertiary 2.0 -> 2.3%; unclassified 0.7 -> 0.7%
+  it.100, all trips: matched 10000, SUMO mean 451.1 s, MATSim mean 460.9 s, corrected ratio 1.0346
+  it.100, without banned-move trips: matched 9072, SUMO mean 441.4 s, MATSim mean 451.1 s, corrected ratio 1.0344
+  it.100, banned-move trips only: matched 928, SUMO mean 546.6 s, MATSim mean 556.4 s, corrected ratio 1.0366
+
+== B0 la_50k_car seed 42: 1048 banned pairs and 149 only-type links in the bundle
+  shared routes: banned moves at the start 182, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 17072 (17072 trips), on driven links 123 (122 trips, 0.24%); vehicle-km 462626
+    banned moves by restriction type: start no_left_turn 36, start no_right_turn 7, start no_u_turn 94, start only_* (to-link outside) 45
+  it.100 routes: banned moves at the start 174, on driven links 2959 (trips with one 2752, 5.50%); U-turns at the start 17826 (17826 trips), on driven links 2140 (2140 trips, 4.28%); vehicle-km 445500
+    banned moves by restriction type: driven no_left_turn 1605, driven no_right_turn 123, driven no_straight_on 290, driven no_u_turn 342, driven only_* (to-link outside) 599, start no_left_turn 26, start no_right_turn 6, start no_u_turn 87, start only_* (to-link outside) 55
+  vehicle-km share by highway type, shared -> it.100: motorway 50.6 -> 24.4%; primary 19.0 -> 24.5%; secondary 12.7 -> 24.1%; motorway_link 10.0 -> 5.6%; tertiary 4.4 -> 10.1%; residential 3.1 -> 10.7%
+  it.100, all trips: matched 50000, SUMO mean 1513.9 s, MATSim mean 623.3 s, corrected ratio 2.5510
+  it.100, without banned-move trips: matched 47248, SUMO mean 1467.8 s, MATSim mean 603.5 s, corrected ratio 2.5544
+  it.100, banned-move trips only: matched 2752, SUMO mean 2304.4 s, MATSim mean 963.6 s, corrected ratio 2.5151
+
+== B0 la_50k_car seed 43: 1048 banned pairs and 149 only-type links in the bundle
+  shared routes: banned moves at the start 182, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 17072 (17072 trips), on driven links 123 (122 trips, 0.24%); vehicle-km 462626
+    banned moves by restriction type: start no_left_turn 36, start no_right_turn 7, start no_u_turn 94, start only_* (to-link outside) 45
+  it.100 routes: banned moves at the start 171, on driven links 2923 (trips with one 2726, 5.45%); U-turns at the start 17757 (17757 trips), on driven links 2163 (2163 trips, 4.33%); vehicle-km 445652
+    banned moves by restriction type: driven no_left_turn 1591, driven no_right_turn 146, driven no_straight_on 271, driven no_u_turn 350, driven only_* (to-link outside) 565, start no_left_turn 24, start no_right_turn 6, start no_straight_on 1, start no_u_turn 86, start only_* (to-link outside) 54
+  vehicle-km share by highway type, shared -> it.100: motorway 50.6 -> 24.2%; primary 19.0 -> 24.5%; secondary 12.7 -> 24.3%; motorway_link 10.0 -> 5.7%; tertiary 4.4 -> 10.1%; residential 3.1 -> 10.7%
+  it.100, all trips: matched 50000, SUMO mean 1575.5 s, MATSim mean 624.0 s, corrected ratio 2.6520
+  it.100, without banned-move trips: matched 47274, SUMO mean 1528.4 s, MATSim mean 604.3 s, corrected ratio 2.6566
+  it.100, banned-move trips only: matched 2726, SUMO mean 2392.7 s, MATSim mean 966.9 s, corrected ratio 2.6017
+
+== C2 nyc_10k_car seed 42: 134 banned pairs and 30 only-type links in the bundle
+  shared routes: banned moves at the start 29, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 1208 (1208 trips), on driven links 326 (324 trips, 3.24%); vehicle-km 55051
+    banned moves by restriction type: start no_left_turn 9, start no_right_turn 1, start no_u_turn 19
+  it.100 routes: banned moves at the start 26, on driven links 1025 (trips with one 954, 9.54%); U-turns at the start 1197 (1197 trips), on driven links 139 (139 trips, 1.39%); vehicle-km 55193
+    banned moves by restriction type: driven no_left_turn 766, driven no_right_turn 153, driven no_u_turn 51, driven only_* (to-link outside) 55, start no_left_turn 8, start no_right_turn 1, start no_u_turn 17
+  vehicle-km share by highway type, shared -> it.100: primary 35.5 -> 35.3%; secondary 27.1 -> 26.6%; motorway 16.5 -> 13.5%; residential 9.2 -> 12.3%; trunk 5.6 -> 6.7%; motorway_link 2.8 -> 2.0%; tertiary 2.0 -> 2.3%; unclassified 0.7 -> 0.7%
+  it.100, all trips: matched 10000, SUMO mean 445.2 s, MATSim mean 463.3 s, corrected ratio 1.0153
+  it.100, without banned-move trips: matched 9046, SUMO mean 436.7 s, MATSim mean 454.0 s, corrected ratio 1.0165
+  it.100, banned-move trips only: matched 954, SUMO mean 526.0 s, MATSim mean 551.7 s, corrected ratio 1.0062
+
+== C2 nyc_10k_car seed 43: 134 banned pairs and 30 only-type links in the bundle
+  shared routes: banned moves at the start 29, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 1208 (1208 trips), on driven links 326 (324 trips, 3.24%); vehicle-km 55051
+    banned moves by restriction type: start no_left_turn 9, start no_right_turn 1, start no_u_turn 19
+  it.100 routes: banned moves at the start 28, on driven links 1036 (trips with one 953, 9.53%); U-turns at the start 1179 (1179 trips), on driven links 151 (151 trips, 1.51%); vehicle-km 55154
+    banned moves by restriction type: driven no_left_turn 768, driven no_right_turn 160, driven no_u_turn 55, driven only_* (to-link outside) 53, start no_left_turn 10, start no_right_turn 1, start no_u_turn 17
+  vehicle-km share by highway type, shared -> it.100: primary 35.5 -> 35.4%; secondary 27.1 -> 26.9%; motorway 16.5 -> 13.2%; residential 9.2 -> 12.1%; trunk 5.6 -> 6.6%; motorway_link 2.8 -> 2.0%; tertiary 2.0 -> 2.3%; unclassified 0.7 -> 0.7%
+  it.100, all trips: matched 10000, SUMO mean 445.2 s, MATSim mean 463.4 s, corrected ratio 1.0152
+  it.100, without banned-move trips: matched 9047, SUMO mean 436.4 s, MATSim mean 454.0 s, corrected ratio 1.0160
+  it.100, banned-move trips only: matched 953, SUMO mean 528.7 s, MATSim mean 553.0 s, corrected ratio 1.0089
+
+== C2 la_50k_car seed 42: 1048 banned pairs and 149 only-type links in the bundle
+  shared routes: banned moves at the start 182, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 17072 (17072 trips), on driven links 123 (122 trips, 0.24%); vehicle-km 462626
+    banned moves by restriction type: start no_left_turn 36, start no_right_turn 7, start no_u_turn 94, start only_* (to-link outside) 45
+  it.100 routes: banned moves at the start 167, on driven links 2938 (trips with one 2731, 5.46%); U-turns at the start 17733 (17733 trips), on driven links 2210 (2210 trips, 4.42%); vehicle-km 445601
+    banned moves by restriction type: driven no_left_turn 1580, driven no_right_turn 129, driven no_straight_on 288, driven no_u_turn 352, driven only_* (to-link outside) 589, start no_left_turn 24, start no_right_turn 5, start no_u_turn 84, start only_* (to-link outside) 54
+  vehicle-km share by highway type, shared -> it.100: motorway 50.6 -> 24.3%; primary 19.0 -> 24.6%; secondary 12.7 -> 24.2%; motorway_link 10.0 -> 5.6%; tertiary 4.4 -> 10.0%; residential 3.1 -> 10.7%
+  it.100, all trips: matched 49999, SUMO mean 1574.3 s, MATSim mean 627.6 s, corrected ratio 2.6344
+  it.100, without banned-move trips: matched 47269, SUMO mean 1524.9 s, MATSim mean 608.2 s, corrected ratio 2.6327
+  it.100, banned-move trips only: matched 2730, SUMO mean 2429.8 s, MATSim mean 963.6 s, corrected ratio 2.6527
+
+== C2 la_50k_car seed 43: 1048 banned pairs and 149 only-type links in the bundle
+  shared routes: banned moves at the start 182, on driven links 0 (trips with one 0, 0.00%); U-turns at the start 17072 (17072 trips), on driven links 123 (122 trips, 0.24%); vehicle-km 462626
+    banned moves by restriction type: start no_left_turn 36, start no_right_turn 7, start no_u_turn 94, start only_* (to-link outside) 45
+  it.100 routes: banned moves at the start 171, on driven links 2942 (trips with one 2726, 5.45%); U-turns at the start 17803 (17803 trips), on driven links 2153 (2153 trips, 4.31%); vehicle-km 445535
+    banned moves by restriction type: driven no_left_turn 1602, driven no_right_turn 123, driven no_straight_on 279, driven no_u_turn 339, driven only_* (to-link outside) 599, start no_left_turn 27, start no_right_turn 5, start no_straight_on 1, start no_u_turn 84, start only_* (to-link outside) 54
+  vehicle-km share by highway type, shared -> it.100: motorway 50.6 -> 24.3%; primary 19.0 -> 24.6%; secondary 12.7 -> 24.2%; motorway_link 10.0 -> 5.6%; tertiary 4.4 -> 10.0%; residential 3.1 -> 10.7%
+  it.100, all trips: matched 49999, SUMO mean 1574.3 s, MATSim mean 627.6 s, corrected ratio 2.6340
+  it.100, without banned-move trips: matched 47273, SUMO mean 1525.5 s, MATSim mean 608.3 s, corrected ratio 2.6331
+  it.100, banned-move trips only: matched 2726, SUMO mean 2420.5 s, MATSim mean 962.9 s, corrected ratio 2.6439
