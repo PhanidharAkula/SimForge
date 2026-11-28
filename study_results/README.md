@@ -16,7 +16,7 @@ Experiment labels used in file and script names: E1 settings ladder at the five 
 |---|---|
 | Table I (network sizes), Section III-C (demand shares) | `bundles/bundle_checks_output_2026-10-20.txt` |
 | Section III-D (shared routes are the fastest at free flow) | `bundles/routing_comparison_new_bundles_2026-10-20.txt` |
-| Section III-D, V-C, Table III (DTALite: run time, memory, travel times, banned turns) | `dtalite/e5_compare_2026-11-28.txt`, `dtalite/run_records.csv` (zones, engine time, peak memory) |
+| Section III-D, V-C, Table III (DTALite: run time, memory, travel times, banned turns) | `dtalite/e5_compare_2026-11-28.txt`, `dtalite/run_records.csv` (zones, engine time, peak memory), `dtalite/sacct_2026-11-28.txt` (SLURM's raw accounting, peak memory in KiB) |
 | Table III (run times) | `runtime_and_compared_trips/e6_e7_2026-11-28.txt` (E7) |
 | Section V-A (identical inputs, 761,000 trips) | `settings_ladder/input_checks.txt` |
 | Section V-B (index R per engine) | `settings_ladder/per_engine.csv` (column `R`) |
