@@ -1,0 +1,6 @@
+name: dtalite_fix_chicago_1k
+description: T-ITS revision E5, DTALite with the zone-id fix (commit e52246b, zones numbered from 1), published settings, on the rerun bundle chicago_1k_car.
+output_dir: runs/dtalite_fix_chicago_1k
+runs:
+  - {scenario_id: chicago_1k_car, scenario_path: scenarios/chicago_1k_car,
+     engine: dtalite, mode: mesoscopic, repeats: 2, seed: 42, seed_increment: true, timeout_s: 36000}

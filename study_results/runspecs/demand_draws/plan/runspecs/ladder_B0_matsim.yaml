@@ -1,0 +1,136 @@
+name: ladder_B0_matsim
+description: T-ITS revision demand robustness (E8), matsim, baseline; end 30:00; generator seeds 43-46 (draw 42 is the sweep's), engine seed 42.
+output_dir: runs/ladder_B0_matsim
+runs:
+  - {scenario_id: sweep_la_r10_010k_g43_car, scenario_path: scenarios/sweep_la_r10_010k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_050k_g43_car, scenario_path: scenarios/sweep_la_r10_050k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_100k_g43_car, scenario_path: scenarios/sweep_la_r10_100k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_010k_g43_car, scenario_path: scenarios/sweep_chicago_r15_010k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_050k_g43_car, scenario_path: scenarios/sweep_chicago_r15_050k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_100k_g43_car, scenario_path: scenarios/sweep_chicago_r15_100k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_300k_g43_car, scenario_path: scenarios/sweep_chicago_r15_300k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}
+  - {scenario_id: sweep_nyc_r20_010k_g43_car, scenario_path: scenarios/sweep_nyc_r20_010k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_050k_g43_car, scenario_path: scenarios/sweep_nyc_r20_050k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_100k_g43_car, scenario_path: scenarios/sweep_nyc_r20_100k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_nyc_r20_300k_g43_car, scenario_path: scenarios/sweep_nyc_r20_300k_g43_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}
+  - {scenario_id: sweep_la_r10_010k_g44_car, scenario_path: scenarios/sweep_la_r10_010k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_050k_g44_car, scenario_path: scenarios/sweep_la_r10_050k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_100k_g44_car, scenario_path: scenarios/sweep_la_r10_100k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_010k_g44_car, scenario_path: scenarios/sweep_chicago_r15_010k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_050k_g44_car, scenario_path: scenarios/sweep_chicago_r15_050k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_100k_g44_car, scenario_path: scenarios/sweep_chicago_r15_100k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_300k_g44_car, scenario_path: scenarios/sweep_chicago_r15_300k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}
+  - {scenario_id: sweep_nyc_r20_010k_g44_car, scenario_path: scenarios/sweep_nyc_r20_010k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_050k_g44_car, scenario_path: scenarios/sweep_nyc_r20_050k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_100k_g44_car, scenario_path: scenarios/sweep_nyc_r20_100k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_nyc_r20_300k_g44_car, scenario_path: scenarios/sweep_nyc_r20_300k_g44_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}
+  - {scenario_id: sweep_la_r10_010k_g45_car, scenario_path: scenarios/sweep_la_r10_010k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_050k_g45_car, scenario_path: scenarios/sweep_la_r10_050k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_100k_g45_car, scenario_path: scenarios/sweep_la_r10_100k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_010k_g45_car, scenario_path: scenarios/sweep_chicago_r15_010k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_050k_g45_car, scenario_path: scenarios/sweep_chicago_r15_050k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_100k_g45_car, scenario_path: scenarios/sweep_chicago_r15_100k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_300k_g45_car, scenario_path: scenarios/sweep_chicago_r15_300k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}
+  - {scenario_id: sweep_nyc_r20_010k_g45_car, scenario_path: scenarios/sweep_nyc_r20_010k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_050k_g45_car, scenario_path: scenarios/sweep_nyc_r20_050k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_100k_g45_car, scenario_path: scenarios/sweep_nyc_r20_100k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_nyc_r20_300k_g45_car, scenario_path: scenarios/sweep_nyc_r20_300k_g45_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}
+  - {scenario_id: sweep_la_r10_010k_g46_car, scenario_path: scenarios/sweep_la_r10_010k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_050k_g46_car, scenario_path: scenarios/sweep_la_r10_050k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_la_r10_100k_g46_car, scenario_path: scenarios/sweep_la_r10_100k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_010k_g46_car, scenario_path: scenarios/sweep_chicago_r15_010k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_050k_g46_car, scenario_path: scenarios/sweep_chicago_r15_050k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_chicago_r15_100k_g46_car, scenario_path: scenarios/sweep_chicago_r15_100k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_chicago_r15_300k_g46_car, scenario_path: scenarios/sweep_chicago_r15_300k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}
+  - {scenario_id: sweep_nyc_r20_010k_g46_car, scenario_path: scenarios/sweep_nyc_r20_010k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_050k_g46_car, scenario_path: scenarios/sweep_nyc_r20_050k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}
+  - {scenario_id: sweep_nyc_r20_100k_g46_car, scenario_path: scenarios/sweep_nyc_r20_100k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000, heap_gb: 8}}
+  - {scenario_id: sweep_nyc_r20_300k_g46_car, scenario_path: scenarios/sweep_nyc_r20_300k_g46_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 32}}

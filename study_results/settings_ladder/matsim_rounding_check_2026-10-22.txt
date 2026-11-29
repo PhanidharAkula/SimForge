@@ -1,0 +1,30 @@
+== chicago_1k_car seed 42: 1000 MATSim plans, 1000 SUMO vehicles (example SUMO id veh_t0)
+(a) driven links (plan minus start link) == SUMO route edges: 1000; differ: 0; no SUMO vehicle: 0
+(b) other links (enter -> leave): n=24903; ceil 0.986, floor+1 0.986, floor 0.000, round 0.454
+(b) last link (enter -> arrival): n=1000; ceil 0.003, floor+1 0.000, floor 1.000, round 0.477
+(b) departure wait (s): {0.0: 685, 1.0: 52, 2.0: 108, 3.0: 9, 4.0: 34, 5.0: 2, 6.0: 16, 7.0: 2}
+(c) dominant rules: other links floor+1, last link floor; delay-free trips: 631 of 1000
+    1 + sum floor+1(all route links but last) + floor(last)        exact 631/631  mean resid +0.000
+    1 + sum ceil(all route links)                                  exact 4/631  mean resid -0.994
+    sum ceil(all route links)                                      exact 627/631  mean resid +0.006
+== nyc_10k_car seed 42: 10000 MATSim plans, 10000 SUMO vehicles (example SUMO id veh_t0)
+(a) driven links (plan minus start link) == SUMO route edges: 10000; differ: 0; no SUMO vehicle: 0
+(b) other links (enter -> leave): n=460699; ceil 0.975, floor+1 0.975, floor 0.000, round 0.533
+(b) last link (enter -> arrival): n=10000; ceil 0.000, floor+1 0.000, floor 0.999, round 0.515
+(b) departure wait (s): {0.0: 6022, 1.0: 706, 2.0: 1132, 3.0: 185, 4.0: 494, 5.0: 92, 6.0: 308, 7.0: 65}
+(c) dominant rules: other links floor+1, last link floor; delay-free trips: 3660 of 10000
+    1 + sum floor+1(all route links but last) + floor(last)        exact 3660/3660  mean resid +0.000
+    1 + sum ceil(all route links)                                  exact 127/3660  mean resid -0.965
+    sum ceil(all route links)                                      exact 3533/3660  mean resid +0.035
+
+Whole-second free-flow links (run separately, same B0 seed 42 runs): observed link time minus fft
+  chicago_1k: 1 such link of 2,656, 3 traversals, all fft + 1
+  nyc_10k:    3 such links of 6,073, 309 traversals, all fft + 1
+So the per-link rule is floor(fft) + 1 (not ceil; the two differ only on whole-second links).
+
+Result (part 1):
+  MATSim drives exactly the SUMO route edges: 1,000/1,000 (chicago_1k), 10,000/10,000 (nyc_10k).
+  MATSim free-flow trip time from scheduled departure, route edges e_1..e_n (the same edges SUMO drives):
+    MF = 1 + sum_{i=1}^{n-1} (floor(fft_i) + 1) + floor(fft_n),  fft = length / freespeed
+  exact on 631/631 (chicago_1k) and 3,660/3,660 (nyc_10k) trips with no delay anywhere.
+  This replaces the rev1 formula (1 + sum ceil(fft) over the route + floor(fft) of the extra end link), which no longer applies since the end-link fix.
