@@ -1,0 +1,40 @@
+job 17335207 on c0003.ten.osc.edu at Sun Nov 29 12:58:07 AM EST 2026
+code commit aaeaa1361acc7dde04111a44bc3135c2aea277d6
+container 723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153
+config                speed lanes | measured  nominal  ratio | arrivals in window, extra
+discharge_B0_sumo      8.33     1 |     1372     1773  0.774 | 1372, teleport warnings 0; jam-to-free rate 1369
+discharge_B0_sumo      8.33     2 |     1364     1773  0.769 | 2727, teleport warnings 0; jam-to-free rate 1369
+discharge_B0_sumo      8.33     3 |     1333     1773  0.752 | 4000, teleport warnings 0; jam-to-free rate 1369
+discharge_B0_sumo     13.89     1 |     1607     2156  0.745 | 1607, teleport warnings 0; jam-to-free rate 1586
+discharge_B0_sumo     13.89     2 |     1590     2156  0.738 | 3180, teleport warnings 0; jam-to-free rate 1586
+discharge_B0_sumo     13.89     3 |     1574     2156  0.730 | 4721, teleport warnings 0; jam-to-free rate 1586
+discharge_B0_sumo     22.22     1 |     2416     2453  0.985 | 2416, teleport warnings 0; jam-to-free rate 1741
+discharge_B0_sumo     22.22     2 |     1750     2453  0.713 | 3500, teleport warnings 0; jam-to-free rate 1741
+discharge_B0_sumo     22.22     3 |     1743     2453  0.711 | 5229, teleport warnings 0; jam-to-free rate 1741
+discharge_C2_sumo      8.33     1 |     1369     1369  1.000 | 1369, teleport warnings 0
+discharge_C2_sumo      8.33     2 |     1368     1369  1.000 | 2737, teleport warnings 0
+discharge_C2_sumo      8.33     3 |     1292     1369  0.944 | 3876, teleport warnings 0
+discharge_C2_sumo     13.89     1 |     1587     1586  1.001 | 1587, teleport warnings 0
+discharge_C2_sumo     13.89     2 |     1560     1586  0.984 | 3120, teleport warnings 0
+discharge_C2_sumo     13.89     3 |     1500     1586  0.946 | 4500, teleport warnings 0
+discharge_C2_sumo     22.22     1 |     1742     1741  1.000 | 1742, teleport warnings 0
+discharge_C2_sumo     22.22     2 |     1718     1741  0.987 | 3436, teleport warnings 0
+discharge_C2_sumo     22.22     3 |     1600     1741  0.919 | 4800, teleport warnings 0
+discharge_B0_matsim    8.33     1 |     1800     1800  1.000 | 1800, stuckAndAbort 2581
+discharge_B0_matsim    8.33     2 |     1800     1800  1.000 | 3600, stuckAndAbort 5162
+discharge_B0_matsim    8.33     3 |     1800     1800  1.000 | 5400, stuckAndAbort 7743
+discharge_B0_matsim   13.89     1 |     1800     1800  1.000 | 1800, stuckAndAbort 2507
+discharge_B0_matsim   13.89     2 |     1800     1800  1.000 | 3600, stuckAndAbort 5015
+discharge_B0_matsim   13.89     3 |     1800     1800  1.000 | 5400, stuckAndAbort 7522
+discharge_B0_matsim   22.22     1 |     1800     1800  1.000 | 1800, stuckAndAbort 2468
+discharge_B0_matsim   22.22     2 |     1800     1800  1.000 | 3600, stuckAndAbort 4937
+discharge_B0_matsim   22.22     3 |     1800     1800  1.000 | 5400, stuckAndAbort 7405
+discharge_C2_matsim    8.33     1 |     1369     1369  1.000 | 1369, stuckAndAbort 3400
+discharge_C2_matsim    8.33     2 |     1368     1369  1.000 | 2737, stuckAndAbort 6800
+discharge_C2_matsim    8.33     3 |     1369     1369  1.000 | 4106, stuckAndAbort 10201
+discharge_C2_matsim   13.89     1 |     1586     1586  1.000 | 1586, stuckAndAbort 2922
+discharge_C2_matsim   13.89     2 |     1586     1586  1.000 | 3172, stuckAndAbort 5845
+discharge_C2_matsim   13.89     3 |     1586     1586  1.000 | 4758, stuckAndAbort 8768
+discharge_C2_matsim   22.22     1 |     1741     1741  1.000 | 1741, stuckAndAbort 2583
+discharge_C2_matsim   22.22     2 |     1742     1741  1.000 | 3483, stuckAndAbort 5167
+discharge_C2_matsim   22.22     3 |     1741     1741  1.000 | 5223, stuckAndAbort 7751

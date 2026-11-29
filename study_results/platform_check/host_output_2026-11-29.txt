@@ -1,0 +1,8 @@
+host c0005.ten.osc.edu, PRETTY_NAME="Red Hat Enterprise Linux 9.6 (Plow)", x86_64, cpu Intel(R) Xeon(R) CPU Max 9470
+code commit aaeaa1361acc7dde04111a44bc3135c2aea277d6; openjdk version "17.0.8.1" 2023-08-24; Eclipse SUMO sumo 1.26.0; jar md5 8e7a89ae80b025a4d107844650b1e5c7
+pc_B0_sumo rc=0 at Sun Nov 29 08:52:57 AM EST 2026
+pc_B0_matsim rc=0 at Sun Nov 29 08:53:41 AM EST 2026
+pc_dtalite rc=0 at Sun Nov 29 08:56:19 AM EST 2026
+la_50k B0 s42, RHEL host vs Debian container (sumo): rerun md5 569217a6802c09c57c55caff4bf51901, published md5 569217a6802c09c57c55caff4bf51901, byte-identical True; trips 50000 / 50000, in both 50000, differ 0, largest difference 0.0000 s; mean 1508.1773 s / 1508.1773 s
+la_50k B0 s42, RHEL host vs Debian container (matsim): rerun md5 4a57edd6bbcb7eaaff2d38d6decd1d92, published md5 4a57edd6bbcb7eaaff2d38d6decd1d92, byte-identical True; trips 50000 / 50000, in both 50000, differ 0, largest difference 0.0000 s; mean 1347.2771 s / 1347.2771 s
+la_50k s42, RHEL host vs Debian container (dtalite): rerun md5 91714f0f30fad4749edad53e518ebcf3, published md5 91714f0f30fad4749edad53e518ebcf3, byte-identical True; trips 51841 / 51841, in both 51841, differ 0, largest difference 0.0000 s; mean 460.5511 s / 460.5511 s

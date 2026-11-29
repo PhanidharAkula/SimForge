@@ -18,7 +18,7 @@
   "generation_time_s": 110.0,
   "osm_source": {
     "type": "pbf",
-    "path": "/Users/phanidharakula/Library/Mobile Documents/com~apple~CloudDocs/Projects/SimForge/osm_data/new-york-2026-04-22.osm.pbf",
+    "path": "osm_data/new-york-2026-04-22.osm.pbf",
     "name": "new-york-2026-04-22.osm.pbf"
   },
   "toolchain": {

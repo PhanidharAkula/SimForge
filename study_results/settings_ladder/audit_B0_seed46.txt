@@ -1,0 +1,179 @@
+INFO:    gocryptfs not found, will not be able to use gocryptfs
+================================================================================
+FAIRNESS AUDIT — chicago_1k_car meso (seed 46)
+================================================================================
+  layout: chicago_1k_car/sumo/meso/seed_46 (... etc)
+
+--- Q1: Same feasibility verdict across all engines? ---
+  sumo     feasible 1000/1000 (100.0%)   SCC=1162/1248 nodes, 2656/2768 links
+  matsim   feasible 1000/1000 (100.0%)   SCC=1162/1248 nodes, 2656/2768 links
+  [PASS] feasibility verdicts byte-identical across matsim, sumo
+
+--- Q2: Same network across all engines? ---
+  matsim   emits: 1162 nodes, 2656 links
+  sumo     emits: 1162 nodes, 2656 links
+  [PASS] node counts identical across matsim, sumo
+
+--- Q3: Are all engines actually simulating that trip count? ---
+  matsim   simulates 1000 trips/persons  [PASS vs target 1000 mode∈{car}]
+  sumo     simulates 1000 trips/persons  [PASS vs target 1000 mode∈{car}]
+
+--- Q4: Cross-engine travel time comparison ---
+  sumo     N=  1000   mean=  179.7s   P95=  313.0s   min=10.0s   max=490.0s
+  matsim   N=  1000   mean=  193.3s   P95=  338.0s   min=11.0s   max=514.0s
+  SUMO/MATSim    mean-TT ratio: 0.930  (-7.0%)
+
+--- Q5: Demand composition (V5+ trip-purpose breakdown) ---
+  source: /workspace/SimForge/scenarios/chicago_1k_car/demand.csv
+  total trips:    1000
+  AM peak:          1000 (100.0%)
+  PM peak:             0 (  0.0%)
+  school-related:     18 (  1.8%) — 9 AM chains + 0 PM chains
+  by purpose:
+    HBW_AM                  982
+    HBSchool_AM               9
+    HBW_AM_chained            9
+
+================================================================================
+FAIRNESS AUDIT — chicago_200k_car meso (seed 46)
+================================================================================
+  layout: chicago_200k_car/sumo/meso/seed_46 (... etc)
+
+--- Q1: Same feasibility verdict across all engines? ---
+  sumo     feasible 200000/200000 (100.0%)   SCC=27303/27518 nodes, 72251/72506 links
+  matsim   feasible 200000/200000 (100.0%)   SCC=27303/27518 nodes, 72251/72506 links
+  [PASS] feasibility verdicts byte-identical across matsim, sumo
+
+--- Q2: Same network across all engines? ---
+  matsim   emits: 27303 nodes, 72251 links
+  sumo     emits: 27303 nodes, 72251 links
+  [PASS] node counts identical across matsim, sumo
+
+--- Q3: Are all engines actually simulating that trip count? ---
+  matsim   simulates 200000 trips/persons  [PASS vs target 200000 mode∈{car}]
+  sumo     simulates 200000 trips/persons  [PASS vs target 200000 mode∈{car}]
+
+--- Q4: Cross-engine travel time comparison ---
+  sumo     N=200000   mean=11958.0s   P95=40137.0s   min=1.0s   max=71048.0s
+  matsim   N=193894   mean=12069.8s   P95=43816.0s   min=1.0s   max=80549.0s
+  SUMO/MATSim    mean-TT ratio: 0.991  (-0.9%)
+
+--- Q5: Demand composition (V5+ trip-purpose breakdown) ---
+  source: /workspace/SimForge/scenarios/chicago_200k_car/demand.csv
+  total trips:    200000
+  AM peak:        100000 ( 50.0%)
+  PM peak:        100000 ( 50.0%)
+  school-related: 109370 ( 54.7%) — 27265 AM chains + 27420 PM chains
+  by purpose:
+    HBW_AM                45470
+    HBW_PM                45160
+    HBW_PM_chained        27420
+    HBSchool_PM           27420
+    HBW_AM_chained        27265
+    HBSchool_AM           27265
+
+================================================================================
+FAIRNESS AUDIT — la_50k_car meso (seed 46)
+================================================================================
+  layout: la_50k_car/sumo/meso/seed_46 (... etc)
+
+--- Q1: Same feasibility verdict across all engines? ---
+  sumo     feasible 50000/50000 (100.0%)   SCC=22127/22337 nodes, 63714/63979 links
+  matsim   feasible 50000/50000 (100.0%)   SCC=22127/22337 nodes, 63714/63979 links
+  [PASS] feasibility verdicts byte-identical across matsim, sumo
+
+--- Q2: Same network across all engines? ---
+  matsim   emits: 22127 nodes, 63714 links
+  sumo     emits: 22127 nodes, 63714 links
+  [PASS] node counts identical across matsim, sumo
+
+--- Q3: Are all engines actually simulating that trip count? ---
+  matsim   simulates 50000 trips/persons  [PASS vs target 50000 mode∈{car}]
+  sumo     simulates 50000 trips/persons  [PASS vs target 50000 mode∈{car}]
+
+--- Q4: Cross-engine travel time comparison ---
+  sumo     N= 50000   mean= 1544.3s   P95= 4036.0s   min=1.0s   max=5330.0s
+  matsim   N= 50000   mean= 1344.1s   P95= 3441.0s   min=1.0s   max=4282.0s
+  SUMO/MATSim    mean-TT ratio: 1.149  (+14.9%)
+
+--- Q5: Demand composition (V5+ trip-purpose breakdown) ---
+  source: /workspace/SimForge/scenarios/la_50k_car/demand.csv
+  total trips:    50000
+  AM peak:         50000 (100.0%)
+  PM peak:             0 (  0.0%)
+  school-related:  26418 ( 52.8%) — 13209 AM chains + 0 PM chains
+  by purpose:
+    HBW_AM                23582
+    HBW_AM_chained        13209
+    HBSchool_AM           13209
+
+================================================================================
+FAIRNESS AUDIT — nyc_10k_car meso (seed 46)
+================================================================================
+  layout: nyc_10k_car/sumo/meso/seed_46 (... etc)
+
+--- Q1: Same feasibility verdict across all engines? ---
+  sumo     feasible 10000/10000 (100.0%)   SCC=2887/2995 nodes, 6073/6214 links
+  matsim   feasible 10000/10000 (100.0%)   SCC=2887/2995 nodes, 6073/6214 links
+  [PASS] feasibility verdicts byte-identical across matsim, sumo
+
+--- Q2: Same network across all engines? ---
+  matsim   emits: 2887 nodes, 6073 links
+  sumo     emits: 2887 nodes, 6073 links
+  [PASS] node counts identical across matsim, sumo
+
+--- Q3: Are all engines actually simulating that trip count? ---
+  matsim   simulates 10000 trips/persons  [PASS vs target 10000 mode∈{car}]
+  sumo     simulates 10000 trips/persons  [PASS vs target 10000 mode∈{car}]
+
+--- Q4: Cross-engine travel time comparison ---
+  sumo     N= 10000   mean=  452.7s   P95=  880.0s   min=4.0s   max=1527.0s
+  matsim   N= 10000   mean=  457.0s   P95=  851.0s   min=6.0s   max=1377.0s
+  SUMO/MATSim    mean-TT ratio: 0.991  (-0.9%)
+
+--- Q5: Demand composition (V5+ trip-purpose breakdown) ---
+  source: /workspace/SimForge/scenarios/nyc_10k_car/demand.csv
+  total trips:    10000
+  AM peak:         10000 (100.0%)
+  PM peak:             0 (  0.0%)
+  school-related:    390 (  3.9%) — 195 AM chains + 0 PM chains
+  by purpose:
+    HBW_AM                 9610
+    HBSchool_AM             195
+    HBW_AM_chained          195
+
+================================================================================
+FAIRNESS AUDIT — nyc_500k_car meso (seed 46)
+================================================================================
+  layout: nyc_500k_car/sumo/meso/seed_46 (... etc)
+
+--- Q1: Same feasibility verdict across all engines? ---
+  sumo     feasible 500000/500000 (100.0%)   SCC=52249/52552 nodes, 130337/130734 links
+  matsim   feasible 500000/500000 (100.0%)   SCC=52249/52552 nodes, 130337/130734 links
+  [PASS] feasibility verdicts byte-identical across matsim, sumo
+
+--- Q2: Same network across all engines? ---
+  matsim   emits: 52249 nodes, 130337 links
+  sumo     emits: 52249 nodes, 130337 links
+  [PASS] node counts identical across matsim, sumo
+
+--- Q3: Are all engines actually simulating that trip count? ---
+  matsim   simulates 500000 trips/persons  [PASS vs target 500000 mode∈{car}]
+  sumo     simulates 500000 trips/persons  [PASS vs target 500000 mode∈{car}]
+
+--- Q4: Cross-engine travel time comparison ---
+  sumo     N=360164   mean=21396.6s   P95=68928.0s   min=1.0s   max=81894.0s
+  matsim   N=471140   mean=26041.4s   P95=71089.0s   min=1.0s   max=81843.0s
+  SUMO/MATSim    mean-TT ratio: 0.822  (-17.8%)
+
+--- Q5: Demand composition (V5+ trip-purpose breakdown) ---
+  source: /workspace/SimForge/scenarios/nyc_500k_car/demand.csv
+  total trips:    500000
+  AM peak:        500000 (100.0%)
+  PM peak:             0 (  0.0%)
+  school-related: 287236 ( 57.4%) — 143618 AM chains + 0 PM chains
+  by purpose:
+    HBW_AM               212764
+    HBSchool_AM          143618
+    HBW_AM_chained       143618
+

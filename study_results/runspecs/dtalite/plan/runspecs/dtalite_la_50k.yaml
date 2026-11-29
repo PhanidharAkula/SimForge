@@ -1,0 +1,6 @@
+name: dtalite_la_50k
+description: T-ITS revision E5, DTALite with the published settings (5 + 5 iterations, one 07:00-08:00 period) on the rerun bundle la_50k_car.
+output_dir: runs/dtalite_la_50k
+runs:
+  - {scenario_id: la_50k_car, scenario_path: scenarios/la_50k_car,
+     engine: dtalite, mode: mesoscopic, repeats: 2, seed: 42, seed_increment: true, timeout_s: 36000}

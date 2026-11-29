@@ -1,0 +1,7 @@
+name: anchor_B0_matsim
+description: T-ITS revision E8, check run, LA 10k draw 42 MATSim B0 seed 42 must match the sweep's main run.
+output_dir: runs/anchor_B0_matsim
+runs:
+  - {scenario_id: sweep_la_r10_010k_car, scenario_path: scenarios/sweep_la_r10_010k_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 7200,
+     engine_options: {end_time_s: 108000}}

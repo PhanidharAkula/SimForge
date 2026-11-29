@@ -1,0 +1,7 @@
+name: ladder_C3a_long_sumo
+description: T-ITS revision E1 rerun, sumo, + stuck rule off in both, nyc_500k with a longer time limit so it reaches 30:00; seed 42 stands for all five, whose timed-out runs are identical over the records they share.
+output_dir: runs/ladder_C3a_long_sumo
+runs:
+  - {scenario_id: nyc_500k_car, scenario_path: scenarios/nyc_500k_car,
+     engine: sumo, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 165600,
+     engine_options: {end_time_s: 108000, sumo_args: ["--default.speeddev", "0", "--meso-tauff", "1.73", "--meso-taufj", "1.73", "--time-to-teleport", "-1"]}}

@@ -1,0 +1,45 @@
+== chicago_1k: 1000 trips
+   destination source: {'gravity': 832, 'schedule': 168}
+   purposes: {'HBSchool_AM': 9, 'HBW_AM': 982, 'HBW_AM_chained': 9}
+   trips in school chains: 18 (1.80%)
+   commuters (direct work trips plus chains): 991; stopping at a school: 9 (0.9%)
+   morning school legs 9, with a school -> work leg from the same school at the same second: 9
+   evening school legs 0, with a work -> school leg to the same school at the same second: 0
+   departures on whole minutes: 100.0%
+   md5 of sorted (trip id, departure s): 2f60e30131f0014a757132cc0bcee11b
+== nyc_10k: 10000 trips
+   destination source: {'gravity': 8619, 'schedule': 1381}
+   purposes: {'HBSchool_AM': 195, 'HBW_AM': 9610, 'HBW_AM_chained': 195}
+   trips in school chains: 390 (3.90%)
+   commuters (direct work trips plus chains): 9805; stopping at a school: 195 (2.0%)
+   morning school legs 195, with a school -> work leg from the same school at the same second: 195
+   evening school legs 0, with a work -> school leg to the same school at the same second: 0
+   departures on whole minutes: 100.0%
+   md5 of sorted (trip id, departure s): 668d03917be9ebea26e627a51d800847
+== la_50k: 50000 trips
+   destination source: {'schedule': 50000}
+   purposes: {'HBSchool_AM': 13209, 'HBW_AM': 23582, 'HBW_AM_chained': 13209}
+   trips in school chains: 26418 (52.84%)
+   commuters (direct work trips plus chains): 36791; stopping at a school: 13209 (35.9%)
+   morning school legs 13209, with a school -> work leg from the same school at the same second: 13209
+   evening school legs 0, with a work -> school leg to the same school at the same second: 0
+   departures on whole minutes: 100.0%
+   md5 of sorted (trip id, departure s): 03f0ba126339590f1977b277b4c79305
+== chicago_200k: 200000 trips
+   destination source: {'schedule': 200000}
+   purposes: {'HBSchool_AM': 27265, 'HBSchool_PM': 27420, 'HBW_AM': 45470, 'HBW_AM_chained': 27265, 'HBW_PM': 45160, 'HBW_PM_chained': 27420}
+   trips in school chains: 109370 (54.69%)
+   commuters (direct work trips plus chains): 145315; stopping at a school: 54685 (37.6%)
+   morning school legs 27265, with a school -> work leg from the same school at the same second: 27265
+   evening school legs 27420, with a work -> school leg to the same school at the same second: 27420
+   departures on whole minutes: 100.0%
+   md5 of sorted (trip id, departure s): eea2822dca31401b612ff93113872b86
+== nyc_500k: 500000 trips
+   destination source: {'schedule': 500000}
+   purposes: {'HBSchool_AM': 143618, 'HBW_AM': 212764, 'HBW_AM_chained': 143618}
+   trips in school chains: 287236 (57.45%)
+   commuters (direct work trips plus chains): 356382; stopping at a school: 143618 (40.3%)
+   morning school legs 143618, with a school -> work leg from the same school at the same second: 143618
+   evening school legs 0, with a work -> school leg to the same school at the same second: 0
+   departures on whole minutes: 100.0%
+   md5 of sorted (trip id, departure s): 46e3cb5102cf940578f337d3e0529cbb

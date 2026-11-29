@@ -1,0 +1,6 @@
+name: dtalite_fix_nyc_10k
+description: T-ITS revision E5, DTALite with the zone-id fix (commit e52246b, zones numbered from 1), published settings, on the rerun bundle nyc_10k_car.
+output_dir: runs/dtalite_fix_nyc_10k
+runs:
+  - {scenario_id: nyc_10k_car, scenario_path: scenarios/nyc_10k_car,
+     engine: dtalite, mode: mesoscopic, repeats: 2, seed: 42, seed_increment: true, timeout_s: 36000}

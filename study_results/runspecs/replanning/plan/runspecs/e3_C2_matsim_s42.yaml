@@ -1,0 +1,10 @@
+name: e3_C2_matsim_s42
+description: T-ITS revision E3, MATSim C2 with replanning (route choice), 100 iterations, seed 42.
+output_dir: runs/e3_C2_matsim_s42
+runs:
+  - {scenario_id: nyc_10k_car, scenario_path: scenarios/nyc_10k_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 21600,
+     engine_options: {end_time_s: 108000, heap_gb: 8, link_capacity_tau_s: 1.73, iterations: 100, strategies: [["ChangeExpBeta", 0.9], ["ReRoute", 0.1]], max_plan_memory: 5, innovation_off_fraction: 0.8, write_interval: 100}}
+  - {scenario_id: la_50k_car, scenario_path: scenarios/la_50k_car,
+     engine: matsim, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 21600,
+     engine_options: {end_time_s: 108000, heap_gb: 8, link_capacity_tau_s: 1.73, iterations: 100, strategies: [["ChangeExpBeta", 0.9], ["ReRoute", 0.1]], max_plan_memory: 5, innovation_off_fraction: 0.8, write_interval: 100}}

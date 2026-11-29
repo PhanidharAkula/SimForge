@@ -1,0 +1,10 @@
+name: sens_stuck900_matsim
+description: T-ITS revision E1 rerun, matsim, MATSim stuck time 900 s; end 30:00; seeds 42-46.
+output_dir: runs/sens_stuck900_matsim
+runs:
+  - {scenario_id: nyc_10k_car, scenario_path: scenarios/nyc_10k_car,
+     engine: matsim, mode: mesoscopic, repeats: 5, seed: 42, seed_increment: true, timeout_s: 3600,
+     engine_options: {end_time_s: 108000, qsim_params: {stuckTime: "900"}}}
+  - {scenario_id: nyc_500k_car, scenario_path: scenarios/nyc_500k_car,
+     engine: matsim, mode: mesoscopic, repeats: 5, seed: 42, seed_increment: true, timeout_s: 14400,
+     engine_options: {end_time_s: 108000, heap_gb: 64, qsim_params: {stuckTime: "900"}}}

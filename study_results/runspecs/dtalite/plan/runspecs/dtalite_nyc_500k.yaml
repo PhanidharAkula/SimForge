@@ -1,0 +1,6 @@
+name: dtalite_nyc_500k
+description: T-ITS revision E5, DTALite with the published settings (5 + 5 iterations, one 07:00-08:00 period) on the rerun bundle nyc_500k_car.
+output_dir: runs/dtalite_nyc_500k
+runs:
+  - {scenario_id: nyc_500k_car, scenario_path: scenarios/nyc_500k_car,
+     engine: dtalite, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 72000}

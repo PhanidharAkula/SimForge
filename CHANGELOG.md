@@ -8,6 +8,33 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.1], 2026-11-29
+
+### Archive corrections (2026-11-29)
+
+- **Container identity.** `study_results/README.md` names the image every run used, `ghcr.io/phanidharakula/simforge:db8d786`, with its registry digest; the `sha256:723fc687...` value it gave before is the SHA-256 of the SIF file pulled from that image, which the job logs print. It also states that each job mounted the code of a stated commit over the image's code folders.
+- **Figures.** `study_results/figures/fig_overview.tex` matches the manuscript's Fig. 1 (DTALite labelled "static assignment"); the figure table gives the md5 of every input, and all three plots were rerun and reproduced byte for byte.
+- **`study_results/platform_check/`.** At commit `aaeaa13`: `la_50k` on Cardinal's RHEL 9.6 host is byte-identical to the Debian container for SUMO, MATSim and DTALite, and `chicago_1k` on macOS arm64 is byte-identical to Cardinal x86_64 for MATSim and DTALite.
+- **Single-road test in the image.** `study_results/capacity_test/output_cardinal_2026-11-29.txt`: the test rerun on Cardinal inside the pinned image, identical to the published output.
+- **Bundle metadata.** The OSM extract path in `scenarios/*/generation_metadata.json` is relative to the repository.
+- **`study_results/per_trip_tables/`.** README and packing job of the separate archive of per-trip tables.
+
+### Demand, arrivals and capacity records (2026-11-29)
+
+- **`study_results/bundles/demand_composition_2026-11-29.txt`** and **`study_results/scripts/demand_composition.py`.** Trip purposes per tier, the share of trips in school chains and of commuters who stop at a school (35.9, 37.6 and 40.3% at the three large tiers), and checks that both legs of every chain leave at the same second and that every departure falls on a whole minute. The generator's chain rule is stated in the script.
+- **`study_results/settings_ladder/arrival_split.csv`** and **`study_results/scripts/arrival_split.py`.** SUMO's arrivals split into ordinary, after a teleport, and not completed, per configuration and tier, from `per_cell.csv`; `matsim_event_types_chicago_200k_B0_s42.txt` records why MATSim's arrivals cannot be split the same way.
+- **Artifact inventory.** `study_results/runspecs/` holds the runspecs, job scripts and runspec generators of every experiment; `bundles/` adds the `chicago_200k` and `nyc_500k` bundles as `.tar.xz`; `settings_ladder/` adds the Q1-Q5 audit outputs and the MATSim rounding check; `scripts/tables.py` rebuilds Tables I, III, IV and V and checks them against the manuscript; the README maps each corrected error to its regression tests and gives the size of the per-trip tables that stay off the repository.
+- **`study_results/capacity_test/discharge/`.** Saturated discharge test of SUMO and MATSim at the ladder's B0 and C2 settings on nine corridors, run through `execution.run_benchmark` in the pinned image: MATSim discharges at its configured rate everywhere; SUMO at C2 is within 2% of the matched rate on one or two lanes and 5 to 8% below it on three.
+- **`study_results/capacity_test/`.** The saturated single-road test behind Section V-F's SUMO flows, with its output; the script now finds SUMO and the repository by itself and reproduces the output byte for byte.
+
+### MATSim version check (2026-11-29)
+
+- **`study_results/matsim_version_check/`.** MATSim 2026.0 rerun on the inputs of four MATSim 15.0 runs (chicago_1k and la_50k, B0 and C2, seed 42): every travel time is identical. Script, output, job script and input checksums.
+
+### README points to the paper's results (2026-11-28)
+
+- **README.** A note at the top links `study_results/` and release v1.2.0; the highlights now give the car-only network size (about 52K SCC nodes and 130K links at the 500K tier) and the shared fastest-path routing pass instead of the thesis-era figures; the docs table lists `study_results/README.md`.
+
 ## [1.2.0], 2026-11-28
 
 ### Study results (2026-11-28)

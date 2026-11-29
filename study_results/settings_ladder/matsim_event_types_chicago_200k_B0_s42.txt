@@ -1,0 +1,22 @@
+MATSim 15.0 event types in one baseline run: chicago_200k_car, ladder B0, seed 42 (published run, 2026-10-21).
+Settings from output_config.xml: qsim stuckTime 10, removeStuckVehicles false (a vehicle stuck for 10 s at the front
+of a link moves on to the next link regardless of space). Counted on OSC Cardinal on 2026-11-29 with:
+  zcat output_events.xml.gz | grep -o 'type="[^"]*"' | sort | uniq -c
+
+ 200000 type="actend"
+ 193886 type="actstart"
+ 193886 type="arrival"
+ 200000 type="departure"
+14140450 type="entered link"
+14140450 type="left link"
+ 200000 type="PersonEntersVehicle"
+ 193886 type="PersonLeavesVehicle"
+   6114 type="stuckAndAbort"
+   6114 type="vehicle aborts"
+ 200000 type="vehicle enters traffic"
+ 193886 type="vehicle leaves traffic"
+
+No event type marks a forced move: a vehicle pushed on by the stuck rule leaves and enters links like any other.
+The 6,114 stuckAndAbort events are the trips still en route at the end time (200,000 departures minus 193,886
+arrivals), aborted when the simulation ends. So MATSim's arrivals cannot be split into ordinary and recovery-assisted
+ones, as SUMO's can by its teleport counts (arrival_split.csv).
