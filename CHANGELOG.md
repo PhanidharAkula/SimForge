@@ -8,6 +8,10 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+### MATSim version check (2026-11-29)
+
+- **`study_results/matsim_version_check/`.** MATSim 2026.0 rerun on the inputs of four MATSim 15.0 runs (chicago_1k and la_50k, B0 and C2, seed 42): every travel time is identical. Script, output, job script and input checksums.
+
 ### README points to the paper's results (2026-11-28)
 
 - **README.** A note at the top links `study_results/` and release v1.2.0; the highlights now give the car-only network size (about 52K SCC nodes and 130K links at the 500K tier) and the shared fastest-path routing pass instead of the thesis-era figures; the docs table lists `study_results/README.md`.

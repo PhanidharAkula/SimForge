@@ -1,0 +1,12 @@
+chicago_1k B0: trips 15.0 1000, 2026.0 1000, in both 1000; same departure 1000; identical travel time 1000 (100.00%); mean 15.0 193.29 s, 2026.0 193.29 s; mean |diff| 0.000 s, max |diff| 0.0 s
+    corrected SUMO/MATSim ratio with MATSim 15.0: 1.0455 on 1000 trips
+    corrected SUMO/MATSim ratio with MATSim 2026.0: 1.0455 on 1000 trips
+chicago_1k C2: trips 15.0 1000, 2026.0 1000, in both 1000; same departure 1000; identical travel time 1000 (100.00%); mean 15.0 193.73 s, 2026.0 193.73 s; mean |diff| 0.000 s, max |diff| 0.0 s
+    corrected SUMO/MATSim ratio with MATSim 15.0: 1.0106 on 1000 trips
+    corrected SUMO/MATSim ratio with MATSim 2026.0: 1.0106 on 1000 trips
+la_50k B0: trips 15.0 50000, 2026.0 50000, in both 50000; same departure 50000; identical travel time 50000 (100.00%); mean 15.0 1347.28 s, 2026.0 1347.28 s; mean |diff| 0.000 s, max |diff| 0.0 s
+    corrected SUMO/MATSim ratio with MATSim 15.0: 1.1432 on 50000 trips
+    corrected SUMO/MATSim ratio with MATSim 2026.0: 1.1432 on 50000 trips
+la_50k C2: trips 15.0 50000, 2026.0 50000, in both 50000; same departure 50000; identical travel time 50000 (100.00%); mean 15.0 1361.13 s, 2026.0 1361.13 s; mean |diff| 0.000 s, max |diff| 0.0 s
+    corrected SUMO/MATSim ratio with MATSim 15.0: 1.1766 on 49999 trips
+    corrected SUMO/MATSim ratio with MATSim 2026.0: 1.1766 on 49999 trips

@@ -34,6 +34,7 @@ Experiment labels used in file and script names: E1 settings ladder at the five 
 | Section V-G (`chicago_200k` against the 100,000-trip level) | `load_sweep/am_check_2026-11-07.txt` |
 | Section V-G (one compiled network per city, and the effect of per-level networks) | `load_sweep/one_net_checks_2026-11-07.txt`, `load_sweep/per_level_networks/` |
 | Section VI-B (MATSim with route choice) | `replanning/` |
+| Section VI-D (MATSim 2026.0 reproduces MATSim 15.0) | `matsim_version_check/` |
 
 Key columns: `ratio_corr` is the SUMO/MATSim ratio of mean travel time with MATSim's per-link rounding removed, on the trips both engines complete by the window's end; `matched` is that number of trips; `sumo_completion` and `matsim_completion` are shares of all trips with a normal arrival; values are means over the seeds in `seeds`, with `_min` and `_max` over seeds where given.
 
