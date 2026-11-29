@@ -8,6 +8,15 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.1], 2026-11-29
+
+### Archive corrections (2026-11-29)
+
+- **Container identity.** `study_results/README.md` names the image every run used, `ghcr.io/phanidharakula/simforge:db8d786`, with its registry digest; the `sha256:723fc687...` value it gave before is the SHA-256 of the SIF file pulled from that image, which the job logs print. It also states that each job mounted the code of a stated commit over the image's code folders.
+- **Figures.** `study_results/figures/fig_overview.tex` matches the manuscript's Fig. 1 (DTALite labelled "static assignment"); the figure table gives the md5 of every input, and all three plots were rerun and reproduced byte for byte.
+- **Bundle metadata.** The OSM extract path in `scenarios/*/generation_metadata.json` is relative to the repository.
+- **`study_results/per_trip_tables/`.** README and packing job of the separate archive of per-trip tables.
+
 ### Demand, arrivals and capacity records (2026-11-29)
 
 - **`study_results/bundles/demand_composition_2026-11-29.txt`** and **`study_results/scripts/demand_composition.py`.** Trip purposes per tier, the share of trips in school chains and of commuters who stop at a school (35.9, 37.6 and 40.3% at the three large tiers), and checks that both legs of every chain leave at the same second and that every departure falls on a whole minute. The generator's chain rule is stated in the script.

@@ -15,7 +15,7 @@
   \node[wide, below=4mm of bundle, draw=okBlue, fill=okBlue!12] (shared) {\textbf{Shared layer}\\SCC and feasibility filter: one trip set for every engine\\fastest free-flow routes, computed once};
   \node[eng, below=6mm of shared, draw=okSky!80!black, fill=okSky!28] (matsim) {\textbf{MATSim}\\QSim, one pass\\shared routes};
   \node[eng, left=2.5mm of matsim, draw=okOrange!85!black, fill=okOrange!28] (sumo) {\textbf{SUMO}\\mesoscopic\\shared routes};
-  \node[eng, right=2.5mm of matsim, draw=okGreen!85!black, fill=okGreen!18] (dta) {\textbf{DTALite}\\static equilibrium\\own paths};
+  \node[eng, right=2.5mm of matsim, draw=okGreen!85!black, fill=okGreen!18] (dta) {\textbf{DTALite}\\static assignment\\own paths};
   \node[wide, below=6mm of matsim, draw=okYellow!70!black, fill=okYellow!22] (eval) {\textbf{Evaluation}\\Q1-Q5 input audit; settings ladder on fixed sets of trips;\\completion, travel-time ratio, RMSE, GEH, KS; run time};
   \draw[arr] (bundle) -- (shared);
   \foreach \e in {sumo, matsim, dta} {

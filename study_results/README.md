@@ -4,7 +4,7 @@ The result files and scripts behind every number in Akula and Rao, "Attributable
 
 ## How the results were made
 
-Every run executed on the Ohio Supercomputer Center's Cardinal cluster inside the pinned container image (`sha256:723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153`, SUMO 1.26.0, MATSim 15.0, Path4GMNS 0.10.0). Code: SUMO, sweep, demand-draw and DTALite runs at commit `aaeaa13` (DTALite at `nyc_10k` at `e52246b`, which numbers DTALite's zones from 1); the MATSim ladder runs at `79604b9` (later commits do not change MATSim's inputs, and a rerun at `aaeaa13` is byte-identical, `demand_draws/xplat_compare_2026-11-28.txt`); MATSim with route choice at `f5a714d`. Two small checks ran outside the image: the MATSim 2026.0 check (`matsim_version_check/`, which records its own versions) and the single-road test (`capacity_test/`, SUMO 1.26.0 from the project's virtual environment). The discharge test in `capacity_test/discharge/` ran in the pinned image.
+Every run executed on the Ohio Supercomputer Center's Cardinal cluster in one container image, `ghcr.io/phanidharakula/simforge:db8d786` (registry digest `sha256:7e3e0739629fe286e2603b5a3bc28831a6e566054be3d960d16d27e2242b349c`, built from commit `db8d786` on 2026-05-20, with SUMO 1.26.0, MATSim 15.0 on OpenJDK 17, and Path4GMNS 0.10.0), pulled with Apptainer 1.4.5 into a SIF file whose SHA-256, `723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153`, is the `container` line the job logs print. The image fixes the engines; each job mounted the code of a stated commit over the image's code folders (see `runspecs/*/plan/jobs/common.sh`; the engines and `lib/` stay the image's), so the commit fixes the code. Code: SUMO, sweep, demand-draw and DTALite runs at commit `aaeaa13` (DTALite at `nyc_10k` at `e52246b`, which numbers DTALite's zones from 1); the MATSim ladder runs at `79604b9` (later commits do not change MATSim's inputs, and a rerun at `aaeaa13` is byte-identical, `demand_draws/xplat_compare_2026-11-28.txt`); MATSim with route choice at `f5a714d`. Two small checks ran outside the image: the MATSim 2026.0 check (`matsim_version_check/`, which records its own versions) and the single-road test (`capacity_test/`, SUMO 1.26.0 from the project's virtual environment). The discharge test in `capacity_test/discharge/` ran in the pinned image.
 
 The raw run outputs (tens of gigabytes) are not in the repository, nor are the per-trip tables extracted from them (about 1.2 GB compressed: 283 MB for the settings-ladder runs, 731 MB for the sweep, 142 MB for the demand draws). The files here are computed from those per-trip tables by the scripts in `scripts/`, which ran on the cluster; the paths inside the scripts are the cluster's. The configuration of every run is in `runspecs/` (see `runspecs/README.md`).
 
@@ -49,11 +49,13 @@ Key columns: `ratio_corr` is the SUMO/MATSim ratio of mean travel time with MATS
 
 Fig. 1 is drawn in TikZ from `figures/fig_overview.tex` at every compile. Figs. 2 to 4 are plotted by the scripts in `figures/` from the files above, with the shared style in `figures/simforge_style.py` (Python 3.13, matplotlib 3.10.8). Run from this folder, for example `python figures/fig_ladder.py`; each script rewrites its PDF and a PNG preview byte for byte.
 
-| Figure | Script | Input | Output PDF md5 |
+| Figure | Script | Input (md5) | Output PDF md5 |
 |---|---|---|---|
-| Fig. 2 | `figures/fig_spread_draws.py` | `demand_draws/spread.csv` | `25373f4b973833bf8217e0a04a0c8f9e` |
-| Fig. 3 | `figures/fig_ladder.py` | `settings_ladder/decomposition.csv` | `4a3a4b70693f6cfdbcf797d75add3277` |
-| Fig. 4 | `figures/fig_sweep_ratio.py` | `load_sweep/per_cell.csv`, `route_checks.csv`, `route_checks_nyc10.csv`, `load_index2.csv` | `219a7980840475ea47f3f4f2f99c24be` |
+| Fig. 2 | `figures/fig_spread_draws.py` | `demand_draws/spread.csv` (`4473ff71cc156b64d7da955b7c6b696e`) | `25373f4b973833bf8217e0a04a0c8f9e` |
+| Fig. 3 | `figures/fig_ladder.py` | `settings_ladder/decomposition.csv` (`16ba60ea1b4ea59ccb1cf06c55fac190`) | `4a3a4b70693f6cfdbcf797d75add3277` |
+| Fig. 4 | `figures/fig_sweep_ratio.py` | `load_sweep/per_cell.csv` (`1c37fc2dc4809cabad92c3bc3d76840c`), `load_sweep/route_checks.csv` (`775ca54afb242dd4c02099c4949cef82`), `load_sweep/route_checks_nyc10.csv` (`d51235123e06c598b804498561b1a2b1`), `load_sweep/load_index2.csv` (`4949a7342f4c3db2a10498d36014cd73`) | `219a7980840475ea47f3f4f2f99c24be` |
+
+All three scripts were rerun on 2026-11-29 and reproduced these PDFs and their PNG previews byte for byte; the shared style is `figures/simforge_style.py` (`5a5d27914a01628b2531f7187239ff8d`).
 
 ## Tables
 
