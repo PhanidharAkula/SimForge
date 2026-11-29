@@ -1,0 +1,43 @@
+== chicago_1k_car: validator VALID; generated in 86.2 s
+   nodes 1,248, links 2,768, SCC 1,162 nodes / 2,656 links; signal nodes 510; turn restrictions 51
+   v1 bundle: nodes 20,058, links 58,778, SCC 19,744 / 58,432, signal nodes 560, turn restrictions 106
+   trips requested 1000, generated 1,000, feasible 1,000 (100.00%); v1 feasible 1,000
+   non-car road types: none; types without a default speed: {'busway': 11, 'emergency_bay': 3}
+   road types: {'secondary': 1268, 'residential': 657, 'tertiary': 478, 'motorway_link': 116, 'unclassified': 78, 'motorway': 65, 'trunk': 36, 'secondary_link': 28, 'trunk_link': 16, 'living_street': 12, 'busway': 11, 'emergency_bay': 3}
+   purposes: {'HBW_AM': 982, 'HBSchool_AM': 9, 'HBW_AM_chained': 9}
+   v1 purposes: {'HBW_AM': 982, 'HBSchool_AM': 9, 'HBW_AM_chained': 9}
+   second generation byte-identical: {'network.xml': True, 'demand.csv': True, 'config.xml': True, 'signals.xml': True, 'manifest.xml': True}
+== chicago_200k_car: validator VALID; generated in 125.2 s
+   nodes 27,518, links 72,506, SCC 27,303 nodes / 72,251 links; signal nodes 3,619; turn restrictions 355
+   v1 bundle: nodes 333,847, links 1,073,070, SCC 333,188 / 1,072,312, signal nodes 3,815, turn restrictions 1,203
+   trips requested 200000, generated 200,000, feasible 200,000 (100.00%); v1 feasible 200,000
+   non-car road types: none; types without a default speed: {'busway': 142, 'emergency_bay': 63, 'closed': 11}
+   road types: {'residential': 44342, 'secondary': 13569, 'tertiary': 9686, 'primary': 2044, 'unclassified': 1020, 'motorway_link': 620, 'motorway': 489, 'trunk': 190, 'secondary_link': 164, 'busway': 142, 'primary_link': 69, 'emergency_bay': 63, 'living_street': 38, 'tertiary_link': 30, 'trunk_link': 29, 'closed': 11}
+   purposes: {'HBW_AM': 45470, 'HBW_PM': 45160, 'HBW_PM_chained': 27420, 'HBSchool_PM': 27420, 'HBW_AM_chained': 27265, 'HBSchool_AM': 27265}
+   v1 purposes: {'HBW_PM': 44284, 'HBW_AM': 44142, 'HBSchool_AM': 27929, 'HBW_AM_chained': 27929, 'HBW_PM_chained': 27858, 'HBSchool_PM': 27858}
+== la_50k_car: validator VALID; generated in 261.6 s
+   nodes 22,337, links 63,979, SCC 22,127 nodes / 63,714 links; signal nodes 2,102; turn restrictions 1,201
+   v1 bundle: nodes 159,042, links 466,938, SCC 158,690 / 466,518, signal nodes 2,153, turn restrictions 3,180
+   trips requested 50000, generated 50,000, feasible 50,000 (100.00%); v1 feasible 50,000
+   non-car road types: none; types without a default speed: {'busway': 14, 'emergency_bay': 1}
+   road types: {'residential': 36434, 'tertiary': 9914, 'secondary': 8354, 'primary': 5734, 'unclassified': 1749, 'motorway_link': 823, 'motorway': 565, 'primary_link': 207, 'secondary_link': 117, 'tertiary_link': 67, 'busway': 14, 'emergency_bay': 1}
+   purposes: {'HBW_AM': 23582, 'HBW_AM_chained': 13209, 'HBSchool_AM': 13209}
+   v1 purposes: {'HBW_AM': 23044, 'HBSchool_AM': 13478, 'HBW_AM_chained': 13478}
+   second generation byte-identical: {'network.xml': True, 'demand.csv': True, 'config.xml': True, 'signals.xml': True, 'manifest.xml': True}
+== nyc_10k_car: validator VALID; generated in 110.0 s
+   nodes 2,995, links 6,214, SCC 2,887 nodes / 6,073 links; signal nodes 1,613; turn restrictions 164
+   v1 bundle: nodes 34,121, links 105,171, SCC 33,988 / 105,009, signal nodes 1,637, turn restrictions 379
+   trips requested 10000, generated 10,000, feasible 10,000 (100.00%); v1 feasible 10,000
+   non-car road types: none; types without a default speed: none
+   road types: {'residential': 2370, 'secondary': 1520, 'primary': 1304, 'tertiary': 374, 'unclassified': 282, 'trunk': 128, 'motorway_link': 99, 'motorway': 64, 'trunk_link': 27, 'living_street': 23, 'primary_link': 12, 'secondary_link': 6, 'tertiary_link': 5}
+   purposes: {'HBW_AM': 9610, 'HBSchool_AM': 195, 'HBW_AM_chained': 195}
+   v1 purposes: {'HBW_AM': 9506, 'HBSchool_AM': 247, 'HBW_AM_chained': 247}
+   second generation byte-identical: {'network.xml': True, 'demand.csv': True, 'config.xml': True, 'signals.xml': True, 'manifest.xml': True}
+== nyc_500k_car: validator VALID; generated in 191.5 s
+   nodes 52,552, links 130,734, SCC 52,249 nodes / 130,337 links; signal nodes 14,218; turn restrictions 2,212
+   v1 bundle: nodes 423,712, links 1,302,023, SCC 423,267 / 1,301,431, signal nodes 14,461, turn restrictions 3,957
+   trips requested 500000, generated 500,000, feasible 500,000 (100.00%); v1 feasible 500,000
+   non-car road types: none; types without a default speed: {'busway': 7}
+   road types: {'residential': 81706, 'tertiary': 16167, 'secondary': 16141, 'primary': 9599, 'unclassified': 2499, 'motorway_link': 1721, 'motorway': 1173, 'trunk': 470, 'primary_link': 424, 'secondary_link': 356, 'tertiary_link': 224, 'living_street': 130, 'trunk_link': 117, 'busway': 7}
+   purposes: {'HBW_AM': 212764, 'HBSchool_AM': 143618, 'HBW_AM_chained': 143618}
+   v1 purposes: {'HBW_AM': 206718, 'HBSchool_AM': 146641, 'HBW_AM_chained': 146641}

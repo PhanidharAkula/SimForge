@@ -1,0 +1,3 @@
+scenario,edges,edges_multi_lane,edges_multi_queue,route_moves,moves_from_multi_queue_edge,moves_limited_to_some_lanes,share_from_multi_queue_edge,share_limited_to_some_lanes
+la_50k_car,63714,29946,16883,2280673,921651,380107,0.4041136103246717,0.16666440125348966
+chicago_200k_car,72251,20690,11861,14296375,7478073,2289839,0.5230747654562783,0.1601692037317152

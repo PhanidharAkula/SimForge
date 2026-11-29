@@ -13,7 +13,7 @@ network.xml  ───┬──►  nodes.nod.xml
                 │     edges.edg.xml
                 └──►  net.net.xml (via netconvert)
 
-demand.csv   ──────►  routes.rou.xml
+demand.csv   ──────►  routes.rou.xml ──►  connections.con.xml (route moves, into netconvert)
 
 signals.xml  ──────►  (embedded in net.net.xml)
 
@@ -81,10 +81,12 @@ meters, which used to produce sub-meter lane lengths):
 ```bash
 netconvert --node-files nodes.nod.xml \
            --edge-files edges.edg.xml \
+           --connection-files connections.con.xml \
            --output-file net.net.xml \
-           --proj.plain-geo \
-           --no-turnarounds
+           --proj.plain-geo
 ```
+
+`connections.con.xml` declares every edge-to-edge move the routes make (`<connection from="a" to="b"/>`, lanes left to netconvert), so the routes are built first and netconvert runs after them. Left to itself, netconvert guesses each junction's connections and drops some moves the shared routes use: every U-turn under `--no-turnarounds` (passed until 2026-10) and a few ordinary turns at junctions whose geometry it reads as ambiguous. MATSim drives any move the routes make, and SUMO loads such a route too (`--ignore-route-errors`) but strands the vehicle at the missing move until a jam teleport carries it on. In the v1 bundles 0.3% to 9.3% of trips per scenario hit one. After netconvert the adapter checks that `net.net.xml` has a connection for every route move and fails the prep if one is missing.
 
 This generates:
 
@@ -102,31 +104,23 @@ This generates:
 | Canonical Column      | SUMO Element/Attribute | Transformation            |
 | --------------------- | ---------------------- | ------------------------- |
 | `trip_id`             | `vehicle/@id`          | Prefixed with `veh_`      |
-| `origin_node_id`      | (route computation)    | Used as BFS start         |
-| `destination_node_id` | (route computation)    | Used as BFS end           |
+| `origin_node_id`      | (route computation)    | Route start               |
+| `destination_node_id` | (route computation)    | Route end                 |
 | `departure_time_s`    | `vehicle/@depart`      | Direct copy (seconds)     |
 | `mode`                | `vehicle/@type`        | `car` → `simforge_car` (V11+ canonical vType, see below) |
 
 ### Route Computation
 
-The adapter computes routes using **state-aware BFS shortest path**
-(V5+ Phase 7), a BFS over `(node, last_link)` states that respects
-the V5+ `<turn_restrictions>` block in `network.xml`:
+Each trip gets its **fastest route at free flow**: the path with the least sum of link length / speed limit, the default cost of SUMO's own router. The search is a Dijkstra over `(node, last_link)` states, so it respects the V5+ `<turn_restrictions>` block in `network.xml` (`pipeline/network/routing.py`). Normally the harness computes these routes once per scenario in `adapters/common/canonical_routes.py` and hands them to both the SUMO and the MATSim adapter; the standalone CLI routes here with the same search and costs, and the two produce byte-identical routes.
 
-1. Build adjacency list from canonical links
-2. Build forbidden-move set from `<turn_restrictions>` via
-   `pipeline/network/turn_restrictions.build_forbidden_moves`
-3. For each trip, run state-aware BFS from origin to destination via
-   `pipeline/network/turn_restrictions.shortest_path_with_restrictions`
-never traversing a `(from_link, via_node, to_link)` triple
-   present in the forbidden set.
-4. **Fallback:** if no restriction-respecting path exists, retry with
-   plain BFS (the bundle-validation contract guarantees the trip is
-   feasible at the SCC level, so plain BFS always succeeds).
+1. Build adjacency list and per-link free-flow time from the canonical links (length and speed floored at 0.1)
+2. Build forbidden-move set from `<turn_restrictions>` via `pipeline/network/turn_restrictions.build_forbidden_moves`
+3. For each trip, run `fastest_path_with_restrictions` from origin to destination, never traversing a `(from_link, via_node, to_link)` triple present in the forbidden set
+4. **Fallback:** if no restriction-respecting path exists, retry without restrictions (`fastest_path`; the bundle-validation contract guarantees the trip is feasible at the SCC level, so this always succeeds)
 5. Convert node path to edge IDs
 6. Embed route directly in vehicle element
 
-Pre-V5 behaviour was plain BFS (turn restrictions were not extracted).
+Ties between equal-cost routes go to the link listed first in `network.xml`, so routes are deterministic. Until 2026-10 (the v1 runs) routes were the path with the fewest links, by breadth-first search; `compute_canonical_routes(..., algorithm="bfs")` still produces them.
 The `purpose` and `dest_source` columns on `demand.csv` (V5+ Phase 9)
 are read-by-name and ignored, they don't affect route computation.
 
@@ -142,7 +136,7 @@ t1,n1,n4,0,car
 Route computation:
 
 ```
-BFS(n1 → n4) = [n1, n2, n4]
+fastest(n1 → n4) = [n1, n2, n4]
 Edge path = [l1, l7]  (n1→n2, n2→n4)
 ```
 
@@ -243,6 +237,19 @@ single value). Both adapters thus pack vehicles identically into queues.
 </configuration>
 ```
 
+### Run-time options
+
+`run_sumo` always runs the generated `toy.sumocfg` with `--seed <N>` and `--ignore-route-errors` (plus `--mesosim` for mesoscopic cells), and writes SUMO's overall statistics to `stats.xml` (`--statistic-output stats.xml --duration-log.statistics`) and its warnings to `sumo_warnings.log` (`--error-log`), which names every teleported vehicle (`parse_sumo_teleports`). Both are output only and leave the simulation unchanged. Runspec `engine_options` add:
+
+| Option | Effect |
+| ------ | ------ |
+| `end_time_s` | `--end <N>`, overriding the scenario end time in `toy.sumocfg` (the command line wins over the config file) |
+| `sumo_args` | a list appended to the command as given, e.g. `["--default.speeddev", "0", "--time-to-teleport", "-1"]` |
+
+The eclipse-sumo wheel's `sumo` and `netconvert` are Python wrappers that start the real binary as a child process, so the adapter launches them through `run_engine_process` (`adapters/common/engine_binaries.py`): each gets its own process group, and a timeout kills the whole group, real binary included.
+
+Everything else runs on SUMO 1.26.0 defaults, for example `--time-to-teleport 300`, `--max-depart-delay -1` and, in meso, `--meso-junction-control false` with `--meso-tauff 1.13`, `--meso-taufj 1.13`, `--meso-taujf 1.73`, `--meso-taujj 1.4`.
+
 ---
 
 ## Units
@@ -266,8 +273,11 @@ The adapter generates the following files in the output directory:
 | `edges.edg.xml`  | SUMO edge definitions             | network.xml |
 | `net.net.xml`    | Complete SUMO network             | netconvert  |
 | `routes.rou.xml` | Vehicle routes                    | demand.csv  |
+| `connections.con.xml` | Every move the routes make, input to netconvert | routes.rou.xml |
 | `toy.sumocfg`    | Simulation configuration          | config.xml  |
 | `tripinfo.xml`   | **(Output)** Trip completion data | SUMO run    |
+| `stats.xml`      | **(Output)** Vehicle and teleport counts (`<vehicles>`, `<teleports>`), read into `metrics.sumo_statistics` | SUMO run |
+| `sumo_warnings.log` | **(Output)** SUMO warnings, one line per teleport start ("Teleporting vehicle ...") and per jump past the route end ("teleports beyond arrival edge"); `parse_sumo_teleports` turns it into per-vehicle teleport counts | SUMO run |
 
 ---
 
@@ -276,7 +286,7 @@ The adapter generates the following files in the output directory:
 The adapter ensures deterministic output through:
 
 1. **Sorted iteration:** Nodes and edges are processed in sorted order by ID
-2. **Consistent BFS:** Route computation uses deterministic graph traversal
+2. **Deterministic routing:** equal-cost ties are broken by network link order
 3. **Fixed netconvert flags:** Same flags produce same network structure
 4. **No random sampling:** All mappings are one-to-one
 
@@ -297,10 +307,10 @@ diff out/run1/routes.rou.xml out/run2/routes.rou.xml
 
 1. **Signals:** Placement is OSM-grounded (V5+ Phase 6), but timing is a fixed-time 2-phase 90 s placeholder, not real coordinated timing.
 2. **Vehicle types:** All vehicles use the canonical `simforge_car` vType (V11+; pre-V11 used SUMO's implicit `DEFAULT_VEHTYPE`). Within-bucket heterogeneity (taxis, motorcycles, trucks, carpools, all collapsed into the `car` JWTRNS bucket) is not modeled, every car-bucket trip simulates as the same sedan. See `doc/SCENARIO_GENERATION.md` §"Vehicle-type realism" for the V12 improvement path.
-3. **Turn restrictions:** Enforced via state-aware BFS pre-routing (V5+ Phase 7), see "Route Computation" above. Restrictions that fully wall off an SCC-feasible trip cause a fall-back to plain BFS (rare).
+3. **Turn restrictions:** Enforced via state-aware pre-routing (V5+ Phase 7), see "Route Computation" above. Restrictions that fully wall off an SCC-feasible trip cause a fall-back to unrestricted routing (rare).
 4. **Trip chains:** V5+ Phase 9b/9c emits HBSchool chains as two separate `<vehicle>` rows; SUMO models them as independent vehicles, so chain agency is not preserved at simulation time.
 5. **Multi-modal:** Only `car` mode supported (transit/bike/walk rows are filtered out by `feasibility.py` before reaching the SUMO writer).
-6. **Large networks:** BFS routing may be slow for city-scale networks.
+6. **Large networks:** pre-routing in Python takes hours at the 200K and 500K tiers; the routes are cached per scenario.
 
 ---
 
@@ -308,6 +318,6 @@ diff out/run1/routes.rou.xml out/run2/routes.rou.xml
 
 - [ ] Full traffic light integration via `--tls-file`
 - [ ] Custom vehicle types from demand.csv
-- [ ] Dijkstra routing for weighted shortest paths
+- [x] Dijkstra routing for weighted shortest paths (fastest free-flow routes, 2026-10)
 - [x] `--seed` support (every run path passes `--seed <N>` to the binary)
 - [ ] Edge-level capacity constraints

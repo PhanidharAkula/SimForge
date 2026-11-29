@@ -1,0 +1,11 @@
+E1 la_50k SUMO run folder: routes.rou.xml md5 8945697f8346188ec9a52f61e46dcde7, nodes 0f56064b5dee8c9d055bc1d71755dea6, edges 277fc62fff0d1a05396b69da7bdab161, net 5d904311098183c9ded616c1d874e43a
+shared routes: 50000 vehicles; SUMO edges in E1's edges.edg.xml: 63714
+B0 s42: E3 input routes equal to E1's SUMO routes 50000 of 50000; MATSim trips 50000; routes written 50000, changed from the shared route 34384; links not in SUMO's edges 0 []; other lines unchanged True; md5 17d8f29b34099e7d7f0b19b6a1db541a
+B0 s43: E3 input routes equal to E1's SUMO routes 50000 of 50000; MATSim trips 50000; routes written 50000, changed from the shared route 34422; links not in SUMO's edges 0 []; other lines unchanged True; md5 7a2acf3a09def5e16028ec8a7143f2c3
+C2 s42: E3 input routes equal to E1's SUMO routes 50000 of 50000; MATSim trips 50000; routes written 50000, changed from the shared route 34488; links not in SUMO's edges 0 []; other lines unchanged True; md5 8b770a3c03c0c763b9021ba83c8d5e05
+C2 s43: E3 input routes equal to E1's SUMO routes 50000 of 50000; MATSim trips 50000; routes written 50000, changed from the shared route 34449; links not in SUMO's edges 0 []; other lines unchanged True; md5 635977d355105db54f84b84d4fd666e0
+moves per route set: shared 36408, B0_s42 59939, B0_s43 59930, C2_s42 60056, C2_s43 60131; union 67825
+moves missing from E1's own net: shared 0, B0_s42 10529, B0_s43 10515, C2_s42 10532, C2_s43 10564
+running: /usr/local/bin/netconvert --node-files /workspace/e1_sumo/nodes.nod.xml --edge-files /workspace/e1_sumo/edges.edg.xml --connection-files /workspace/e3f/la_50k_union.con.xml --output-file /workspace/e3f/la_50k_union.net.xml --proj.plain-geo
+netconvert rc 0; union net md5 043c49c5213aaae802b24004c96a7951; union moves missing from it 0 []
+moves missing from the union net per route set: shared 0, B0_s42 0, B0_s43 0, C2_s42 0, C2_s43 0

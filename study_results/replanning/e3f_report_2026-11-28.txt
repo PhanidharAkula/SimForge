@@ -1,0 +1,55 @@
+E3 follow-up: SUMO on MATSim's iteration-100 routes at la_50k_car, window 30:00
+
+== control B0 s42: e3f_B0_sumo_shared seed 42, routes shared, status success
+  tripinfo records 50000 of 50000; arrived 49997; completed by 30:00 49997 (99.99%); teleports 88; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 99.85% of arrived vehicles, and for nan% of the 0 whose given route's length differs from the shared route's
+  against MATSim B0 s42 iteration 0: matched 49997, SUMO mean 1515.7 s, MATSim mean 1347.3 s (corrected 1324.3 s), ratio 1.1250, corrected 1.1446; SUMO mean over its own completed trips 1515.7 s
+  E1's SUMO run on its own net: completed 50000, mean 1513.9 s, corrected ratio 1.1432; trips with the same completion and travel time as here 12754 of 50000
+
+== control B0 s43: e3f_B0_sumo_shared seed 43, routes shared, status success
+  tripinfo records 50000 of 50000; arrived 50000; completed by 30:00 50000 (100.00%); teleports 56; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 99.91% of arrived vehicles, and for nan% of the 0 whose given route's length differs from the shared route's
+  against MATSim B0 s43 iteration 0: matched 50000, SUMO mean 1534.7 s, MATSim mean 1345.7 s (corrected 1322.6 s), ratio 1.1404, corrected 1.1603; SUMO mean over its own completed trips 1534.7 s
+  E1's SUMO run on its own net: completed 50000, mean 1575.5 s, corrected ratio 1.1912; trips with the same completion and travel time as here 12574 of 50000
+
+== control C2 s42: e3f_C2_sumo_shared seed 42, routes shared, status success
+  tripinfo records 50000 of 50000; arrived 49998; completed by 30:00 49998 (100.00%); teleports 150; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 99.76% of arrived vehicles, and for nan% of the 0 whose given route's length differs from the shared route's
+  against MATSim C2 s42 iteration 0: matched 49998, SUMO mean 1566.9 s, MATSim mean 1361.1 s (corrected 1338.1 s), ratio 1.1511, corrected 1.1710; SUMO mean over its own completed trips 1566.9 s
+  E1's SUMO run on its own net: completed 49999, mean 1574.3 s, corrected ratio 1.1766; trips with the same completion and travel time as here 15706 of 50000
+
+== control C2 s43: e3f_C2_sumo_shared seed 43, routes shared, status success
+  tripinfo records 50000 of 50000; arrived 49998; completed by 30:00 49998 (100.00%); teleports 150; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 99.76% of arrived vehicles, and for nan% of the 0 whose given route's length differs from the shared route's
+  against MATSim C2 s43 iteration 0: matched 49998, SUMO mean 1566.9 s, MATSim mean 1360.7 s (corrected 1337.6 s), ratio 1.1515, corrected 1.1714; SUMO mean over its own completed trips 1566.9 s
+  E1's SUMO run on its own net: completed 49999, mean 1574.3 s, corrected ratio 1.1770; trips with the same completion and travel time as here 15706 of 50000
+
+== MATSim routes B0 s42: e3f_B0_sumo_matsim42 seed 42, routes B0_s42, status success
+  tripinfo records 50000 of 50000; arrived 50000; completed by 30:00 50000 (100.00%); teleports 3; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 100.00% of arrived vehicles, and for 100.00% of the 33142 whose given route's length differs from the shared route's
+  trips whose route uses a banned move 2752; corrected ratio without them 1.1764 (change +0.0020)
+  against MATSim B0 s42 iteration 100: matched 50000, SUMO mean 696.9 s, MATSim mean 623.3 s (corrected 593.4 s), ratio 1.1181, corrected 1.1744; SUMO mean over its own completed trips 696.9 s
+
+== MATSim routes B0 s43: e3f_B0_sumo_matsim43 seed 43, routes B0_s43, status success
+  tripinfo records 50000 of 50000; arrived 50000; completed by 30:00 50000 (100.00%); teleports 1; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 100.00% of arrived vehicles, and for 100.00% of the 33151 whose given route's length differs from the shared route's
+  trips whose route uses a banned move 2726; corrected ratio without them 1.1691 (change +0.0012)
+  against MATSim B0 s43 iteration 100: matched 50000, SUMO mean 693.8 s, MATSim mean 624.0 s (corrected 594.1 s), ratio 1.1118, corrected 1.1678; SUMO mean over its own completed trips 693.8 s
+
+== MATSim routes C2 s42: e3f_C2_sumo_matsim42 seed 42, routes C2_s42, status success
+  tripinfo records 50000 of 50000; arrived 50000; completed by 30:00 50000 (100.00%); teleports 6; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 99.99% of arrived vehicles, and for 99.99% of the 33287 whose given route's length differs from the shared route's
+  trips whose route uses a banned move 2731; corrected ratio without them 1.2006 (change +0.0024)
+  against MATSim C2 s42 iteration 100: matched 50000, SUMO mean 716.0 s, MATSim mean 627.6 s (corrected 597.6 s), ratio 1.1409, corrected 1.1981; SUMO mean over its own completed trips 716.0 s
+
+== MATSim routes C2 s43: e3f_C2_sumo_matsim43 seed 43, routes C2_s43, status success
+  tripinfo records 50000 of 50000; arrived 50000; completed by 30:00 50000 (100.00%); teleports 9; route errors 0 []
+  routeLength minus the given route's length: median 0.00 m; within 1 m of that for 99.99% of arrived vehicles, and for 99.98% of the 33213 whose given route's length differs from the shared route's
+  trips whose route uses a banned move 2726; corrected ratio without them 1.1956 (change +0.0022)
+  against MATSim C2 s43 iteration 100: matched 50000, SUMO mean 713.3 s, MATSim mean 627.6 s (corrected 597.7 s), ratio 1.1365, corrected 1.1934; SUMO mean over its own completed trips 713.3 s
+
+Readings (PLAN.md); change = corrected ratio on MATSim's routes minus the control's, same row and seed
+  C2 s42: control 1.1710 (E1 1.1766, net effect -0.0056); on MATSim's routes 1.1981; change +0.0271 (above +0.02); SUMO's mean 1566.9 -> 716.0 s (54.3% lower); SUMO completion 100.00% -> 100.00%
+  C2 s43: control 1.1714 (E1 1.1770, net effect -0.0056); on MATSim's routes 1.1934; change +0.0221 (above +0.02); SUMO's mean 1566.9 -> 713.3 s (54.5% lower); SUMO completion 100.00% -> 100.00%
+  B0 s42: control 1.1446 (E1 1.1432, net effect +0.0014); on MATSim's routes 1.1744; change +0.0298 (above +0.02); SUMO's mean 1515.7 -> 696.9 s (54.0% lower); SUMO completion 99.99% -> 100.00%
+  B0 s43: control 1.1603 (E1 1.1912, net effect -0.0309); on MATSim's routes 1.1678; change +0.0075 (within 0.02); SUMO's mean 1534.7 -> 693.8 s (54.8% lower); SUMO completion 100.00% -> 100.00%

@@ -11,8 +11,9 @@ change.
 What happens in here:
   1. ``pyosmium`` (the Python bindings for libosmium) scans the state PBF
      and writes a small, reference-complete ``.osm`` XML holding every
-     highway=* way that touches the bbox plus all the nodes those ways
-     reference. It's what ``osmium extract -b ...`` does at the CLI, just
+     highway=* way that touches the bbox and passes the network-type filter
+     (OSMnx's "drive" rule by default, see ``NETWORK_FILTERS``) plus all the
+     nodes those ways reference. It's what ``osmium extract -b ...`` does at the CLI, just
      through the Python API so Pitzer only needs ``pip install osmium``.
   2. ``osmnx.graph_from_xml`` parses that XML into a ``MultiDiGraph`` with
      the same node and edge attributes (x, y, highway, length, maxspeed,
@@ -34,14 +35,71 @@ Why a local PBF instead of live Overpass:
 from pathlib import Path
 import logging
 import os
+import re
 import tempfile
 import time
 
 logger = logging.getLogger(__name__)
 
 
-def _slice_pbf_to_xml(pbf_path: Path, bbox, out_xml: Path) -> tuple[int, int, set, list]:
-    """Slice ``pbf_path`` to ``out_xml`` keeping highway ways touching ``bbox``,
+# Which OSM ways each network type keeps. "drive" and "drive_service" are
+# OSMnx 2.0.7's filters of the same name (osmnx/_overpass.py,
+# _get_network_filter, with its default ["access"!~"private"]), written as
+# tag rules: a way is dropped when one of the listed keys is present and its
+# value matches the pattern anywhere. That is how Overpass evaluates
+# ["key"!~"regex"] (an unanchored search, and an absent key passes), so
+# "service" also drops "services" and "no" drops any value containing "no".
+# "all" keeps every highway way, which is how the v1 bundles were built.
+_DRIVE_HIGHWAY_EXCLUDED = (
+    "abandoned|bridleway|bus_guideway|construction|corridor|cycleway|elevator|"
+    "escalator|footway|no|path|pedestrian|planned|platform|proposed|raceway|"
+    "razed|rest_area|service|services|steps|track"
+)
+_DRIVE_SERVICE_HIGHWAY_EXCLUDED = (
+    "abandoned|bridleway|bus_guideway|construction|corridor|cycleway|elevator|"
+    "escalator|footway|no|path|pedestrian|planned|platform|proposed|raceway|"
+    "razed|rest_area|services|steps|track"
+)
+NETWORK_FILTERS: dict[str, list[tuple[str, "re.Pattern[str]"]]] = {
+    "drive": [
+        ("area", re.compile("yes")),
+        ("access", re.compile("private")),
+        ("highway", re.compile(_DRIVE_HIGHWAY_EXCLUDED)),
+        ("motor_vehicle", re.compile("no")),
+        ("motorcar", re.compile("no")),
+        ("service", re.compile("alley|driveway|emergency_access|parking|parking_aisle|private")),
+    ],
+    "drive_service": [
+        ("area", re.compile("yes")),
+        ("access", re.compile("private")),
+        ("highway", re.compile(_DRIVE_SERVICE_HIGHWAY_EXCLUDED)),
+        ("motor_vehicle", re.compile("no")),
+        ("motorcar", re.compile("no")),
+        ("service", re.compile("emergency_access|parking|parking_aisle|private")),
+    ],
+    "all": [],
+}
+
+
+def way_passes_network_filter(tags, network_type: str) -> bool:
+    """True if a way with these OSM ``tags`` belongs in a ``network_type`` network.
+
+    ``tags`` is anything with ``.get(key)`` returning the value or None (a
+    dict, or pyosmium's TagList). Only ways that carry a ``highway`` tag
+    reach this check.
+    """
+    for key, pattern in NETWORK_FILTERS[network_type]:
+        value = tags.get(key)
+        if value is not None and pattern.search(value):
+            return False
+    return True
+
+
+def _slice_pbf_to_xml(
+    pbf_path: Path, bbox, out_xml: Path, network_type: str = "drive",
+) -> tuple[int, int, set, list, int]:
+    """Slice ``pbf_path`` to ``out_xml`` keeping the highway ways touching
+    ``bbox`` that pass the ``network_type`` filter (see ``NETWORK_FILTERS``),
     and *in the same scan* collect:
 
       - OSM IDs of nodes tagged ``highway=traffic_signals`` inside the bbox.
@@ -60,12 +118,22 @@ def _slice_pbf_to_xml(pbf_path: Path, bbox, out_xml: Path) -> tuple[int, int, se
     140 s for a separate scan).
 
     Returns ``(ways_written, nodes_referenced_count, signal_node_ids,
-    turn_restrictions)`` where ``turn_restrictions`` is a list of dicts:
+    turn_restrictions, ways_filtered_out)`` where ``turn_restrictions`` is a
+    list of dicts:
     ``{"restriction": "no_left_turn", "from_way": <osm_id>, "via_node":
     <osm_id>, "to_way": <osm_id>, "osm_relation_id": <osm_id>}``.
     Only ``via=node`` restrictions get captured; ``via=way`` is rare and
-    structurally different, so it's left as future work.
+    structurally different, so it's left as future work. Restrictions whose
+    from or to way the filter dropped are still returned here;
+    ``extract_canonical_network`` discards them because those ways never
+    become links. ``ways_filtered_out`` counts the in-bbox highway ways the
+    filter dropped.
     """
+    if network_type not in NETWORK_FILTERS:
+        raise ValueError(
+            f"network_type {network_type!r} is not supported for PBF loading; "
+            f"use one of {sorted(NETWORK_FILTERS)}"
+        )
     try:
         import osmium
     except ImportError as exc:
@@ -78,6 +146,7 @@ def _slice_pbf_to_xml(pbf_path: Path, bbox, out_xml: Path) -> tuple[int, int, se
 
     fp = osmium.FileProcessor(str(pbf_path)).with_locations()
     ways_written = 0
+    ways_filtered_out = 0
     nodes_referenced: set[int] = set()
     signal_node_ids: set[int] = set()
     turn_restrictions: list = []
@@ -158,12 +227,16 @@ def _slice_pbf_to_xml(pbf_path: Path, bbox, out_xml: Path) -> tuple[int, int, se
                     touches = True
                     break
             if touches:
+                if not way_passes_network_filter(tags, network_type):
+                    ways_filtered_out += 1
+                    continue
                 writer.add_way(obj)
                 ways_written += 1
                 for nr in obj.nodes:
                     nodes_referenced.add(nr.ref)
 
-    return ways_written, len(nodes_referenced), signal_node_ids, turn_restrictions
+    return (ways_written, len(nodes_referenced), signal_node_ids,
+            turn_restrictions, ways_filtered_out)
 
 
 def load_osm_from_pbf(pbf_path, bbox, network_type: str = "drive"):
@@ -172,8 +245,11 @@ def load_osm_from_pbf(pbf_path, bbox, network_type: str = "drive"):
     Args:
         pbf_path: Path to a ``.osm.pbf`` file.
         bbox: A ``BoundingBox`` (see ``build_network_from_osm.BoundingBox``).
-        network_type: Road-network filter forwarded to osmnx. ``"drive"``
-            filters to car-accessible roads.
+        network_type: Which ways to keep: ``"drive"`` (OSMnx's public
+            car-road filter, the default), ``"drive_service"`` (the same plus
+            general service roads), or ``"all"`` (every highway way, the
+            behaviour behind the v1 bundles). See ``NETWORK_FILTERS``; any
+            other value raises ``ValueError``.
 
     Returns:
         ``(G, signal_node_ids, turn_restrictions)`` where ``G`` is a
@@ -223,15 +299,14 @@ def load_osm_from_pbf(pbf_path, bbox, network_type: str = "drive"):
     tmp_xml = Path(tmp_path)
 
     try:
-        ways_written, nodes_referenced, signal_node_ids, turn_restrictions = (
-            _slice_pbf_to_xml(pbf_path, bbox, tmp_xml)
-        )
+        (ways_written, nodes_referenced, signal_node_ids, turn_restrictions,
+         ways_filtered_out) = _slice_pbf_to_xml(pbf_path, bbox, tmp_xml, network_type)
         slice_elapsed = time.time() - t0
         logger.info(
-            "  Sliced PBF: %d highway ways, %d referenced nodes, "
-            "%d traffic-signals nodes, %d turn restrictions  (%.1fs)",
-            ways_written, nodes_referenced, len(signal_node_ids),
-            len(turn_restrictions), slice_elapsed,
+            "  Sliced PBF (%s): %d highway ways kept, %d dropped by the filter, "
+            "%d referenced nodes, %d traffic-signals nodes, %d turn restrictions  (%.1fs)",
+            network_type, ways_written, ways_filtered_out, nodes_referenced,
+            len(signal_node_ids), len(turn_restrictions), slice_elapsed,
         )
 
         if ways_written == 0:
@@ -266,11 +341,6 @@ def load_osm_from_pbf(pbf_path, bbox, network_type: str = "drive"):
             f"PBF slice + bbox truncation produced an empty graph.\n"
             f"  PBF: {pbf_path}\n  Bbox: {bbox}"
         )
-
-    # network_type is accepted for signature parity with download_osm_network;
-    # the highway-tag filter above already covers the "drive" case. Anything
-    # more selective (walk/bike) would need a different tag filter.
-    _ = network_type
 
     elapsed = time.time() - t0
     logger.info(

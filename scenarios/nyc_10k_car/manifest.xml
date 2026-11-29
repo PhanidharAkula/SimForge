@@ -2,9 +2,9 @@
 <manifest version="0.2">
   <scenario id="nyc_10k_car"/>
   <canonical_files>
-    <file type="network" path="network.xml" sha256="c2d360e8ad05a592ac35f4bf28b82048907fcc0f362dff1a39dd2401e8de4d99"/>
-    <file type="demand" path="demand.csv" sha256="139195057dcbdc98f0301f8c1f36630f30611b955b1d3a78f154077b12975105"/>
+    <file type="network" path="network.xml" sha256="b711e599cfd78afa190bf9e778037986950f3cdbbeffe327486d97ddc665f193"/>
+    <file type="demand" path="demand.csv" sha256="a7aeef225e519f98006dc0619166349642f7736e2ca9fd83a02ab4d5e871d030"/>
     <file type="config" path="config.xml" sha256="60cfa0621eea22b9d3d9dee61d9d36e47975efca8fd85fa4ab79265e59426706"/>
-    <file type="signals" path="signals.xml" sha256="d3c745f060d94eef94fd718ae02f16db32f496138439f743347554cf2d147ddf"/>
+    <file type="signals" path="signals.xml" sha256="a5e371b0029662f6e68794f4344dab3c7e94385266722fdd9787f404cc82bf5a"/>
   </canonical_files>
 </manifest>

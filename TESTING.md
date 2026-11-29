@@ -1,6 +1,6 @@
 # SimForge Test Suite
 
-**668 tests** across **31 test files** covering adapters, metrics, validation,
+**753 tests** across **37 test files** covering adapters, metrics, validation,
 data integrity, end-to-end pipeline, the canonical SCC algorithm, the shared
 feasibility filter, the mode-aware benchmark analyser, the cross-engine
 fairness audit, OSM network fetching (mocked), demand generators, the
@@ -9,7 +9,7 @@ total scales with the number of bundled scenarios in `scenarios/` because
 `test_scenario_data_integrity.py` is parametrized over each one (currently
 180 = 36 × 5 bundles; the params for the two huge bundles, 200k and 500k, are
 marked `@slow` and skipped by default). With only the 3 git-tracked bundles
-the suite collects ~596 tests.
+the suite collects ~680 tests.
 
 Pytest configuration lives in `pyproject.toml` (`[tool.pytest.ini_options]`)
 with strict-marker enforcement, `testpaths = ["tests"]`, and `--tb=short`.
@@ -120,8 +120,8 @@ Registered in `pyproject.toml`. `--strict-markers` rejects unknown markers.
 
 `slow` is the only marker with auto-skip plumbing: `tests/conftest.py` skips
 `@slow` tests unless `--runslow` is given, so the everyday `pytest` run stays
-fast (~30 s, this run 522 passed and 146 skipped) while `pytest --runslow` runs
-the full ~20-30 min gate (668 tests with all 5 bundles present). The `requires_*`
+fast (~30 s, this run 605 passed and 148 skipped) while `pytest --runslow` runs
+the full ~20-30 min gate (753 tests with all 5 bundles present). The `requires_*`
 markers are advisory (no auto-skip), they let
 contributors filter explicitly with `-m "not requires_java"`.
 
@@ -230,7 +230,7 @@ the five currently-bundled scenarios this expands to 180 tests (36 × 5) across:
 Iterative Kosaraju on synthetic graphs (empty, singleton, 2-cycle, chain,
 multiple components, classic Cormen example, 5 000-node deep chain) plus
 `parse_network` (well-formed, self-loop drop, malformed XML rejection) and
-real bundled-network coverage (≥95 %).
+real bundled-network coverage (≥90 %; car-only networks lose a few one-way stubs at the bbox edge).
 
 ### 13. `test_feasibility.py`, Cross-engine feasibility filter (19 tests)
 
@@ -367,7 +367,7 @@ from the generated XML of both adapters.
 V5+ `purpose`-column tally (AM/PM peaks, chain legs, school chains),
 graceful `None` for pre-V5 bundles, and the report formatter.
 
-### 26. `test_canonical_routes.py`, Shared BFS routes (11 tests, `@slow`)
+### 26. `test_canonical_routes.py`, Shared routes (12 tests, `@slow`)
 
 The Phase 14 shared route computation: serial API, content-addressed JSONL
 cache (warm reuse, invalidation on demand byte changes), byte-identity
@@ -387,14 +387,19 @@ The harness cell-tape regex (success wall/engine seconds, failure messages,
 non-matching lines ignored, missing log file) feeding
 `tools/recover_partial_summary`.
 
-### 29. `test_run_benchmark.py`, Benchmark harness (22 tests)
+### 29. `test_run_benchmark.py`, Benchmark harness (28 tests)
 
 BenchmarkHarness unit coverage with monkeypatched adapters: explicit
 `--output` override, the `.prepared` sentinel prep cache (warm hit, cold
-write, manifest-hash invalidation), scoped-output collapse, hardlink
-mirroring, the global canonical-routes cache root + legacy migration, and
-per-cell failure isolation (unknown engine, missing scenario, corrupt
-signals all become failed cells, never exceptions).
+write, manifest-hash invalidation, rebuild of a bare bundle-hash sentinel
+from older code, rebuild when the MATSim capacity or end-link option
+changes but not for run-time-only options), scoped-output collapse,
+hardlink mirroring, the global canonical-routes cache root + legacy
+migration, per-cell failure isolation (unknown engine, missing scenario,
+corrupt signals, misspelled `engine_options` key all become failed cells,
+never exceptions), and runspec `engine_options` reaching the engines
+(MATSimConfig fields; SUMO `--end`, `--statistic-output` and `sumo_args`
+on the command line).
 
 ### 30. `test_runspec.py`, RunSpec schema (23 tests)
 
@@ -408,6 +413,30 @@ errors.
 Pins run.py to the harness's correctness guarantees: failure isolation in
 `run_simulation` (unknown engine, missing scenario) and a source-inspection
 guard that engine timing uses `time.monotonic()`.
+
+### 32. `test_matsim_run_options.py`, MATSim run options (8 tests)
+
+Fast checks on a four-node toy network: `end_link_mode` "route" drives exactly the shared route links and ends on its last link, "legacy" keeps the extra end link, an unknown mode is rejected; link capacity defaults to lanes × 1800 and `capacity_tau_s` gives SUMO meso's per-lane rate (including the rates the local SUMO corridor test measured); `qsim_params` override in place or append while the default qsim block stays as published.
+
+### 33. `test_sumo_statistics.py`, SUMO statistics and teleport log (5 tests)
+
+`parse_sumo_statistics` reads vehicle and teleport counts from `--statistic-output`, `parse_sumo_output` adds them as `sumo_statistics` only when `stats.xml` exists, and `parse_sumo_teleports` counts teleports per vehicle from the `--error-log` messages, flagging vehicles seen only in a "teleports beyond arrival edge" line.
+
+### 34. `test_network_filter.py`, PBF car-road filter (44 tests)
+
+The network-type filter the PBF slicer applies: every highway type OSMnx's "drive" rule drops (footway, steps, cycleway, path, pedestrian, service and the rest) and keeps, the access / area / no-cars tags, the Overpass-style unanchored matching OSMnx relies on, the "drive_service" and "all" variants, rejection of unsupported types, and an end-to-end pyosmium slice of a small synthetic map.
+
+### 35. `test_fastest_routing.py`, Fastest-route routing (10 tests)
+
+`pipeline/network/routing.py` on toy graphs: the faster route wins even with more links, a turn restriction forces the slower route or a loop detour, a disconnecting restriction returns None while the unrestricted search still routes, equal-cost ties go to the link listed first, and the free-flow cost floors. On a four-node bundle: the shared routes default to fastest and keep BFS on request, the two algorithms get separate cache files, and the BFS cache key is unchanged from v1.
+
+### 36. `test_sumo_connections.py`, SUMO route connections (5 tests)
+
+Every move the shared routes make must exist in SUMO's compiled network, or SUMO strands the vehicle there until a jam teleport. Fast checks: `route_moves` lists each consecutive edge pair once, sorted, and none for a one-edge route; `build_sumo_connections_xml` declares exactly those moves and leaves lanes to netconvert; `missing_route_moves` ignores internal junction connections. The slow test (`requires_sumo`) prepares a bundle and checks that `connections.con.xml` declares every route move and `net.net.xml` has a connection for each; it skips on Apple Silicon, where netconvert fails on the bundles.
+
+### 37. `test_engine_process.py`, Engine process time limits (6 tests)
+
+`run_engine_process` returns the exit code and text output and honours the working folder. The eclipse-sumo wheel's `sumo` and `netconvert` are wrappers that start the real binary as a child, so a stand-in of the same shape, whose child keeps writing to a file, checks that the writing stops on a time limit, on Ctrl-C and through `run_sumo`. A last check pins that the adapter (netconvert and sumo), its CLI and `run.py` all launch through this function.
 
 ---
 
@@ -452,15 +481,21 @@ scenarios are well below the threshold and never skip.
 | Turn restrictions      | 17      | OSM restriction parser, forbidden moves, state-aware BFS, movement.csv                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Vehicle types          | 19      | Canonical car constants + cross-engine equivalence                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Demand composition     | 7       | V5+ `purpose` column tally, AM/PM split, chain legs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Canonical routes       | 11      | Shared parallel-BFS route cache, byte-identity vs legacy                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Canonical routes       | 12      | Shared parallel route cache, byte-identity (fastest + BFS) vs the adapters' own routing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Scorecard renderer     | 22      | R bands, Q1 verdicts, end-to-end markdown render                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Recovery tool          | 6       | Harness cell-tape parsing for partial-summary recovery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Benchmark harness      | 22      | Prep cache, scoped output, routes-cache migration, failure isolation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Benchmark harness      | 28      | Prep cache, scoped output, routes-cache migration, failure isolation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | RunSpec schema         | 23      | Mode aliases, repeats/timeout/seed_increment guards, YAML                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | run.py parity          | 3       | Failure isolation + monotonic-timing pins on the quick runner                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Adapter contract       | 6       | Three-function contract regression across all engines                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Visualization (opt-in) | 13      | Bundle / coverage loaders, CLI dry-run + render smoke                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Total**              | **668** | Default `pytest` runs the **fast** suite only (~30 s, this run 522 passed and 146 skipped): unit tests plus small-bundle integration, with the `@slow` engine / BFS-routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship / CI gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **668** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~596** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
+| MATSim run options     | 8       | End-link modes, SUMO-meso link capacity, qsim params                                                                                                               |
+| SUMO statistics        | 5       | stats.xml counts, per-vehicle teleports from the error log                                                                                                         |
+| Network filter         | 44      | PBF car-road filter: OSMnx drive / drive_service rules, Overpass-style matching, end-to-end slice |
+| Fastest routing        | 10      | Fastest free-flow routes, turn restrictions, tie-break, algorithm switch, cache keys |
+| SUMO route connections | 5       | Every route move present in SUMO's compiled network: route moves, connection file, prep check |
+| Engine process         | 6       | A time limit or Ctrl-C stops the real engine process behind a wrapper; every SUMO launch uses it |
+| **Total**              | **753** | Default `pytest` runs the **fast** suite only (~30 s, this run 605 passed and 148 skipped): unit tests plus small-bundle integration, with the `@slow` engine / BFS-routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship / CI gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **753** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~680** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
 
 Line coverage across `adapters`, `evaluation`, and `pipeline` sits at
 **~76 %** on the full `--runslow` gate (pytest-cov + `branch = true`;

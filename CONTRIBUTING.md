@@ -17,7 +17,7 @@ python -m pytest tests/ -q      # fast suite (~30 s): default run skips the slow
 python -m pytest tests/ --runslow -q   # full suite (~20-30 min): the pre-ship / CI gate
 ```
 
-The fast `pytest` run is the everyday command (this run: 522 passed, 146 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / BFS-routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 668 tests across 31 test files with all 5 standard bundles in `scenarios/` (~596 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (the binary segfaults on large networks); they run on Linux.
+The fast `pytest` run is the everyday command (this run: 605 passed, 148 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / BFS-routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 753 tests across 37 test files with all 5 standard bundles in `scenarios/` (~680 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (the binary segfaults on large networks); they run on Linux.
 
 If `setup_simforge.py` fails, see [SETUP.md](SETUP.md) for the manual install path.
 
@@ -37,7 +37,7 @@ git checkout -b your-feature-branch
 
 ### 2. Write the test first
 
-The 668-test suite (with all 5 bundles, ~596 with just the 3 tracked) is the only thing standing between a "small fix" and a silently broken adapter. A `slow` pytest marker gates the heavy tests: default `pytest` runs the fast suite (~30 s), and `pytest --runslow` runs the full suite (~20-30 min) before a PR. The test layout (per `TESTING.md`):
+The 753-test suite (with all 5 bundles, ~680 with just the 3 tracked) is the only thing standing between a "small fix" and a silently broken adapter. A `slow` pytest marker gates the heavy tests: default `pytest` runs the fast suite (~30 s), and `pytest --runslow` runs the full suite (~20-30 min) before a PR. The test layout (per `TESTING.md`):
 
 | Test file                         | Tests  | Covers                                                                                                                            |
 | --------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ The 668-test suite (with all 5 bundles, ~596 with just the 3 tracked) is the onl
 | `test_demand_generators.py`       | 21     | Uniform / gravity / peak-hour generators, SCC-restricted OD                                                                       |
 | `test_engine_smoke.py`            | 4      | Real-binary SUMO/MATSim/DTALite smoke (skip if missing)                                                                           |
 | `test_audit_fairness.py`          | 40     | Q1–Q5 audit + 5-layout detector (Phase 12+ mode-segmented + back-compat)                                                          |
-| `test_run_benchmark.py`           | 22     | BenchmarkHarness explicit-output, prep-cache hot/cold, bundle-hash invalidation, scoped_base collapse, per-cell failure isolation |
+| `test_run_benchmark.py`           | 28     | BenchmarkHarness explicit-output, prep-cache hot/cold, bundle-hash invalidation, scoped_base collapse, per-cell failure isolation, engine_options checks |
 | `test_runspec.py`                 | 23     | RunSpec/RunConfig schema: mode aliases, repeats/timeout/seed_increment guards, YAML loading                                       |
 | `test_run_cli.py`                 | 3      | run.py parity with the harness (failure isolation, monotonic timing)                                                              |
 | `test_demand_composition.py`      | 7      | V5+ Phase 10, `purpose` column tally, AM/PM split, chain legs                                                                     |
@@ -68,10 +68,16 @@ The 668-test suite (with all 5 bundles, ~596 with just the 3 tracked) is the onl
 | `test_vehicle_types.py`           | 19     | V5+ Phase 11, canonical car constants, cross-engine equivalence                                                                   |
 | `test_confidence.py`              | 18     | Student's-t 95% CI core + edge cases                                                                                              |
 | `test_adapter_contract.py`        | 6      | Three-function adapter contract regression                                                                                        |
-| `test_canonical_routes.py`        | 11     | Phase 14 shared parallel-BFS route cache                                                                                          |
+| `test_canonical_routes.py`        | 12     | Phase 14 shared parallel route cache (fastest + BFS)                                                                                          |
 | `test_generate_scorecard.py`      | 22     | Scorecard renderer (`tools/generate_scorecard`)                                                                                   |
 | `test_recover_partial_summary.py` | 6      | Partial-summary recovery from interrupted runs                                                                                    |
 | `test_visualization.py`           | 13     | Visualization component (loaders, coverage, CLI)                                                                                  |
+| `test_matsim_run_options.py`      | 8      | MATSim end-link modes, SUMO-meso link capacity, qsim params (toy network, fast) |
+| `test_sumo_statistics.py`         | 5      | SUMO stats.xml counts and per-vehicle teleports from the error log |
+| `test_sumo_connections.py`        | 5      | Every route move present in SUMO's compiled network (connection file, prep check) |
+| `test_engine_process.py`          | 6      | A time limit or Ctrl-C stops the real engine process behind a wrapper; every SUMO launch uses it |
+| `test_network_filter.py`          | 44     | PBF car-road filter (OSMnx drive / drive_service rules, end-to-end slice) |
+| `test_fastest_routing.py`         | 10     | Fastest free-flow routing, turn restrictions, tie-break, algorithm switch, cache keys |
 
 If you change adapter behaviour, run the determinism tests _and_ the relevant adapter tests, the determinism tests catch silent file-format regressions that the adapter unit tests miss.
 

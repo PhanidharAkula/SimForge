@@ -1,0 +1,6 @@
+tier,zones,slurm_job,engine_time_s,peak_memory_gb,bytes_per_zone_pair
+chicago_1k_car,751,17287944,0.7,0.76,1352
+nyc_10k_car,2807,17289872,5.9,1.63,207
+la_50k_car,11857,17288043,153,21.05,149.8
+chicago_200k_car,18295,17288044,473,49.79,148.8
+nyc_500k_car,37440,17288045,3092,202.18,144.2

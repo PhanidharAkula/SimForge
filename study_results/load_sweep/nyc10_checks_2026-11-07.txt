@@ -1,0 +1,23 @@
+Checks on NYC at 10 km, Sat Nov  7 05:57:30 PM EST 2026
+
+== jobs
+12 submitted: {'COMPLETED': 12}
+
+== bundles and network
+bundle files differing from bundles_md5.txt: 0
+nyc10.net.xml e8642caa9425683a31dbc7b114bef6e8, recorded True; the 50k level's 4 SUMO configs compiled that net body: True
+
+== status
+runs: {'success': 144}; cut at their limit: []
+route moves 104,648 summed over levels, traversals 6,003,239, missing from nyc10.net.xml 0
+distinct bodies across seeds: ladder_B0_sumo {5: 4}, ladder_C1_sumo {1: 4}, ladder_C2_sumo {1: 4}, ladder_C3a_sumo {1: 4}, ladder_B0_matsim {5: 4}, ladder_C2_matsim {5: 4}, ladder_C3b_matsim {5: 4}, ladder_C3a_matsim {5: 4}
+
+== warnings
+   1,440,000  Warning: Ids of internal routes are ignored (vehicle *).
+      28,424  Warning: Teleporting vehicle *; waited too long, from edge *:#, time=#.
+      27,881  Warning: Vehicle * ends teleporting on edge *:#, time=#.
+         543  Warning: Vehicle * teleports beyond arrival edge *, time=#.
+         322  Warning: Teleporting vehicle *; waited too long, from edge *:# to edge *:#, time=#.
+
+== failures
+checks failed: 0

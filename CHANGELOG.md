@@ -6,6 +6,68 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 Commit hashes quoted in older entries predate the consolidation of all development branches into the single public `release` branch; they are kept as historical record and may not resolve in the rewritten history.
 
+## [Unreleased]
+
+### Study results (2026-11-28)
+
+The result files and scripts behind every number in the cross-simulator paper now ship with the code. (Branch `tits-rev1-protocol`.)
+
+- **`study_results/`.** Summary tables for the settings ladder, the fixed-network load sweep, the further demand draws, MATSim with route choice, DTALite at every tier, run times and the input checks, with a README that maps each table, figure and section of the paper to its files. The per-trip run outputs are too large for the repository and are not included.
+- **Figures.** The scripts that plot the paper's figures from these files, with their shared style; each reproduces its PDF byte for byte, and the README lists the checksums.
+
+### MATSim replanning options (2026-11-28)
+
+MATSim can now run with route choice from a runspec. (Branch `tits-rev1-protocol`.)
+
+- **New `MATSimConfig` options.** `strategies`, `max_plan_memory`, `innovation_off_fraction` and `write_interval`, passed through from runspec `engine_options`. With the defaults, `config.xml` is byte-identical to before (BestScore only, plan memory 1, output every iteration), so existing runs are unchanged.
+- **Runspec check.** `run_single` rejects unknown engine options; the four new ones are now on its list, without which every replanning run failed before starting.
+- **Tests.** New `tests/test_matsim_run_options.py`; `tests/test_run_benchmark.py` covers the pass-through.
+
+### DTALite zone ids start at 1 (2026-11-28)
+
+DTALite reads zone id 0 as no zone, so trips that start or end at canonical node `n0` got no path (10 of 10,000 at `nyc_10k`). Zone ids are now the node's integer id plus one in `node.csv` and `demand.csv`; node and link ids are unchanged. At tiers with no trip at `n0` the rerun gives a byte-identical `link_performance.csv` and the same paths. (Branch `tits-rev1-protocol`.)
+
+- **Tests and docs.** `tests/test_dtalite_adapter.py` and `adapters/dtalite/MAPPING.md`.
+
+### Time limits stop the real SUMO process (2026-11-04)
+
+A SUMO or netconvert run that hit its time limit kept running in the background. (Branch `tits-rev1-protocol`.)
+
+- **The bug.** The eclipse-sumo wheel's `sumo` and `netconvert` are Python wrappers that start the real binary as a child process. `subprocess.run(timeout=...)` kills only the process it started, so the wrapper died and the real binary carried on, writing to the timed-out run's folder and using CPU and memory next to the runs that followed. With a 15 s limit, the real binary was still alive and writing 20 s later; in a gridlocked nyc_500k run it was still writing about 4 h past its limit. Outputs of completed runs are not affected, because each leftover process writes only to its own run's folder, but a timed-out run's partial `tripinfo.xml` could hold output from past the limit.
+- **The fix.** New `adapters.common.engine_binaries.run_engine_process` gives the command its own process group and kills the whole group on a timeout or any other exception, Ctrl-C included. `run_sumo`, netconvert in `prepare_sumo_inputs`, `adapters/sumo/cli.py` and `run.py` all launch through it. MATSim and DTALite are unchanged: `java` is the real binary in the container and DTALite runs in process.
+- **Tests.** New `tests/test_engine_process.py` (6); it fails with the old call put back. Two tests in `tests/test_run_benchmark.py` now fake the new call. 753 tests in total.
+- **Docs.** `adapters/sumo/MAPPING.md` and the test counts.
+
+### SUMO's network carries every route move (2026-10-22)
+
+SUMO's compiled network lacked some of the moves the shared routes make, so SUMO did not drive exactly the routes MATSim drove. Every SUMO run is repeated. (Branch `tits-rev1-protocol`.)
+
+- **Every route move is now a connection in `net.net.xml` (bug fix).** The adapter ran netconvert with `--no-turnarounds` (since 2026-01, before the shared routes existed) and let it guess each junction's connections. The router allows any move OSM does not restrict, U-turns included, and MATSim drives the routes as given, but SUMO's network had no connection for any U-turn nor for a few ordinary turns at junctions netconvert read as ambiguous. SUMO still loaded those routes (`--ignore-route-errors`), then held each vehicle at the missing move until a jam teleport after 300 s carried it on, blocking the edge meanwhile; with teleporting off the vehicle never moved. Trips whose route used such a move (seed 42; chicago_1k, nyc_10k, la_50k, chicago_200k, nyc_500k): 9.3%, 0.3%, 3.9%, 3.8%, 4.6% in the v1 runs and 0.9%, 3.75%, 6.4%, 0.8%, 5.7% on the 2026-10-20 bundles. At chicago_1k on the new bundle those 9 trips are exactly the 9 trips SUMO teleported.
+- **The fix.** The routes are now built before netconvert; `connections.con.xml` declares every edge-to-edge move they make (`route_moves`, `build_sumo_connections_xml`), netconvert reads it through `--connection-files`, and `--no-turnarounds` is gone. After netconvert, `missing_route_moves` checks `net.net.xml` and the prep fails if any route move has no connection. Rebuilt this way, none of the five 2026-10-20 networks misses a route move; dropping `--no-turnarounds` alone still left 0.04% to 1.26% of trips on a missing move.
+- **Prepared-input cache.** The prep version is now `2026-10-22-route-connections`, so SUMO caches built by older code are rebuilt.
+- **Tests.** New `tests/test_sumo_connections.py` (4 fast, 1 slow and `requires_sumo`). 747 tests in total; fast suite 599 passed, 148 skipped, 0 failed; full `--runslow` on Apple Silicon 732 passed, 15 skipped (13 where netconvert fails on the bundles there), 0 failed.
+- **Docs.** `adapters/sumo/MAPPING.md` (the netconvert command, why the connection file, the output files) and the test counts.
+
+### Car-only networks and fastest-route pre-routing (2026-10-20)
+
+Two fixes that change every generated bundle and every route, so all five bundles are regenerated and all runs repeated. (Working tree on branch `tits-rev1-protocol`; pending commit.)
+
+- **Networks now keep only car roads (bug fix).** `load_network_from_pbf._slice_pbf_to_xml` kept every OSM way with a `highway` tag and `load_osm_from_pbf` discarded its `network_type` argument, although `generate.py` asks for `"drive"`. The v1 bundles therefore treat footways, pedestrian ways, cycleways, steps, paths, corridors and even elevators as drivable links, at the 13.9 m/s fallback speed because those types have no default speed: 67.5% of the SCC links at chicago_1k, 76.5% at nyc_10k, 40.3% at la_50k; footways alone are 51% of chicago_200k's links and 60% of nyc_500k's. The slicer now applies OSMnx 2.0.7's `"drive"` filter exactly (`NETWORK_FILTERS`, evaluated like Overpass); `"drive_service"` keeps general service roads, `"all"` keeps the old behaviour, and any other type raises instead of being ignored. Built from the same PBF, the chicago_1k car network has 1,248 nodes and 2,768 links instead of 20,058 and 58,778; with `"all"` the output is byte-identical to the previous code. `DEFAULT_SPEEDS_MPS` gains `road`.
+- **Routes are now the fastest at free flow (behaviour change).** The shared pre-routing used breadth-first search, which finds the route with the fewest links, not the fastest. On the small tiers those routes took 1.28-1.59x the free-flow time of the fastest route (chicago_1k 1.59x, nyc_10k 1.42x, la_50k 1.28x) and were 1.22-1.33x longer; only 0.3-7.2% of trips got the fastest route. New `pipeline/network/routing.py`: Dijkstra on free-flow travel time (link length / speed limit, the default cost of SUMO's router) over the same (node, arrival link) states, so turn restrictions are honoured exactly as before, with the same unrestricted fallback; equal-cost ties go to the link listed first in `network.xml`, so routes are byte-identical across runs and platforms. `adapters/common/canonical_routes.py` uses it by default and keeps BFS as `algorithm="bfs"`; the BFS cache key is unchanged from v1 and the fastest routes get their own key and a cache header that names the algorithm. The SUMO and MATSim adapters' standalone routing uses the same search and costs, and the harness's prepared-input version is bumped so folders prepared with BFS routes are rebuilt. Log tags `[bfs]` became `[routes]`.
+- **Tests.** New `tests/test_network_filter.py` (44) and `tests/test_fastest_routing.py` (10); `tests/test_canonical_routes.py` now checks byte-identity for both algorithms (12). 742 tests in total; fast suite 595 passed, 147 skipped, 0 failed; the routing slow tests on chicago_1k pass (49 passed; 8 netconvert tests skip on Apple Silicon and run on Linux).
+- **Docs.** The three adapter MAPPING notes, `doc/ARCHITECTURE.md` (§5.2 now explains the choice), `doc/SCENARIO_GENERATION.md`, a note on `doc/CANONICAL_ROUTES_DESIGN.md`, the README feature list and the test counts. `paper.md` and `doc/EXPERIMENT_LOG.md` describe v1 and are unchanged.
+
+### Per-run engine options, MATSim trips end on the shared route, SUMO statistics (2026-09-28)
+
+Harness and adapter changes for rerunning SUMO and MATSim under one shared end time and aligning their settings one at a time. (Working tree on branch `tits-rev1-protocol`; pending commit.)
+
+- **MATSim trips now end on the shared route (behaviour change).** The new default `end_link_mode: route` ends each routed trip on the last link of the shared BFS route, so MATSim drives exactly the links SUMO drives. Before, the trip ended on an extra link starting at the destination node, picked by lookup order and often the reverse of the last route link (a U-turn), and MATSim drove that link in full: in the published seed 42 runs it added 28.1 m and 2.4 s of free-flow time per trip on average at chicago_1k (max 278 m) and 36.6 m and 3.0 s at nyc_10k (max 2,123 m). `end_link_mode: legacy` writes the old plans byte for byte.
+- **Per-run engine options in runspecs.** `engine_options` now accepts `end_time_s` for SUMO (overrides the scenario end through `--end`) and for MATSim (qsim `endTime`, default 30:00), `sumo_args` (a list appended to the SUMO command, e.g. `["--default.speeddev", "0"]`), `qsim_params` (MATSim qsim params, overridden in place or appended), and `link_capacity_tau_s` (MATSim link capacity set to SUMO meso's per-lane rate, lanes × 3600 / (tau + 7.5 m / speed limit), the formula in SUMO 1.26.0 `MESegment.h`). An unknown key fails the cell instead of silently running on defaults.
+- **SUMO statistics and teleport log.** Every SUMO run writes `stats.xml` (`--statistic-output`, `--duration-log.statistics`) and `sumo_warnings.log` (`--error-log`). The result JSON gains `metrics.sumo_statistics` with vehicle counts (loaded, inserted, running, waiting) and teleport counts by cause, and the new `parse_sumo_teleports` reads the log into per-vehicle teleport counts, so analyses can flag every trip that teleported. That includes the trips whose teleport carried them past the end of their route: SUMO ends those at the destination without a normal arrival and writes `arrival="-1.00"` in tripinfo (seed 42: 10 at la_50k, 113 at chicago_200k, 945 at nyc_500k). On chicago_1k and la_50k the log's teleport count equals `stats.xml` exactly (20 and 1,836). Both files are output only: the chicago_1k seed 42 tripinfo is byte-identical with and without them.
+- **Prepared-input cache key.** `.prepared` now holds the bundle hash plus the prep-relevant options and a prep version (`2026-09-28-route-end`), so a cache written by older adapter code, or with a different MATSim capacity or end-link option, is rebuilt rather than reused.
+- **Defaults otherwise unchanged.** With no new options, MATSim `network.xml`, `vehicles.xml` and `config.xml` are byte-identical to the previous code (checked on chicago_1k), and SUMO results are unchanged.
+- **Tests.** 19 new fast tests (`tests/test_matsim_run_options.py` 8, `tests/test_sumo_statistics.py` 5, `tests/test_run_benchmark.py` 6), 687 in total; three cache tests updated to the new key; fast suite 541 passed, 146 skipped, 0 failed. The repository docs now quote 687; `paper.md` keeps 668, the count of the archived v1.0.2 release it describes.
+
 ## [Unreleased], Version_5
 
 ### Documentation accuracy sweep (2026-06-10)

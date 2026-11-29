@@ -1,0 +1,13 @@
+config,scenario,window,seeds,completion_mean,completion_min,completion_max,mean_tt,R,teleported_past_arrival_mean
+diag_C3a_nomq_sumo,la_50k_car,30:00,5,1.0,1.0,1.0,1556.70002,1.0,0.0
+diag_C3a_nomq_sumo,la_50k_car,original,5,1.0,1.0,1.0,1556.70002,1.0,0.0
+diag_C3a_nomq_sumo,chicago_200k_car,30:00,5,0.37664,0.37664,0.37664,1238.8677915250637,1.0,0.0
+diag_C3a_nomq_sumo,chicago_200k_car,original,5,0.37664,0.37664,0.37664,1238.8677915250637,1.0,0.0
+ladder_C3a_matsim,la_50k_car,30:00,5,1.0,1.0,1.0,1385.3914200000002,0.9966032858872077,
+ladder_C3a_matsim,la_50k_car,original,5,1.0,1.0,1.0,1385.3914200000002,0.9966032858872077,
+ladder_C3a_matsim,chicago_200k_car,30:00,5,0.36346999999999996,0.349845,0.372365,1056.4088704704377,0.7636962218001512,
+ladder_C3a_matsim,chicago_200k_car,original,5,0.36346999999999996,0.349845,0.372365,1056.4088704704377,0.7636962218001512,
+ladder_C3a_sumo,la_50k_car,30:00,5,1.0,1.0,1.0,1571.10408,1.0,0.0
+ladder_C3a_sumo,la_50k_car,original,5,1.0,1.0,1.0,1571.10408,1.0,0.0
+ladder_C3a_sumo,chicago_200k_car,30:00,5,1.0,1.0,1.0,14458.37109,1.0,0.0
+ladder_C3a_sumo,chicago_200k_car,original,5,0.809905,0.809905,0.809905,8320.143813163273,1.0,0.0

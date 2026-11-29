@@ -1,0 +1,197 @@
+== waiting to enter and time on the network, trips both finished by 30:00, seed 42
+level                         row    trips  ratio SUMO wait MATSim wait  SUMO net MATSim net net ratio
+sweep_chicago_r15_025k_car    B0     25000  0.977       1.4         0.0    2575.5     2636.4     0.977
+sweep_chicago_r15_025k_car    C2     24999  0.947       2.2         0.0    2615.6     2763.0     0.947
+sweep_chicago_r15_050k_car    B0     49987  0.960       6.7         0.0    5079.9     5300.4     0.958
+sweep_chicago_r15_050k_car    C2     49988  0.928       8.9         0.0    5149.8     5560.7     0.926
+sweep_chicago_r15_100k_car    B0     99958  0.973      71.1         0.0   10676.7    11049.1     0.966
+sweep_chicago_r15_100k_car    C2     99949  0.943      73.8         0.0   10751.7    11479.2     0.937
+sweep_la_r10_025k_car         B0     25000  1.136       1.2         0.0     843.5      743.3     1.135
+sweep_la_r10_025k_car         C2     25000  1.122       1.8         0.0     842.3      752.2     1.120
+la_50k_car                    B0     50000  1.183       5.7         0.0    1560.4     1324.2     1.178
+la_50k_car                    C2     49999  1.158       7.4         0.0    1541.6     1338.1     1.152
+sweep_la_r10_100k_car         B0     99952  1.386      54.1         0.0    3687.4     2699.6     1.366
+sweep_la_r10_100k_car         C2     99944  1.330      61.0         0.0    3586.4     2743.2     1.307
+sweep_nyc_r20_025k_car        B0     25000  1.077       0.3         0.0    1454.8     1351.3     1.077
+sweep_nyc_r20_025k_car        C2     25000  1.063       0.5         0.0    1465.5     1379.5     1.062
+sweep_nyc_r20_050k_car        B0     50000  1.118       1.3         0.0    2345.2     2099.2     1.117
+sweep_nyc_r20_050k_car        C2     50000  1.142       2.0         0.0    2468.4     2163.9     1.141
+sweep_nyc_r20_100k_car        B0     99997  1.173       7.8         0.0    4647.5     3970.4     1.171
+sweep_nyc_r20_100k_car        C2     99997  1.195       9.2         0.0    4947.9     4147.2     1.193
+
+== corrected ratio by group (share = of the trips both finished by 30:00)
+level                         row group                                    trips  share  ratio   SUMO s MATSim s free-flow s
+sweep_chicago_r15_025k_car    B0  finished by 10:00 in both                23629  0.945  0.950     2207     2322         715
+sweep_chicago_r15_025k_car    B0  finished after 10:00 in one or both       1371  0.055  1.112     8949     8046        1004
+sweep_chicago_r15_025k_car    B0  departs before 07:30                       128  0.005  1.052     1633     1552        1276
+sweep_chicago_r15_025k_car    B0  departs 07:30-07:40                       6901  0.276  0.921     2892     3141        1049
+sweep_chicago_r15_025k_car    B0  departs 07:40-07:50                      12918  0.517  0.982     2927     2981         705
+sweep_chicago_r15_025k_car    B0  departs 07:50 or later                    5053  0.202  1.167     1276     1093         347
+sweep_chicago_r15_025k_car    B0  free-flow time, shortest third            8334  0.333  1.182      207      175          94
+sweep_chicago_r15_025k_car    B0  free-flow time, middle third              8333  0.333  1.039     3605     3472         776
+sweep_chicago_r15_025k_car    B0  free-flow time, longest third             8333  0.333  0.919     3918     4262        1323
+sweep_chicago_r15_025k_car    C2  finished by 10:00 in both                23297  0.932  0.937     2175     2323         712
+sweep_chicago_r15_025k_car    C2  finished after 10:00 in one or both       1702  0.068  0.987     8673     8790         985
+sweep_chicago_r15_025k_car    C2  departs before 07:30                       128  0.005  0.951     1479     1555        1276
+sweep_chicago_r15_025k_car    C2  departs 07:30-07:40                       6900  0.276  0.912     2924     3207        1049
+sweep_chicago_r15_025k_car    C2  departs 07:40-07:50                      12918  0.517  0.947     2988     3157         705
+sweep_chicago_r15_025k_car    C2  departs 07:50 or later                    5053  0.202  1.085     1281     1181         347
+sweep_chicago_r15_025k_car    C2  free-flow time, shortest third            8333  0.333  1.159      211      182          93
+sweep_chicago_r15_025k_car    C2  free-flow time, middle third              8333  0.333  0.986     3666     3717         776
+sweep_chicago_r15_025k_car    C2  free-flow time, longest third             8333  0.333  0.906     3976     4390        1323
+sweep_chicago_r15_050k_car    B0  finished by 10:00 in both                32613  0.652  1.052     1426     1356         564
+sweep_chicago_r15_050k_car    B0  finished after 10:00 in one or both      17374  0.348  0.941    11958    12704        1052
+sweep_chicago_r15_050k_car    B0  departs before 07:30                       273  0.005  0.953     2246     2356        1301
+sweep_chicago_r15_050k_car    B0  departs 07:30-07:40                      13913  0.278  0.893     5440     6088        1051
+sweep_chicago_r15_050k_car    B0  departs 07:40-07:50                      25754  0.515  0.952     5697     5984         708
+sweep_chicago_r15_050k_car    B0  departs 07:50 or later                   10047  0.201  1.226     3109     2535         347
+sweep_chicago_r15_050k_car    B0  free-flow time, shortest third           16663  0.333  1.418      525      371          95
+sweep_chicago_r15_050k_car    B0  free-flow time, middle third             16662  0.333  1.010     7421     7349         779
+sweep_chicago_r15_050k_car    B0  free-flow time, longest third            16662  0.333  0.894     7314     8182        1327
+sweep_chicago_r15_050k_car    C2  finished by 10:00 in both                32151  0.643  1.034     1371     1326         556
+sweep_chicago_r15_050k_car    C2  finished after 10:00 in one or both      17837  0.357  0.909    11986    13193        1055
+sweep_chicago_r15_050k_car    C2  departs before 07:30                       273  0.005  0.972     2299     2366        1301
+sweep_chicago_r15_050k_car    C2  departs 07:30-07:40                      13913  0.278  0.898     5620     6258        1051
+sweep_chicago_r15_050k_car    C2  departs 07:40-07:50                      25756  0.515  0.901     5708     6333         708
+sweep_chicago_r15_050k_car    C2  departs 07:50 or later                   10046  0.201  1.181     3189     2700         347
+sweep_chicago_r15_050k_car    C2  free-flow time, shortest third           16663  0.333  1.402      536      382          96
+sweep_chicago_r15_050k_car    C2  free-flow time, middle third             16662  0.333  0.949     7437     7840         779
+sweep_chicago_r15_050k_car    C2  free-flow time, longest third            16663  0.333  0.887     7503     8460        1327
+sweep_chicago_r15_100k_car    B0  finished by 10:00 in both                50407  0.504  1.082     1212     1121         425
+sweep_chicago_r15_100k_car    B0  finished after 10:00 in one or both      49551  0.496  0.967    20448    21149        1043
+sweep_chicago_r15_100k_car    B0  departs before 07:30                       561  0.006  1.197     5210     4352        1287
+sweep_chicago_r15_100k_car    B0  departs 07:30-07:40                      27520  0.275  0.961    11966    12455        1051
+sweep_chicago_r15_100k_car    B0  departs 07:40-07:50                      51900  0.519  0.915    11305    12360         704
+sweep_chicago_r15_100k_car    B0  departs 07:50 or later                   19977  0.200  1.319     7778     5895         346
+sweep_chicago_r15_100k_car    B0  free-flow time, shortest third           33320  0.333  1.798     1349      751          94
+sweep_chicago_r15_100k_car    B0  free-flow time, middle third             33319  0.333  0.961    15148    15763         775
+sweep_chicago_r15_100k_car    B0  free-flow time, longest third            33319  0.333  0.947    15746    16634        1325
+sweep_chicago_r15_100k_car    C2  finished by 10:00 in both                51163  0.512  1.132     1337     1181         436
+sweep_chicago_r15_100k_car    C2  finished after 10:00 in one or both      48786  0.488  0.933    20777    22279        1041
+sweep_chicago_r15_100k_car    C2  departs before 07:30                       561  0.006  0.963     4307     4474        1287
+sweep_chicago_r15_100k_car    C2  departs 07:30-07:40                      27520  0.275  0.919    11857    12901        1051
+sweep_chicago_r15_100k_car    C2  departs 07:40-07:50                      51899  0.519  0.889    11455    12880         704
+sweep_chicago_r15_100k_car    C2  departs 07:50 or later                   19969  0.200  1.309     7950     6075         346
+sweep_chicago_r15_100k_car    C2  free-flow time, shortest third           33317  0.333  1.784     1357      761          94
+sweep_chicago_r15_100k_car    C2  free-flow time, middle third             33316  0.333  0.934    15353    16441         775
+sweep_chicago_r15_100k_car    C2  free-flow time, longest third            33316  0.333  0.915    15767    17236        1325
+sweep_la_r10_025k_car         B0  finished by 10:00 in both                25000  1.000  1.136      845      743         458
+sweep_la_r10_025k_car         B0  finished after 10:00 in one or both          0  0.000    nan      nan      nan         nan
+sweep_la_r10_025k_car         B0  departs before 07:30                         0  0.000    nan      nan      nan         nan
+sweep_la_r10_025k_car         B0  departs 07:30-07:40                         61  0.002  1.065      969      910         867
+sweep_la_r10_025k_car         B0  departs 07:40-07:50                      11696  0.468  1.120     1060      947         604
+sweep_la_r10_025k_car         B0  departs 07:50 or later                   13243  0.530  1.162      654      563         327
+sweep_la_r10_025k_car         B0  free-flow time, shortest third            8334  0.333  1.065      106      100          85
+sweep_la_r10_025k_car         B0  free-flow time, middle third              8333  0.333  1.181      988      836         468
+sweep_la_r10_025k_car         B0  free-flow time, longest third             8333  0.333  1.113     1440     1294         821
+sweep_la_r10_025k_car         C2  finished by 10:00 in both                25000  1.000  1.122      844      752         458
+sweep_la_r10_025k_car         C2  finished after 10:00 in one or both          0  0.000    nan      nan      nan         nan
+sweep_la_r10_025k_car         C2  departs before 07:30                         0  0.000    nan      nan      nan         nan
+sweep_la_r10_025k_car         C2  departs 07:30-07:40                         61  0.002  1.004      916      912         867
+sweep_la_r10_025k_car         C2  departs 07:40-07:50                      11696  0.468  1.090     1043      957         604
+sweep_la_r10_025k_car         C2  departs 07:50 or later                   13243  0.530  1.170      668      571         327
+sweep_la_r10_025k_car         C2  free-flow time, shortest third            8334  0.333  1.057      106      101          85
+sweep_la_r10_025k_car         C2  free-flow time, middle third              8333  0.333  1.185     1005      848         468
+sweep_la_r10_025k_car         C2  free-flow time, longest third             8333  0.333  1.086     1421     1308         821
+la_50k_car                    B0  finished by 10:00 in both                50000  1.000  1.183     1566     1324         457
+la_50k_car                    B0  finished after 10:00 in one or both          0  0.000    nan      nan      nan         nan
+la_50k_car                    B0  departs before 07:30                         0  0.000    nan      nan      nan         nan
+la_50k_car                    B0  departs 07:30-07:40                        116  0.002  1.094     1122     1026         905
+la_50k_car                    B0  departs 07:40-07:50                      23449  0.469  1.188     1907     1605         603
+la_50k_car                    B0  departs 07:50 or later                   26435  0.529  1.176     1266     1077         326
+la_50k_car                    B0  free-flow time, shortest third           16667  0.333  1.255      181      144          84
+la_50k_car                    B0  free-flow time, middle third             16666  0.333  1.174     1899     1617         467
+la_50k_car                    B0  free-flow time, longest third            16667  0.333  1.184     2618     2212         822
+la_50k_car                    C2  finished by 10:00 in both                49999  1.000  1.158     1549     1338         457
+la_50k_car                    C2  finished after 10:00 in one or both          0  0.000    nan      nan      nan         nan
+la_50k_car                    C2  departs before 07:30                         0  0.000    nan      nan      nan         nan
+la_50k_car                    C2  departs 07:30-07:40                        116  0.002  1.024     1053     1028         905
+la_50k_car                    C2  departs 07:40-07:50                      23448  0.469  1.150     1864     1621         603
+la_50k_car                    C2  departs 07:50 or later                   26435  0.529  1.169     1272     1088         326
+la_50k_car                    C2  free-flow time, shortest third           16667  0.333  1.231      180      146          84
+la_50k_car                    C2  free-flow time, middle third             16666  0.333  1.166     1903     1632         467
+la_50k_car                    C2  free-flow time, longest third            16666  0.333  1.147     2565     2236         822
+sweep_la_r10_100k_car         B0  finished by 10:00 in both                80490  0.805  1.178     2269     1926         410
+sweep_la_r10_100k_car         B0  finished after 10:00 in one or both      19462  0.195  1.667     9830     5898         650
+sweep_la_r10_100k_car         B0  departs before 07:30                         0  0.000    nan      nan      nan         nan
+sweep_la_r10_100k_car         B0  departs 07:30-07:40                        252  0.003  1.297     1615     1246         899
+sweep_la_r10_100k_car         B0  departs 07:40-07:50                      46615  0.466  1.366     4315     3158         603
+sweep_la_r10_100k_car         B0  departs 07:50 or later                   53085  0.531  1.410     3248     2304         326
+sweep_la_r10_100k_car         B0  free-flow time, shortest third           33318  0.333  1.656      518      312          83
+sweep_la_r10_100k_car         B0  free-flow time, middle third             33317  0.333  1.388     4725     3405         466
+sweep_la_r10_100k_car         B0  free-flow time, longest third            33317  0.333  1.365     5982     4382         821
+sweep_la_r10_100k_car         C2  finished by 10:00 in both                82683  0.827  1.163     2365     2033         409
+sweep_la_r10_100k_car         C2  finished after 10:00 in one or both      17261  0.173  1.594     9792     6143         685
+sweep_la_r10_100k_car         C2  departs before 07:30                         0  0.000    nan      nan      nan         nan
+sweep_la_r10_100k_car         C2  departs 07:30-07:40                        252  0.003  1.183     1489     1258         899
+sweep_la_r10_100k_car         C2  departs 07:40-07:50                      46612  0.466  1.345     4321     3213         603
+sweep_la_r10_100k_car         C2  departs 07:50 or later                   53080  0.531  1.311     3066     2338         326
+sweep_la_r10_100k_car         C2  free-flow time, shortest third           33315  0.333  1.567      500      319          83
+sweep_la_r10_100k_car         C2  free-flow time, middle third             33314  0.333  1.293     4465     3453         466
+sweep_la_r10_100k_car         C2  free-flow time, longest third            33315  0.333  1.341     5977     4457         821
+sweep_nyc_r20_025k_car        B0  finished by 10:00 in both                25000  1.000  1.077     1455     1351         939
+sweep_nyc_r20_025k_car        B0  finished after 10:00 in one or both          0  0.000    nan      nan      nan         nan
+sweep_nyc_r20_025k_car        B0  departs before 07:30                      1770  0.071  1.059     2207     2084        1569
+sweep_nyc_r20_025k_car        B0  departs 07:30-07:40                       8867  0.355  1.077     2006     1862        1221
+sweep_nyc_r20_025k_car        B0  departs 07:40-07:50                      10372  0.415  1.083     1223     1129         804
+sweep_nyc_r20_025k_car        B0  departs 07:50 or later                    3991  0.160  1.066      501      470         384
+sweep_nyc_r20_025k_car        B0  free-flow time, shortest third            8334  0.333  1.057      101       96          88
+sweep_nyc_r20_025k_car        B0  free-flow time, middle third              8333  0.333  1.082     1472     1360         980
+sweep_nyc_r20_025k_car        B0  free-flow time, longest third             8333  0.333  1.075     2792     2599        1749
+sweep_nyc_r20_025k_car        C2  finished by 10:00 in both                25000  1.000  1.063     1466     1379         939
+sweep_nyc_r20_025k_car        C2  finished after 10:00 in one or both          0  0.000    nan      nan      nan         nan
+sweep_nyc_r20_025k_car        C2  departs before 07:30                      1770  0.071  1.016     2148     2115        1569
+sweep_nyc_r20_025k_car        C2  departs 07:30-07:40                       8867  0.355  1.067     2027     1900        1221
+sweep_nyc_r20_025k_car        C2  departs 07:40-07:50                      10372  0.415  1.070     1235     1154         804
+sweep_nyc_r20_025k_car        C2  departs 07:50 or later                    3991  0.160  1.074      517      481         384
+sweep_nyc_r20_025k_car        C2  free-flow time, shortest third            8334  0.333  1.048      102       97          88
+sweep_nyc_r20_025k_car        C2  free-flow time, middle third              8333  0.333  1.074     1491     1388         980
+sweep_nyc_r20_025k_car        C2  free-flow time, longest third             8333  0.333  1.057     2805     2654        1749
+sweep_nyc_r20_050k_car        B0  finished by 10:00 in both                50000  1.000  1.118     2347     2099         936
+sweep_nyc_r20_050k_car        B0  finished after 10:00 in one or both          0  0.000    nan      nan      nan         nan
+sweep_nyc_r20_050k_car        B0  departs before 07:30                      3439  0.069  1.135     3339     2941        1577
+sweep_nyc_r20_050k_car        B0  departs 07:30-07:40                      17826  0.357  1.086     3166     2916        1214
+sweep_nyc_r20_050k_car        B0  departs 07:40-07:50                      20654  0.413  1.151     2062     1791         807
+sweep_nyc_r20_050k_car        B0  departs 07:50 or later                    8081  0.162  1.161      842      726         381
+sweep_nyc_r20_050k_car        B0  free-flow time, shortest third           16667  0.333  1.126      136      121          85
+sweep_nyc_r20_050k_car        B0  free-flow time, middle third             16666  0.333  1.161     2499     2152         977
+sweep_nyc_r20_050k_car        B0  free-flow time, longest third            16667  0.333  1.094     4405     4025        1747
+sweep_nyc_r20_050k_car        C2  finished by 10:00 in both                49996  1.000  1.142     2470     2163         936
+sweep_nyc_r20_050k_car        C2  finished after 10:00 in one or both          4  0.000  1.118     9097     8135        2109
+sweep_nyc_r20_050k_car        C2  departs before 07:30                      3439  0.069  1.053     3171     3012        1577
+sweep_nyc_r20_050k_car        C2  departs 07:30-07:40                      17826  0.357  1.113     3340     3001        1214
+sweep_nyc_r20_050k_car        C2  departs 07:40-07:50                      20654  0.413  1.187     2196     1851         807
+sweep_nyc_r20_050k_car        C2  departs 07:50 or later                    8081  0.162  1.262      956      758         381
+sweep_nyc_r20_050k_car        C2  free-flow time, shortest third           16667  0.333  1.190      148      125          85
+sweep_nyc_r20_050k_car        C2  free-flow time, middle third             16666  0.333  1.214     2696     2222         977
+sweep_nyc_r20_050k_car        C2  free-flow time, longest third            16667  0.333  1.102     4567     4146        1747
+sweep_nyc_r20_100k_car        B0  finished by 10:00 in both                75952  0.760  1.116     2576     2308         756
+sweep_nyc_r20_100k_car        B0  finished after 10:00 in one or both      24045  0.240  1.217    11224     9222        1498
+sweep_nyc_r20_100k_car        B0  departs before 07:30                      6953  0.070  1.117     5669     5074        1567
+sweep_nyc_r20_100k_car        B0  departs 07:30-07:40                      35553  0.356  1.135     6092     5366        1212
+sweep_nyc_r20_100k_car        B0  departs 07:40-07:50                      41146  0.411  1.188     4164     3504         808
+sweep_nyc_r20_100k_car        B0  departs 07:50 or later                   16345  0.163  1.425     2336     1640         378
+sweep_nyc_r20_100k_car        B0  free-flow time, shortest third           33334  0.333  1.420      313      220          84
+sweep_nyc_r20_100k_car        B0  free-flow time, middle third             33331  0.333  1.231     5324     4326         973
+sweep_nyc_r20_100k_car        B0  free-flow time, longest third            33332  0.333  1.131     8330     7366        1746
+sweep_nyc_r20_100k_car        C2  finished by 10:00 in both                73470  0.735  1.150     2574     2239         738
+sweep_nyc_r20_100k_car        C2  finished after 10:00 in one or both      26527  0.265  1.225    11558     9433        1478
+sweep_nyc_r20_100k_car        C2  departs before 07:30                      6953  0.070  1.089     5767     5295        1567
+sweep_nyc_r20_100k_car        C2  departs 07:30-07:40                      35553  0.356  1.152     6464     5612        1212
+sweep_nyc_r20_100k_car        C2  departs 07:40-07:50                      41147  0.411  1.224     4471     3651         808
+sweep_nyc_r20_100k_car        C2  departs 07:50 or later                   16344  0.163  1.487     2560     1722         378
+sweep_nyc_r20_100k_car        C2  free-flow time, shortest third           33333  0.333  1.492      345      231          84
+sweep_nyc_r20_100k_car        C2  free-flow time, middle third             33332  0.333  1.274     5735     4501         973
+sweep_nyc_r20_100k_car        C2  free-flow time, longest third            33332  0.333  1.140     8792     7710        1746
+
+== network structure on the routes driven, weighted by traversals (city net)
+level                          per-lane queues multi-lane under 50 m 50-100 m mean length m mean lanes
+sweep_chicago_r15_025k_car               0.489      0.872      0.139    0.208         195.9       2.89
+sweep_chicago_r15_050k_car               0.489      0.872      0.139    0.209         195.5       2.89
+sweep_chicago_r15_100k_car               0.489      0.872      0.139    0.209         195.6       2.89
+sweep_la_r10_025k_car                    0.421      0.905      0.140    0.233         198.6       3.64
+la_50k_car                               0.421      0.905      0.140    0.233         198.5       3.63
+sweep_la_r10_100k_car                    0.421      0.905      0.140    0.233         198.6       3.63
+sweep_nyc_r20_025k_car                   0.470      0.846      0.188    0.428         188.8       2.62
+sweep_nyc_r20_050k_car                   0.469      0.846      0.188    0.427         188.6       2.62
+sweep_nyc_r20_100k_car                   0.469      0.846      0.189    0.427         188.4       2.62

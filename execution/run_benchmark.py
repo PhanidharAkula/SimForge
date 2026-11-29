@@ -37,6 +37,79 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+# Every engine_options key a runspec may set, per engine. A misspelled key
+# (say "end_time" for "end_time_s") would otherwise be ignored and the cell
+# would quietly run on defaults, so run_single fails the cell instead.
+_KNOWN_ENGINE_OPTIONS: Dict[str, frozenset] = {
+    # end_time_s overrides the scenario end; sumo_args are appended to the
+    # sumo command line as given.
+    "sumo": frozenset({"end_time_s", "sumo_args"}),
+    # See adapters.matsim.MATSimConfig for what each one does.
+    "matsim": frozenset({
+        "iterations", "heap_gb", "end_time_s", "qsim_params",
+        "link_capacity_tau_s", "end_link_mode",
+        "strategies", "max_plan_memory", "innovation_off_fraction", "write_interval",
+    }),
+    "dtalite": frozenset({
+        "iterations", "column_updating_iterations", "simulation_output",
+    }),
+}
+
+# Part of every prepared-input cache key. Bump it when an adapter starts
+# writing different prepared files for the same bundle, so a cache built by
+# older code gets rebuilt rather than reused. "2026-09-28-route-end": MATSim
+# trips now end on the shared route's last link (end_link_mode "route").
+# "2026-10-20-fastest-routes": the shared routes are fastest free-flow
+# routes instead of fewest-link BFS routes. "2026-10-22-route-connections":
+# SUMO's net.net.xml carries a connection for every route move (U-turns
+# included) and prep fails if one is missing.
+_PREP_VERSION = "2026-10-22-route-connections"
+
+
+def _matsim_config_from_options(opts: Optional[dict]):
+    """Build the MATSimConfig a runspec's engine_options ask for."""
+    from adapters.matsim import MATSimConfig
+    opts = opts or {}
+    kwargs = {
+        "iterations": opts.get("iterations", 0),
+        "java_heap_gb": opts.get("heap_gb", 4),
+    }
+    if "end_time_s" in opts:
+        kwargs["end_time_s"] = int(opts["end_time_s"])
+    if "qsim_params" in opts:
+        kwargs["qsim_params"] = dict(opts["qsim_params"])
+    if "link_capacity_tau_s" in opts:
+        tau = opts["link_capacity_tau_s"]
+        kwargs["link_capacity_tau_s"] = None if tau is None else float(tau)
+    if "end_link_mode" in opts:
+        kwargs["end_link_mode"] = opts["end_link_mode"]
+    # Replanning (all run-time options, so none goes into the prep cache key).
+    if "strategies" in opts:
+        kwargs["strategies"] = [(str(n), float(w)) for n, w in opts["strategies"]]
+    if "max_plan_memory" in opts:
+        kwargs["max_plan_memory"] = int(opts["max_plan_memory"])
+    if "innovation_off_fraction" in opts:
+        kwargs["innovation_off_fraction"] = float(opts["innovation_off_fraction"])
+    if "write_interval" in opts:
+        kwargs["write_interval"] = int(opts["write_interval"])
+    return MATSimConfig(**kwargs)
+
+
+def _prep_fingerprint(engine: str, opts: Optional[dict]) -> str:
+    """The engine options that change the prepared input files, as a string.
+
+    Only these belong in the cache key: options applied at run time (the
+    SUMO command line, MATSim's per-cell config.xml) never touch the cache.
+    """
+    opts = opts or {}
+    keyed: Dict[str, object] = {"prep_version": _PREP_VERSION}
+    if engine == "matsim":
+        tau = opts.get("link_capacity_tau_s")
+        keyed["link_capacity_tau_s"] = None if tau is None else float(tau)
+        keyed["end_link_mode"] = opts.get("end_link_mode", "route")
+    return json.dumps(keyed, sort_keys=True)
+
+
 @dataclass
 class RunResult:
     """Result of a single simulation run.
@@ -294,7 +367,7 @@ class BenchmarkHarness:
             try:
                 legacy_file.rename(target_file)
                 logger.warning(
-                    "[bfs] migrated   : %s -> %s (Phase 14.13 cache hoist)",
+                    "[routes] migrated   : %s -> %s (Phase 14.13 cache hoist)",
                     legacy_file, target_file,
                 )
             except OSError as e:
@@ -303,7 +376,7 @@ class BenchmarkHarness:
                 # migration fails, the cache miss just triggers a recompute,
                 # which is correct, if slow.
                 logger.warning(
-                    "[bfs] migration failed (%s): %s -> %s",
+                    "[routes] migration failed (%s): %s -> %s",
                     type(e).__name__, legacy_file, target_file,
                 )
 
@@ -352,7 +425,7 @@ class BenchmarkHarness:
         # adapters/common/canonical_routes.py: BFS lifecycle events
         # are always-on, INFO is reserved for verbose-only chatter).
         logger.warning(
-            "[bfs] start      : scenario=%s workers=%d cache=%s",
+            "[routes] start      : scenario=%s workers=%d cache=%s",
             scenario_id, workers, cache_root,
         )
         routes = compute_canonical_routes_for_scenario(
@@ -386,16 +459,21 @@ class BenchmarkHarness:
         cache_dir = self._scoped_base(scenario_id) / ".cache" / engine
         sentinel = cache_dir / ".prepared"
         bundle_hash = self._bundle_hash(scenario_path)
+        # The key also carries the prep-relevant engine options and the
+        # adapter prep version, so a different MATSim capacity or end-link
+        # mode, or a cache written by older adapter code, forces a rebuild.
+        cache_key = f"{bundle_hash}\n{_prep_fingerprint(engine, engine_options)}"
 
         if sentinel.is_file():
-            cached_hash = sentinel.read_text().strip()
-            if cached_hash == bundle_hash:
+            cached_key = sentinel.read_text().strip()
+            if cached_key == cache_key:
                 return cache_dir
-            # The bundle on disk no longer matches what the cache was built
-            # from, i.e. someone regenerated the scenario. Wipe and re-prep so
+            # The bundle, the prep options or the adapter prep version no
+            # longer match what the cache was built from. Wipe and re-prep so
             # we don't serve stale prepped inputs.
             logger.info(
-                "Cache stale for %s/%s (manifest changed); rebuilding",
+                "Cache stale for %s/%s (bundle, prep options or prep version "
+                "changed); rebuilding",
                 scenario_id, engine,
             )
             shutil.rmtree(cache_dir, ignore_errors=True)
@@ -411,11 +489,8 @@ class BenchmarkHarness:
             canonical_routes = self._canonical_routes_for(scenario_path, scenario_id)
 
         if engine == "matsim":
-            from adapters.matsim import prepare_matsim_inputs, MATSimConfig
-            cfg = MATSimConfig(
-                iterations=opts.get("iterations", 0),
-                java_heap_gb=opts.get("heap_gb", 4),
-            )
+            from adapters.matsim import prepare_matsim_inputs
+            cfg = _matsim_config_from_options(opts)
             # The seed in the cached config.xml is a placeholder; every cell
             # rewrites config.xml with its own in _mirror_cache_to_run_dir.
             prepare_matsim_inputs(
@@ -442,9 +517,10 @@ class BenchmarkHarness:
         else:
             raise ValueError(f"Unknown engine for cache prep: {engine}")
 
-        # Write the bundle hash into the sentinel so subsequent calls can
-        # detect a regenerated bundle and rebuild instead of serving stale.
-        sentinel.write_text(bundle_hash)
+        # Write the cache key into the sentinel so subsequent calls can
+        # detect a regenerated bundle or changed prep options and rebuild
+        # instead of serving stale.
+        sentinel.write_text(cache_key)
         logger.info(
             "Prepared %s inputs cached at %s (subsequent reps will reuse)",
             engine, cache_dir,
@@ -483,15 +559,8 @@ class BenchmarkHarness:
                 shutil.copy2(src, dst)
 
         if engine == "matsim":
-            from adapters.matsim.matsim_adapter import (
-                build_matsim_config_xml,
-                MATSimConfig,
-            )
-            opts = engine_options or {}
-            cfg = MATSimConfig(
-                iterations=opts.get("iterations", 0),
-                java_heap_gb=opts.get("heap_gb", 4),
-            )
+            from adapters.matsim.matsim_adapter import build_matsim_config_xml
+            cfg = _matsim_config_from_options(engine_options)
             config_xml = build_matsim_config_xml(
                 cfg,
                 network_file="network.xml",
@@ -548,7 +617,9 @@ class BenchmarkHarness:
         timeout_s: int = 3600,
         seed: Optional[int] = None,
         ignore_route_errors: bool = True,
-        mesoscopic: bool = False
+        mesoscopic: bool = False,
+        end_time_s: Optional[int] = None,
+        extra_args: Optional[List[str]] = None,
     ) -> tuple[bool, float, Optional[str]]:
         """Delegates to ``adapters.sumo.sumo_adapter.run_sumo``.
 
@@ -564,6 +635,8 @@ class BenchmarkHarness:
             seed=seed,
             ignore_route_errors=ignore_route_errors,
             mesoscopic=mesoscopic,
+            end_time_s=end_time_s,
+            extra_args=extra_args,
         )
 
     def compute_metrics(self, output_dir: Path) -> dict:
@@ -615,7 +688,24 @@ class BenchmarkHarness:
                 output_dir=run_dir,
                 error_message=f"Unsupported engine: {engine}. Supported: {supported_engines}"
             )
-        
+
+        unknown = sorted(set(engine_options or {}) - _KNOWN_ENGINE_OPTIONS[engine])
+        if unknown:
+            return RunResult(
+                scenario=scenario_id,
+                engine=engine,
+                mode=mode,
+                seed=seed,
+                repeat_index=repeat_index,
+                status="failed",
+                runtime_s=0,
+                output_dir=run_dir,
+                error_message=(
+                    f"Unknown engine_options for {engine}: {unknown}. "
+                    f"Known: {sorted(_KNOWN_ENGINE_OPTIONS[engine])}"
+                ),
+            )
+
         # Prepare inputs once per (scenario, engine) into a cache dir, then
         # mirror into this cell's run_dir. Cuts the BFS-routing cost from
         # O(N_reps * N_cells) back to O(1) per (scenario, engine). For
@@ -741,7 +831,13 @@ class BenchmarkHarness:
                 )
 
             config_path = config_files[0]
-            success, runtime, error = self.run_sumo(config_path, timeout_s, seed, mesoscopic=mesoscopic)
+            sumo_opts = engine_options or {}
+            end_time_s = sumo_opts.get("end_time_s")
+            success, runtime, error = self.run_sumo(
+                config_path, timeout_s, seed, mesoscopic=mesoscopic,
+                end_time_s=None if end_time_s is None else int(end_time_s),
+                extra_args=sumo_opts.get("sumo_args"),
+            )
 
             # Compute metrics if successful
             metrics = {}

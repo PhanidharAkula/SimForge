@@ -3,6 +3,8 @@
 **Status**: implemented; cluster re-measured on Cardinal.
 **Problem owner**: BFS-prep wall dominates large-tier benchmarks
 
+> **2026-10 update.** The per-trip search is now a Dijkstra for the fastest route at free flow (`pipeline/network/routing.py`), not the fewest-link BFS this document was written for. Everything below about sharing the routes, the cache, the parallel workers and determinism still holds; only the per-trip function changed. `compute_canonical_routes(..., algorithm="bfs")` keeps the BFS for reproducing the v1 runs, and its cache key is unchanged, so v1 cache files still serve it. The timings below are BFS measurements.
+
 ---
 
 ## 1. Motivation

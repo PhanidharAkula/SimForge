@@ -7,7 +7,8 @@ What this module does:
   signals if present).
 - Summarizes it: node/link/trip counts, time horizon, that sort of thing.
 - Writes the SUMO inputs into an output directory:
-    - net.net.xml   : edges and lanes from the canonical network.xml
+    - net.net.xml   : edges and lanes from the canonical network.xml, with a
+                      connection for every move the routes make
     - routes.rou.xml: vehicles and routes from the canonical demand.csv
     - toy.sumocfg   : the SUMO config that ties them together
 
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import logging
+import re
 import subprocess
 import time
 from collections import deque
@@ -28,6 +30,7 @@ import xml.etree.ElementTree as ET
 from typing import Dict, List, Tuple, Set, Optional
 
 from adapters.common import feasibility as _feasibility
+from adapters.common.engine_binaries import run_engine_process
 
 logger = logging.getLogger(__name__)
 
@@ -413,6 +416,59 @@ def build_sumo_edges_xml(graph: NetworkGraph) -> str:
     return "\n".join(lines)
 
 
+_ROUTE_EDGES = re.compile(r'<route id="[^"]*" edges="([^"]*)"')
+
+
+def route_moves(routes_xml: str) -> List[Tuple[str, str]]:
+    """Every edge-to-edge move the routes in ``routes_xml`` make, sorted.
+
+    A move is a pair of consecutive edges on a route: the vehicle leaves the
+    first at their shared node and enters the second. A one-edge route makes
+    no move.
+    """
+    moves: Set[Tuple[str, str]] = set()
+    for m in _ROUTE_EDGES.finditer(routes_xml):
+        edges = m.group(1).split()
+        moves.update(zip(edges[:-1], edges[1:]))
+    return sorted(moves)
+
+
+def build_sumo_connections_xml(moves: List[Tuple[str, str]]) -> str:
+    """Build the netconvert connection file that declares every route move.
+
+    netconvert guesses each junction's connections itself and leaves some
+    moves out: every turnaround under ``--no-turnarounds`` (which the adapter
+    passed until 2026-10), and a few ordinary turns at junctions whose
+    geometry it reads as ambiguous. The shared routes allow both (only OSM
+    turn restrictions forbid a move, as in MATSim), so declaring the moves
+    here makes the compiled network carry every move a route makes. Lanes are
+    left out, so netconvert picks them.
+    """
+    lines: List[str] = ['<?xml version="1.0" encoding="UTF-8"?>', '<connections>']
+    for a, b in moves:
+        lines.append(f'    <connection from="{a}" to="{b}"/>')
+    lines.append('</connections>')
+    return "\n".join(lines)
+
+
+def missing_route_moves(net_path: Path, moves: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
+    """The moves in ``moves`` that net.net.xml has no connection for.
+
+    Internal (junction) connections, whose ``from`` starts with ":", are
+    skipped; a move counts as present when any lane of the first edge
+    connects to any lane of the second.
+    """
+    present: Set[Tuple[str, str]] = set()
+    for _, el in ET.iterparse(net_path):
+        if el.tag == "connection":
+            frm = el.get("from", "")
+            if not frm.startswith(":"):
+                present.add((frm, el.get("to", "")))
+        if el.tag in ("connection", "edge", "junction"):
+            el.clear()
+    return [m for m in moves if m not in present]
+
+
 def build_sumo_routes_xml(
     summary: ScenarioSummary,
     graph: NetworkGraph,
@@ -425,23 +481,26 @@ def build_sumo_routes_xml(
     Only trips in ``feasible`` (the shared cross-engine set) get routed.
 
     There are two ways routes get computed. If ``canonical_routes`` is
-    passed in (the shared BFS output from
+    passed in (the shared output of
     ``adapters.common.canonical_routes.compute_canonical_routes``), we skip
-    the inline BFS and just read the pre-computed
+    our own routing and just read the pre-computed
     ``Dict[trip_id, List[node_id]]``. Both the SUMO and MATSim adapters
-    accept the same dict, so a scenario pays the BFS cost once, not twice.
-    If it's ``None`` (the standalone CLI path), we run our own state-aware
-    BFS in the loop, same as before Phase 14.
+    accept the same dict, so a scenario pays the routing cost once, not
+    twice. If it's ``None`` (the standalone CLI path), we route each trip
+    here with the same search the shared module uses by default: the
+    fastest free-flow path (``pipeline.network.routing``).
 
-    Either way the BFS is state-aware (V5+): it honors OSM turn
-    restrictions, and when no restriction-respecting path exists it falls
-    back to plain BFS so the trip still gets rendered. On real OSM networks
-    turn restrictions don't actually disconnect any OD pair, so this
-    fallback is rare.
+    Either way routing honors OSM turn restrictions (V5+), and when no
+    restriction-respecting path exists it falls back to the same search
+    without restrictions so the trip still gets rendered. On real OSM
+    networks turn restrictions don't actually disconnect any OD pair, so
+    this fallback is rare.
     """
+    from pipeline.network.routing import (
+        fastest_path, fastest_path_with_restrictions, free_flow_time_s,
+    )
     from pipeline.network.turn_restrictions import (
         parse_turn_restrictions, build_forbidden_moves,
-        shortest_path_with_restrictions,
     )
 
     from adapters.common.vehicle_types import (
@@ -462,8 +521,10 @@ def build_sumo_routes_xml(
     # the same local counters so the logging looks identical on both paths.
     using_shared_routes = canonical_routes is not None
     forbidden_moves: dict = {}
+    link_cost: Dict[str, float] = {}
     network_path = demand_path.parent / "network.xml"
     if not using_shared_routes:
+        link_cost = {lk.id: free_flow_time_s(lk.length, lk.speed) for lk in graph.links}
         # Turn restrictions are a V5+ thing; older networks hand back an empty
         # list, and then state-aware BFS is just plain BFS.
         restrictions = parse_turn_restrictions(network_path)
@@ -478,7 +539,7 @@ def build_sumo_routes_xml(
                 ]
             forbidden_moves = build_forbidden_moves(restrictions, outgoing_links_by_node)
             logger.info(
-                "[sumo] state-aware BFS: %d turn restrictions, %d forbidden (via,from)→to entries",
+                "[sumo] state-aware routing: %d turn restrictions, %d forbidden (via,from)→to entries",
                 len(restrictions), len(forbidden_moves),
             )
     else:
@@ -491,7 +552,7 @@ def build_sumo_routes_xml(
     restriction_fallbacks = 0
 
     from pipeline.progress import ProgressBar
-    pb = ProgressBar(total=len(feasible), desc="Routing trips (BFS)")
+    pb = ProgressBar(total=len(feasible), desc="Routing trips")
 
     with demand_path.open(newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
@@ -504,23 +565,30 @@ def build_sumo_routes_xml(
             dest = (row.get("destination_node_id") or "").strip()
             depart = (row.get("departure_time_s") or "").strip()
 
-            # Use the pre-computed route if we have one, else run the inline
-            # BFS. The two produce byte-identical paths per trip_id, which
-            # tests/test_canonical_routes.py::TestByteIdentityVsLegacy pins down.
+            # Use the pre-computed route if we have one, else route here. The
+            # two produce byte-identical paths per trip_id, which
+            # tests/test_canonical_routes.py pins down.
             if using_shared_routes:
                 path_nodes = canonical_routes.get(trip_id) or None
             elif forbidden_moves:
-                path_nodes = shortest_path_with_restrictions(
+                path_nodes = fastest_path_with_restrictions(
                     origin=origin, dest=dest,
                     adjacency=graph.adjacency,
                     edge_lookup=graph.edge_lookup,
                     forbidden_moves=forbidden_moves,
+                    link_cost=link_cost,
                 )
                 if path_nodes is None:
                     restriction_fallbacks += 1
-                    path_nodes = shortest_path_nodes(graph.adjacency, origin, dest)
+                    path_nodes = fastest_path(
+                        origin=origin, dest=dest, adjacency=graph.adjacency,
+                        edge_lookup=graph.edge_lookup, link_cost=link_cost,
+                    )
             else:
-                path_nodes = shortest_path_nodes(graph.adjacency, origin, dest)
+                path_nodes = fastest_path(
+                    origin=origin, dest=dest, adjacency=graph.adjacency,
+                    edge_lookup=graph.edge_lookup, link_cost=link_cost,
+                )
 
             if not path_nodes or len(path_nodes) < 2:
                 route_failures.append(trip_id)
@@ -551,7 +619,7 @@ def build_sumo_routes_xml(
     if forbidden_moves:
         logger.info(
             "[sumo] %d trips had no restriction-respecting path "
-            "(fell back to plain BFS); %d total trips routed.",
+            "(routed without restrictions); %d total trips routed.",
             restriction_fallbacks, len(feasible) - len(route_failures),
         )
 
@@ -587,11 +655,12 @@ def prepare_sumo_inputs(
 
     Makes output_dir, builds a ScenarioSummary, parses the network into a
     graph, and writes:
-      - nodes.nod.xml  (SUMO nodes, input to netconvert)
-      - edges.edg.xml  (SUMO edges, input to netconvert)
-      - net.net.xml    (netconvert's output)
-      - routes.rou.xml (a vehicle and route per trip that has a valid path)
-      - toy.sumocfg    (ties net and routes together with the time horizon)
+      - nodes.nod.xml       (SUMO nodes, input to netconvert)
+      - edges.edg.xml       (SUMO edges, input to netconvert)
+      - routes.rou.xml      (a vehicle and route per trip that has a valid path)
+      - connections.con.xml (every move the routes make, input to netconvert)
+      - net.net.xml         (netconvert's output; checked to carry every route move)
+      - toy.sumocfg         (ties net and routes together with the time horizon)
     """
     scenario_root = scenario_root.resolve()
     output_dir = output_dir.resolve()
@@ -625,8 +694,8 @@ def prepare_sumo_inputs(
     scc_links = [lk for lk in graph.links
                  if lk.from_node in scc_node_ids and lk.to_node in scc_node_ids]
     # Rebuild adjacency and edge_lookup against the filtered links, and don't
-    # skip this. shortest_path_nodes (the BFS) reads these two indices to
-    # route every trip; leave them stale and the BFS finds no edges, every
+    # skip this. The router reads these two indices to route every trip;
+    # leave them stale and it finds no edges, every
     # trip falls into the "SCC-feasible but SUMO failed to route" bucket, and
     # routes.rou.xml comes out empty. Found via audit_fairness Q3=0 on
     # chicago_1k_car smoke2 (Pitzer 2026-04-27).
@@ -651,6 +720,37 @@ def prepare_sumo_inputs(
     edges_path = output_dir / "edges.edg.xml"
     edges_path.write_text(edges_content, encoding="utf-8")
 
+    # The shared feasibility set: every engine simulates exactly this subset.
+    # SUMO only does cars for now, so transit/bike/walk trips drop out of the
+    # set here, which keeps the cross-engine Q3 audit on one common target.
+    feasible, feas_report = _feasibility.feasible_trip_ids(
+        network_path, demand_path, supported_modes={"car"},
+    )
+    _feasibility.log_report(feas_report, engine="sumo")
+    _feasibility.write_feasibility_report(feas_report, output_dir / "feasibility_report.json")
+
+    # Build the routes. If the caller already computed canonical routes via
+    # adapters.common.canonical_routes.compute_canonical_routes, we use those
+    # and skip the inline routing. Routing reads only the canonical graph, so
+    # it runs before netconvert: the connection file below comes from it.
+    routes_content = build_sumo_routes_xml(
+        summary, graph, demand_path, feasible,
+        canonical_routes=canonical_routes,
+    )
+    routes_path = output_dir / "routes.rou.xml"
+    routes_path.write_text(routes_content, encoding="utf-8")
+
+    # Declare every move the routes make, so the compiled network has a
+    # connection for each one. Without this, netconvert left out every U-turn
+    # (the adapter passed --no-turnarounds until 2026-10) and a few ordinary
+    # turns; SUMO still loaded those routes (--ignore-route-errors) but
+    # stranded each vehicle at the missing move until a jam teleport moved it
+    # on, while MATSim drove the same route straight through. 0.3% to 9.3% of
+    # trips per v1 scenario hit one (found 2026-10-22).
+    moves = route_moves(routes_content)
+    connections_path = output_dir / "connections.con.xml"
+    connections_path.write_text(build_sumo_connections_xml(moves), encoding="utf-8")
+
     # Run netconvert to generate proper net.net.xml. Resolve the binary
     # venv-aware (PATH, then the interpreter's own bin/) so unactivated
     # invocations still find the eclipse-sumo wheel's executables.
@@ -666,18 +766,15 @@ def prepare_sumo_inputs(
         )
     net_path = output_dir / "net.net.xml"
     try:
-        nc_result = subprocess.run(
+        nc_result = run_engine_process(
             [
                 netconvert_bin,
                 "--node-files", str(nodes_path),
                 "--edge-files", str(edges_path),
+                "--connection-files", str(connections_path),
                 "--output-file", str(net_path),
                 "--proj.plain-geo",
-                "--no-turnarounds",
             ],
-            check=False,
-            capture_output=True,
-            text=True,
             timeout=600,
         )
         # netconvert returns non-zero for warnings; only fail on actual errors
@@ -718,24 +815,16 @@ def prepare_sumo_inputs(
             "  Re-install with:  uv pip install -r requirements.lock"
         ) from exc
 
-    # The shared feasibility set: every engine simulates exactly this subset.
-    # SUMO only does cars for now, so transit/bike/walk trips drop out of the
-    # set here, which keeps the cross-engine Q3 audit on one common target.
-    feasible, feas_report = _feasibility.feasible_trip_ids(
-        network_path, demand_path, supported_modes={"car"},
-    )
-    _feasibility.log_report(feas_report, engine="sumo")
-    _feasibility.write_feasibility_report(feas_report, output_dir / "feasibility_report.json")
-
-    # Build the routes. If the caller already computed canonical routes via
-    # adapters.common.canonical_routes.compute_canonical_routes, we use those
-    # and skip the inline BFS.
-    routes_content = build_sumo_routes_xml(
-        summary, graph, demand_path, feasible,
-        canonical_routes=canonical_routes,
-    )
-    routes_path = output_dir / "routes.rou.xml"
-    routes_path.write_text(routes_content, encoding="utf-8")
+    # Every route move must now exist in the compiled network. If one does
+    # not, SUMO would silently strand vehicles there (see above), so stop.
+    missing = missing_route_moves(net_path, moves)
+    if missing:
+        raise RuntimeError(
+            f"net.net.xml has no connection for {len(missing)} of the {len(moves)} "
+            f"moves the routes make, so SUMO cannot drive those routes as given. "
+            f"First: {', '.join(f'{a}->{b}' for a, b in missing[:5])}"
+        )
+    logger.info("[sumo] all %d route moves present in net.net.xml", len(moves))
 
     # Minimal SUMO config referencing the above files
     cfg_content = f"""<?xml version="1.0" encoding="UTF-8"?>
@@ -771,6 +860,9 @@ def run_sumo(
     seed: Optional[int] = None,
     ignore_route_errors: bool = True,
     mesoscopic: bool = False,
+    end_time_s: Optional[int] = None,
+    extra_args: Optional[List[str]] = None,
+    statistics: bool = True,
 ) -> Tuple[bool, float, Optional[str]]:
     """Run SUMO against a prepared `.sumocfg`.
 
@@ -779,6 +871,16 @@ def run_sumo(
     written up in `doc/engines/THIRD_ENGINE_OPTIONS.md`).
     `execution.run_benchmark.BenchmarkHarness.run_sumo` just delegates here
     so the actual behaviour stays in the adapter.
+
+    ``end_time_s`` overrides the scenario end time written in the
+    `.sumocfg` (SUMO lets the command line win over the config file).
+    ``extra_args`` are appended to the command as given, e.g.
+    ``["--default.speeddev", "0", "--time-to-teleport", "-1"]``.
+    ``statistics`` writes SUMO's overall statistics (teleports, vehicles
+    still waiting or running at the end) to ``stats.xml`` next to the
+    config, and every warning and error to ``sumo_warnings.log``, which
+    names each teleported vehicle (see ``parse_sumo_teleports``). Both only
+    add output files and do not change the simulation.
 
     Returns (success, runtime_seconds, error_message_or_None).
     """
@@ -799,18 +901,20 @@ def run_sumo(
     if mesoscopic:
         cmd.extend(["--mesosim"])
         logger.info("Using mesoscopic simulation mode (faster)")
+    if end_time_s is not None:
+        cmd.extend(["--end", str(int(end_time_s))])
+    if statistics:
+        cmd.extend([
+            "--statistic-output", "stats.xml", "--duration-log.statistics",
+            "--error-log", "sumo_warnings.log",
+        ])
+    if extra_args:
+        cmd.extend(str(a) for a in extra_args)
     logger.info("Running: %s", " ".join(cmd))
 
     start_time = time.monotonic()
     try:
-        result = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            timeout=timeout_s,
-            cwd=config_path.parent,
-            check=False,
-        )
+        result = run_engine_process(cmd, timeout=timeout_s, cwd=config_path.parent)
         runtime = time.monotonic() - start_time
         if result.returncode != 0:
             error_lines = [
@@ -863,4 +967,64 @@ def parse_sumo_output(output_dir: Path) -> dict:
                 }
         except (OSError, ValueError) as e:
             logger.warning("Failed to parse tripinfo: %s", e)
+    stats_path = Path(output_dir) / "stats.xml"
+    if stats_path.exists():
+        try:
+            sumo_stats = parse_sumo_statistics(stats_path)
+            if sumo_stats:
+                metrics["sumo_statistics"] = sumo_stats
+        except (OSError, ValueError, ET.ParseError) as e:
+            logger.warning("Failed to parse SUMO statistics: %s", e)
     return metrics
+
+
+_TELEPORT_WARNING = re.compile(
+    r"Warning: (?:Teleporting vehicle '([^']+)'|Vehicle '([^']+)' teleports beyond arrival edge)"
+)
+
+
+def parse_sumo_teleports(log_path: Path) -> Dict[str, int]:
+    """Count teleports per vehicle from SUMO's ``--error-log``.
+
+    SUMO writes "Teleporting vehicle '<id>'; ..." each time a vehicle
+    starts a teleport (in meso always "waited too long", a jam; the
+    microsim uses the same opening for its other causes, collisions
+    included), and "Vehicle '<id>' teleports beyond arrival edge ..." when
+    the teleport carries it past the end of its route. That second kind ends the trip at the destination without a
+    normal arrival, so its tripinfo record has ``arrival="-1.00"``
+    (SUMO 1.26.0 MELoop.cpp teleportVehicle and changeSegment). Returns
+    {vehicle_id: number of teleport starts}, with every vehicle that
+    appears in either message present, so the keys are exactly the trips
+    that teleported at least once.
+    """
+    counts: Dict[str, int] = {}
+    with open(log_path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            m = _TELEPORT_WARNING.search(line)
+            if m is None:
+                continue
+            if m.group(1) is not None:
+                counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+            else:
+                counts.setdefault(m.group(2), 0)
+    return counts
+
+
+def parse_sumo_statistics(stats_path: Path) -> dict:
+    """Read the vehicle and teleport counts from SUMO's --statistic-output.
+
+    ``<vehicles loaded inserted running waiting>`` gives how many vehicles
+    were loaded, got onto the network, were still driving at the end, and
+    were still waiting to be inserted; ``<teleports total jam yield
+    wrongLane>`` counts SUMO's teleports by cause.
+    """
+    root = ET.parse(stats_path).getroot()
+    out: dict = {}
+    for tag, keys in (
+        ("vehicles", ("loaded", "inserted", "running", "waiting")),
+        ("teleports", ("total", "jam", "yield", "wrongLane")),
+    ):
+        el = root.find(tag)
+        if el is not None:
+            out[tag] = {k: int(float(el.get(k, "0"))) for k in keys}
+    return out
