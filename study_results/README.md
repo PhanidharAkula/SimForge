@@ -25,6 +25,7 @@ Experiment labels used in file and script names: E1 settings ladder at the five 
 | Section V-B (index R per engine) | `settings_ladder/per_engine.csv` (column `R`) |
 | Section V-B, Fig. 2 (demand draws, engine seeds) | `demand_draws/spread.csv`, `demand_draws/draws.csv`, `demand_draws/e8_report_2026-11-28.txt` |
 | Section V-B (repeatability, two CPU generations) | `demand_draws/xplat_compare_2026-11-28.txt` |
+| Section V-B (RHEL host against Debian container; x86_64 against arm64) | `platform_check/` (`NOTES.md`, `host_output_2026-11-29.txt`, `mac_output_2026-11-29.txt`) |
 | Section V-D, V-E, Table IV (baseline) | `settings_ladder/per_cell.csv`, rows `B0 baseline`, window `30:00` |
 | Section V-E (the trips both engines complete) | `runtime_and_compared_trips/e6_e7_2026-11-28.txt` (E6) |
 | Section V-E (teleports in the compared trips) | `settings_ladder/per_cell.csv`, columns `sumo_completed_teleported`, `ratio_no_tele_corr`; SUMO's own statistics in `settings_ladder/summary.csv` |

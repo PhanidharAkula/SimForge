@@ -1,0 +1,6 @@
+name: pc_dtalite
+description: Platform check, DTALite with the published settings as in dtalite_la_50k, la_50k, seed 42.
+output_dir: runs/pc_dtalite
+runs:
+  - {scenario_id: la_50k_car, scenario_path: scenarios/la_50k_car,
+     engine: dtalite, mode: mesoscopic, repeats: 1, seed: 42, seed_increment: true, timeout_s: 36000}
