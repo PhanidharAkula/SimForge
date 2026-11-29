@@ -8,6 +8,8 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.0], 2026-11-28
+
 ### Study results (2026-11-28)
 
 The result files and scripts behind every number in the cross-simulator paper now ship with the code. (Branch `tits-rev1-protocol`.)
