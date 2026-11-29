@@ -8,6 +8,12 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+### Demand, arrivals and capacity records (2026-11-29)
+
+- **`study_results/bundles/demand_composition_2026-11-29.txt`** and **`study_results/scripts/demand_composition.py`.** Trip purposes per tier, the share of trips in school chains and of commuters who stop at a school (35.9, 37.6 and 40.3% at the three large tiers), and checks that both legs of every chain leave at the same second and that every departure falls on a whole minute. The generator's chain rule is stated in the script.
+- **`study_results/settings_ladder/arrival_split.csv`** and **`study_results/scripts/arrival_split.py`.** SUMO's arrivals split into ordinary, after a teleport, and not completed, per configuration and tier, from `per_cell.csv`; `matsim_event_types_chicago_200k_B0_s42.txt` records why MATSim's arrivals cannot be split the same way.
+- **`study_results/capacity_test/`.** The saturated single-road test behind Section V-F's SUMO flows, with its output; the script now finds SUMO and the repository by itself and reproduces the output byte for byte.
+
 ### MATSim version check (2026-11-29)
 
 - **`study_results/matsim_version_check/`.** MATSim 2026.0 rerun on the inputs of four MATSim 15.0 runs (chicago_1k and la_50k, B0 and C2, seed 42): every travel time is identical. Script, output, job script and input checksums.

@@ -4,7 +4,7 @@ The result files and scripts behind every number in Akula and Rao, "Attributable
 
 ## How the results were made
 
-Every run executed on the Ohio Supercomputer Center's Cardinal cluster inside the pinned container image (`sha256:723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153`, SUMO 1.26.0, MATSim 15.0, Path4GMNS 0.10.0). Code: SUMO, sweep, demand-draw and DTALite runs at commit `aaeaa13` (DTALite at `nyc_10k` at `e52246b`, which numbers DTALite's zones from 1); the MATSim ladder runs at `79604b9` (later commits do not change MATSim's inputs, and a rerun at `aaeaa13` is byte-identical, `demand_draws/xplat_compare_2026-11-28.txt`); MATSim with route choice at `f5a714d`.
+Every run executed on the Ohio Supercomputer Center's Cardinal cluster inside the pinned container image (`sha256:723fc687d5ea7c01805c4f471c8487acc913a26976daee5acbb7fe8aeb4f0153`, SUMO 1.26.0, MATSim 15.0, Path4GMNS 0.10.0). Code: SUMO, sweep, demand-draw and DTALite runs at commit `aaeaa13` (DTALite at `nyc_10k` at `e52246b`, which numbers DTALite's zones from 1); the MATSim ladder runs at `79604b9` (later commits do not change MATSim's inputs, and a rerun at `aaeaa13` is byte-identical, `demand_draws/xplat_compare_2026-11-28.txt`); MATSim with route choice at `f5a714d`. Two small checks ran outside the image: the MATSim 2026.0 check (`matsim_version_check/`, which records its own versions) and the single-road test (`capacity_test/`, SUMO 1.26.0 from the project's virtual environment).
 
 The per-trip run outputs (tens of gigabytes) are not in the repository. The tables here are computed from them by the scripts in `scripts/`, which ran on the cluster against those outputs; the paths inside the scripts are the cluster's.
 
@@ -14,7 +14,7 @@ Experiment labels used in file and script names: E1 settings ladder at the five 
 
 | Manuscript | Files |
 |---|---|
-| Table I (network sizes), Section III-C (demand shares) | `bundles/bundle_checks_output_2026-10-20.txt` |
+| Table I (network sizes), Section III-C (demand shares) | `bundles/bundle_checks_output_2026-10-20.txt`; school chains, commuters stopping at a school, departures: `bundles/demand_composition_2026-11-29.txt` (`scripts/demand_composition.py`) |
 | Section III-D (shared routes are the fastest at free flow) | `bundles/routing_comparison_new_bundles_2026-10-20.txt` |
 | Section III-D, V-C, Table III (DTALite: run time, memory, travel times, banned turns) | `dtalite/e5_compare_2026-11-28.txt`, `dtalite/run_records.csv` (zones, engine time, peak memory), `dtalite/sacct_2026-11-28.txt` (SLURM's raw accounting, peak memory in KiB) |
 | Table III (run times) | `runtime_and_compared_trips/e6_e7_2026-11-28.txt` (E7) |
@@ -25,8 +25,10 @@ Experiment labels used in file and script names: E1 settings ladder at the five 
 | Section V-D, V-E, Table IV (baseline) | `settings_ladder/per_cell.csv`, rows `B0 baseline`, window `30:00` |
 | Section V-E (the trips both engines complete) | `runtime_and_compared_trips/e6_e7_2026-11-28.txt` (E6) |
 | Section V-E (teleports in the compared trips) | `settings_ladder/per_cell.csv`, columns `sumo_completed_teleported`, `ratio_no_tele_corr`; SUMO's own statistics in `settings_ladder/summary.csv` |
+| Sections V-E, V-F (SUMO's arrivals without a teleport, after one, and not completed; why MATSim's cannot be split) | `settings_ladder/arrival_split.csv` (`scripts/arrival_split.py`), `settings_ladder/matsim_event_types_chicago_200k_B0_s42.txt` |
 | Section V-F, Fig. 3 (settings ladder on fixed trips) | `settings_ladder/decomposition.csv` (set `settings` for Fig. 3(a), set `all` for the stuck rule and Fig. 3(b)), `interaction.csv`, `noise.csv`, `late_trips_output.txt` |
 | Table V (sensitivity) | `settings_ladder/sensitivity.csv` |
+| Section V-F (saturated single-road test) | `capacity_test/` |
 | Section V-F (SUMO queue options) | `settings_ladder/queue_options/` |
 | Section V-G, Fig. 4 (load sweep) | `load_sweep/per_cell.csv` (ratios), `load_sweep/route_checks.csv`, `route_checks_nyc10.csv`, `load_index2.csv` (load), `load_sweep/ladder/` (ladder at each level), `load_sweep/panel.csv` (New York panel of 5,000 trips) |
 | Section V-G (New York at 10 km, interpolated comparison) | `load_sweep/nyc10_reading_2026-11-07.txt` |
