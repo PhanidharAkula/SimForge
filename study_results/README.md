@@ -38,7 +38,7 @@ Experiment labels used in file and script names: E1 settings ladder at the five 
 | Section VI-B (MATSim with route choice) | `replanning/` |
 | Section VI-D (MATSim 2026.0 reproduces MATSim 15.0) | `matsim_version_check/` |
 
-Key columns: `ratio_corr` is the SUMO/MATSim ratio of mean travel time with MATSim's per-link rounding removed, on the trips both engines complete by the window's end; `matched` is that number of trips; `sumo_completion` and `matsim_completion` are shares of all trips with a normal arrival; values are means over the seeds in `seeds`, with `_min` and `_max` over seeds where given.
+Key columns: `ratio_corr` is the SUMO/MATSim ratio of mean travel time with MATSim's per-link rounding removed, on the trips both engines complete by the window's end; `matched` is that number of trips; `sumo_completion` and `matsim_completion` are shares of all trips with a recorded arrival by the window's end (in SUMO, including arrivals after a teleport; a vehicle teleported past its last edge has no recorded arrival); values are means over the seeds in `seeds`, with `_min` and `_max` over seeds where given.
 
 ## Figures
 
