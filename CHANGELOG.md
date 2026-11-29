@@ -14,6 +14,7 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 - **Container identity.** `study_results/README.md` names the image every run used, `ghcr.io/phanidharakula/simforge:db8d786`, with its registry digest; the `sha256:723fc687...` value it gave before is the SHA-256 of the SIF file pulled from that image, which the job logs print. It also states that each job mounted the code of a stated commit over the image's code folders.
 - **Figures.** `study_results/figures/fig_overview.tex` matches the manuscript's Fig. 1 (DTALite labelled "static assignment"); the figure table gives the md5 of every input, and all three plots were rerun and reproduced byte for byte.
+- **Single-road test in the image.** `study_results/capacity_test/output_cardinal_2026-11-29.txt`: the test rerun on Cardinal inside the pinned image, identical to the published output.
 - **Bundle metadata.** The OSM extract path in `scenarios/*/generation_metadata.json` is relative to the repository.
 - **`study_results/per_trip_tables/`.** README and packing job of the separate archive of per-trip tables.
 
