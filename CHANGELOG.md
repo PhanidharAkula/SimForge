@@ -8,6 +8,10 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+### README points to the paper's results (2026-11-28)
+
+- **README.** A note at the top links `study_results/` and release v1.2.0; the highlights now give the car-only network size (about 52K SCC nodes and 130K links at the 500K tier) and the shared fastest-path routing pass instead of the thesis-era figures; the docs table lists `study_results/README.md`.
+
 ## [1.2.0], 2026-11-28
 
 ### Study results (2026-11-28)
