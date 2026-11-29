@@ -8,6 +8,12 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.2], 2026-11-29
+
+### Per-trip tables on Zenodo (2026-11-29)
+
+- **`study_results/README.md`.** Points to the separate Zenodo dataset of per-trip tables (DOI 10.5281/zenodo.24653492), with the file's size and checksums.
+
 ## [1.2.1], 2026-11-29
 
 ### Archive corrections (2026-11-29)
