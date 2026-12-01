@@ -1,6 +1,6 @@
 # SimForge Test Suite
 
-**753 tests** across **37 test files** covering adapters, metrics, validation,
+**755 tests** across **37 test files** covering adapters, metrics, validation,
 data integrity, end-to-end pipeline, the canonical SCC algorithm, the shared
 feasibility filter, the mode-aware benchmark analyser, the cross-engine
 fairness audit, OSM network fetching (mocked), demand generators, the
@@ -120,8 +120,8 @@ Registered in `pyproject.toml`. `--strict-markers` rejects unknown markers.
 
 `slow` is the only marker with auto-skip plumbing: `tests/conftest.py` skips
 `@slow` tests unless `--runslow` is given, so the everyday `pytest` run stays
-fast (~30 s, this run 605 passed and 148 skipped) while `pytest --runslow` runs
-the full ~20-30 min gate (753 tests with all 5 bundles present). The `requires_*`
+fast (~30 s, this run 607 passed and 148 skipped) while `pytest --runslow` runs
+the full ~20-30 min gate (755 tests with all 5 bundles present). The `requires_*`
 markers are advisory (no auto-skip), they let
 contributors filter explicitly with `-m "not requires_java"`.
 
@@ -414,9 +414,9 @@ Pins run.py to the harness's correctness guarantees: failure isolation in
 `run_simulation` (unknown engine, missing scenario) and a source-inspection
 guard that engine timing uses `time.monotonic()`.
 
-### 32. `test_matsim_run_options.py`, MATSim run options (8 tests)
+### 32. `test_matsim_run_options.py`, MATSim run options (10 tests)
 
-Fast checks on a four-node toy network: `end_link_mode` "route" drives exactly the shared route links and ends on its last link, "legacy" keeps the extra end link, an unknown mode is rejected; link capacity defaults to lanes × 1800 and `capacity_tau_s` gives SUMO meso's per-lane rate (including the rates the local SUMO corridor test measured); `qsim_params` override in place or append while the default qsim block stays as published.
+Fast checks on a four-node toy network: `end_link_mode` "route" drives exactly the shared route links and ends on its last link, "legacy" keeps the extra end link, an unknown mode is rejected; link capacity defaults to lanes × 1800 and `capacity_tau_s` gives SUMO meso's per-lane rate (including the rates the local SUMO corridor test measured); `qsim_params` override in place or append while the default qsim block stays as published; the default strategy block (BestScore, plan memory 1, `lastIteration` 0) stays as published, and the replanning options (strategies with weights, plan memory, innovation cut-off, iterations, output interval) are written as set.
 
 ### 33. `test_sumo_statistics.py`, SUMO statistics and teleport log (5 tests)
 
@@ -489,13 +489,13 @@ scenarios are well below the threshold and never skip.
 | run.py parity          | 3       | Failure isolation + monotonic-timing pins on the quick runner                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Adapter contract       | 6       | Three-function contract regression across all engines                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Visualization (opt-in) | 13      | Bundle / coverage loaders, CLI dry-run + render smoke                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| MATSim run options     | 8       | End-link modes, SUMO-meso link capacity, qsim params                                                                                                               |
+| MATSim run options     | 10      | End-link modes, SUMO-meso link capacity, qsim params, replanning options                                                                                                             |
 | SUMO statistics        | 5       | stats.xml counts, per-vehicle teleports from the error log                                                                                                         |
 | Network filter         | 44      | PBF car-road filter: OSMnx drive / drive_service rules, Overpass-style matching, end-to-end slice |
 | Fastest routing        | 10      | Fastest free-flow routes, turn restrictions, tie-break, algorithm switch, cache keys |
 | SUMO route connections | 5       | Every route move present in SUMO's compiled network: route moves, connection file, prep check |
 | Engine process         | 6       | A time limit or Ctrl-C stops the real engine process behind a wrapper; every SUMO launch uses it |
-| **Total**              | **753** | Default `pytest` runs the **fast** suite only (~30 s, this run 605 passed and 148 skipped): unit tests plus small-bundle integration, with the `@slow` engine / BFS-routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship / CI gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **753** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~680** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
+| **Total**              | **755** | Default `pytest` runs the **fast** suite only (~30 s, this run 607 passed and 148 skipped): unit tests plus small-bundle integration, with the `@slow` engine / BFS-routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship / CI gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **755** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~680** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
 
 Line coverage across `adapters`, `evaluation`, and `pipeline` sits at
 **~76 %** on the full `--runslow` gate (pytest-cov + `branch = true`;

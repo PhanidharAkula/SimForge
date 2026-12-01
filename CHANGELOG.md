@@ -13,6 +13,7 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 ### Route wording in `study_results/` (2026-12-01)
 
 - **`study_results/README.md` and `study_results/runspecs/README.md`.** The routes SUMO ran on in the E3 follow-up are described as MATSim's iteration-100 routes, as in the paper, instead of settled routes, and the runspec folder `replanning_sumo_on_settled_routes/` is renamed `replanning_sumo_on_iteration100_routes/`.
+- **Test count.** `README.md`, `TESTING.md` and `CONTRIBUTING.md` give the current count: 755 tests in 37 files with all five bundles (the two MATSim replanning-option tests in `tests/test_matsim_run_options.py` were missing from it); the fast run is 607 passed and 148 skipped.
 
 ## [1.2.3], 2026-12-01
 
