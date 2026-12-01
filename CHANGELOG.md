@@ -8,6 +8,12 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.3], 2026-12-01
+
+### JOSS paper draft brought in line with the study (2026-12-01)
+
+- **`paper.md`.** The claims now match the companion study: identical inputs remove input-side confounds, settings are aligned separately, and what remains is an engine effect that one implementation per paradigm cannot split; shared routes are fastest-path routes driven by SUMO and MATSim, while DTALite assigns its own; the audit checks that the engines receive the same admissible trips on the same network; a run is identified by its image digest and code commit; the test count is current, and the suite is not described as run in continuous integration, which builds the container and the paper PDF.
+
 ## [1.2.2], 2026-11-29
 
 ### Per-trip tables on Zenodo (2026-11-29)
