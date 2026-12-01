@@ -8,6 +8,12 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.4], 2026-12-01
+
+### Route wording in `study_results/` (2026-12-01)
+
+- **`study_results/README.md` and `study_results/runspecs/README.md`.** The routes SUMO ran on in the E3 follow-up are described as MATSim's iteration-100 routes, as in the paper, instead of settled routes, and the runspec folder `replanning_sumo_on_settled_routes/` is renamed `replanning_sumo_on_iteration100_routes/`.
+
 ## [1.2.3], 2026-12-01
 
 ### JOSS paper draft brought in line with the study (2026-12-01)

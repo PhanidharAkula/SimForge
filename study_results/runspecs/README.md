@@ -10,7 +10,7 @@ The runspecs, job scripts, and runspec generators behind every run in the manusc
 | `demand_draws/` | E8 further demand draws and the analysis job | `aaeaa13` |
 | `demand_draws_cross_cpu/` | E8 repeat on a second CPU generation | `aaeaa13` |
 | `replanning/` | E3 MATSim with route choice and its analysis jobs | `f5a714d` |
-| `replanning_sumo_on_settled_routes/` | E3 follow-up: SUMO on MATSim's settled routes | `aaeaa13` |
+| `replanning_sumo_on_iteration100_routes/` | E3 follow-up: SUMO on MATSim's iteration-100 routes | `aaeaa13` |
 | `dtalite/` | E5 DTALite at every tier (`dtalite_fix_*` are the reruns after the zone-numbering fix) and the E5 to E7 analysis jobs | `aaeaa13` (`nyc_10k` at `e52246b`) |
 
 The discharge and single-road capacity tests carry their own scripts in `../capacity_test/`, and the MATSim 2026.0 check in `../matsim_version_check/`.
