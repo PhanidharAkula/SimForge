@@ -7,7 +7,7 @@
 
 It provides a **canonical data schema**, **validated scenario bundles**, **deterministic adapters** for multiple simulators, and a **unified execution harness** for fair performance comparison.
 
-> **Paper results.** The result files, analysis scripts and figure scripts behind the 2026 cross-simulator paper (Akula and Rao, *Attributable Cross-Simulator Benchmarking for Urban Traffic Simulation*) are in [`study_results/`](study_results/README.md), from release v1.2.4 (Zenodo DOI [10.5281/zenodo.21385983](https://doi.org/10.5281/zenodo.21385983)). Where the statistics below differ, they describe the earlier thesis study, run before v1.2.0's car-only networks, fastest-path routing and common end time.
+> **Paper results.** The result files, analysis scripts and figure scripts behind the 2026 cross-simulator paper (Akula and Rao, *Attributable Cross-Simulator Benchmarking for Urban Traffic Simulation*) are in [`study_results/`](study_results/README.md), from release v1.2.5 (Zenodo DOI [10.5281/zenodo.21385983](https://doi.org/10.5281/zenodo.21385983)). Where the statistics below differ, they describe the earlier thesis study, run before v1.2.0's car-only networks, fastest-path routing and common end time.
 
 ---
 
@@ -19,7 +19,7 @@ It provides a **canonical data schema**, **validated scenario bundles**, **deter
 - **HPC-deployed** on two OSC clusters (Pitzer + Cardinal, with cluster-specific SLURM tuning; the shared `$HOME` is also mounted on Ascend)
 - **Scales to ~52K SCC nodes / ~130K directed links** on car-only networks (NYC 500K tier) across Chicago, NYC, and LA at five demand tiers (1K → 500K trips)
 - **~70–72% demand realism** (vs. ~20–40% for uniform/gravity baselines), calibrated against US Census PUMS microdata, no paid survey data
-- **753 tests across 37 files** including byte-identity determinism guards, and Student's-t 95% CIs on every KPI; a `slow` marker gates the heavy engine / BFS-routing / huge-bundle tests, so the default `pytest` runs the fast suite (~30 s) and `pytest --runslow` runs the full sweep (~20-30 min)
+- **755 tests across 37 files** including byte-identity determinism guards, and Student's-t 95% CIs on every KPI; a `slow` marker gates the heavy engine / BFS-routing / huge-bundle tests, so the default `pytest` runs the fast suite (~30 s) and `pytest --runslow` runs the full sweep (~20-30 min)
 
 > Master's thesis · Miami University · 2024-2026
 
@@ -46,7 +46,7 @@ It provides a **canonical data schema**, **validated scenario bundles**, **deter
 | 95 % CIs on every KPI                                            | ✅ Complete (Student's t)                                                                                                                                  |
 | Execution Harness                                                | ✅ Complete (`run.py` + RunSpec)                                                                                                                           |
 | Metrics & Plots                                                  | ✅ Complete (thesis figures; the paper's figures and their scripts are in `study_results/figures`)                                                        |
-| Test Suite                                                       | ✅ 753 tests across 37 files (fast default `pytest` ~30 s: 605 pass, 148 skip; full `pytest --runslow` ~20-30 min; 13 SUMO netconvert tests skip on arm64) |
+| Test Suite                                                       | ✅ 755 tests across 37 files (fast default `pytest` ~30 s: 607 pass, 148 skip; full `pytest --runslow` ~20-30 min; 13 SUMO netconvert tests skip on arm64) |
 | Bundled scenarios: `chicago_1k_car`, `nyc_10k_car`, `la_50k_car` | ✅ Generated, validated, SHA-256-stamped manifests                                                                                                         |
 | Visualization Component (opt-in)                                 | ✅ Complete (7 map types, OD choropleths, link load, congestion, travel time, route diversity, animated flow)                                              |
 
@@ -189,7 +189,7 @@ SimForge/
 ├── lib/matsim-15.0/        # MATSim JAR + libs (see SETUP.md)
 ├── runs/                   # Simulation output (gitignored)
 ├── cache/                  # Overpass HTTP cache + US Census shapefiles (gitignored)
-├── tests/                  # pytest test suite (753 tests across 37 files; slow tests gated behind --runslow)
+├── tests/                  # pytest test suite (755 tests across 37 files; slow tests gated behind --runslow)
 ├── visualization/          # Opt-in geographic-map renderer
 ├── cluster/                # SLURM sbatch templates + example runs (OSC)
 ├── run.py                  # Main CLI entry point
@@ -240,8 +240,8 @@ LPSim, POLARIS, and QarSUMO were evaluated and rejected, see the engine evaluati
 ## 🧪 Testing
 
 ```bash
-pytest tests/ -v             # Fast suite (default, ~30 s): unit + small-bundle integration; slow tests skipped (this run: 605 pass, 148 skip)
-pytest tests/ -v --runslow   # Full suite (~20-30 min, pre-ship / CI gate): all 753 tests; 13 SUMO netconvert tests skip on Apple Silicon (arm64), they run on Linux
+pytest tests/ -v             # Fast suite (default, ~30 s): unit + small-bundle integration; slow tests skipped (this run: 607 pass, 148 skip)
+pytest tests/ -v --runslow   # Full suite (~20-30 min, pre-ship / CI gate): all 755 tests; 13 SUMO netconvert tests skip on Apple Silicon (arm64), they run on Linux
 pytest tests/ -v -k sumo     # SUMO-related tests only
 ```
 

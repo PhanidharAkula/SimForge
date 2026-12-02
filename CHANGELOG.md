@@ -8,6 +8,12 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.5], 2026-12-02
+
+### Test count in the documentation (2026-12-02)
+
+- **Test count.** `README.md`, `TESTING.md` and `CONTRIBUTING.md` give the current count: 755 tests in 37 files with all five bundles (the two MATSim replanning-option tests in `tests/test_matsim_run_options.py` were missing from it); the fast run is 607 passed and 148 skipped.
+
 ## [1.2.4], 2026-12-01
 
 ### Route wording in `study_results/` (2026-12-01)
