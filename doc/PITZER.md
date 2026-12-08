@@ -52,12 +52,12 @@ for the GPU-engine assessment.
 > path documented in §4 below remains the default. To run on the same
 > engines and toolchain as the published runs, the SBATCH wrappers
 > in `cluster/jobs/` support an opt-in `SIMFORGE_USE_CONTAINER=1` mode that
-> runs every Python step inside the pinned-digest Apptainer image
-> (`ghcr.io/phanidharakula/simforge:db8d786`, verified on Cardinal
-> 2026-05-19). See [`doc/CONTAINER_USAGE.md`](CONTAINER_USAGE.md) for the
-> Apptainer pull workflow + SBATCH env-var pattern. The container is the
-> operational mechanism that closes the cross-platform reproducibility
-> shift documented in Chapter 5 §5.6.3.
+> runs every Python step inside an Apptainer image. Set
+> `SIMFORGE_CONTAINER_TAG=db8d786` for the image the 2026 paper's runs used
+> (verified on Cardinal 2026-05-19): the wrappers' default tag,
+> `phase-14-canonical-routes`, now points to a later build. See
+> [`doc/CONTAINER_USAGE.md`](CONTAINER_USAGE.md) for the Apptainer pull
+> workflow + SBATCH env-var pattern.
 
 ---
 

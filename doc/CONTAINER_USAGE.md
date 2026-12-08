@@ -101,9 +101,10 @@ sbatch cluster/jobs/benchmark_large.sbatch
 SIMFORGE_USE_CONTAINER=1 sbatch cluster/jobs/benchmark_large.sbatch
 ```
 
-The sbatch picks up `SIMFORGE_CONTAINER_TAG` if set (default: `latest`),
-so you can pin to a specific git SHA for runs that need a frozen
-execution environment:
+The sbatch picks up `SIMFORGE_CONTAINER_TAG` if set. Its default,
+`phase-14-canonical-routes`, is a branch tag that now points to a later
+build (8718b73), not `db8d786`, so set the tag explicitly to pin the
+environment; for the 2026 paper's image:
 
 ```bash
 SIMFORGE_USE_CONTAINER=1 \
