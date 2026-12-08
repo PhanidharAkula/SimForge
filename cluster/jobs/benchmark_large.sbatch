@@ -87,14 +87,17 @@ cd ~/SimForge
 # of the host venv, for pinned-digest reproducible execution.
 #
 # Default (host venv):          sbatch cluster/jobs/benchmark_large.sbatch
-# Container mode (latest):      SIMFORGE_USE_CONTAINER=1 sbatch cluster/jobs/benchmark_large.sbatch
-# Container mode (pinned SHA):  SIMFORGE_USE_CONTAINER=1 SIMFORGE_CONTAINER_TAG=<sha> sbatch ...
+# Container mode (db8d786):     SIMFORGE_USE_CONTAINER=1 sbatch cluster/jobs/benchmark_large.sbatch
+# Container mode (other SHA):   SIMFORGE_USE_CONTAINER=1 SIMFORGE_CONTAINER_TAG=<sha> sbatch ...
 #
 # Bind-mounts ensure the host's scenarios/, runs/, cache/, osm_data/,
 # logs/ are visible inside the container. See doc/CONTAINER_USAGE.md.
 # ---------------------------------------------------------------------------
 if [ "${SIMFORGE_USE_CONTAINER:-0}" = "1" ]; then
-    TAG="${SIMFORGE_CONTAINER_TAG:-phase-14-canonical-routes}"
+    # Default: db8d786, the image every benchmark run of the 2026 paper used
+    # (digest in lib/container/manifest.json). Pin by SHA, not a branch tag:
+    # branch tags move to newer builds.
+    TAG="${SIMFORGE_CONTAINER_TAG:-db8d786}"
     SIF="containers/simforge_${TAG}.sif"
     mkdir -p containers
     if [ ! -f "$SIF" ]; then
