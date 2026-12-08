@@ -350,7 +350,7 @@ runs/benchmark_small/
 (The legacy doubly-nested layout `<scenario>/<scenario>/<engine>/<mode>/seed_<N>/`
 is also still detected by `audit_fairness`, Layout C back-compat.)
 
-`feasibility_report.json` is the audit trail proving every engine was fed the same trip set (see [CHANGELOG.md](../CHANGELOG.md), Addenda 1–2).
+`feasibility_report.json` is the audit trail showing that every engine was fed the same trip set (see [CHANGELOG.md](../CHANGELOG.md), Addenda 1–2).
 
 ### Extracting Metrics
 

@@ -293,8 +293,8 @@ To verify determinism:
 
 ```bash
 # Run adapter twice
-python -m adapters.sumo.cli scenarios/toy_2x2_grid out/run1
-python -m adapters.sumo.cli scenarios/toy_2x2_grid out/run2
+python -m adapters.sumo.cli scenarios/chicago_1k_car out/run1
+python -m adapters.sumo.cli scenarios/chicago_1k_car out/run2
 
 # Compare outputs (should be identical except for netconvert timestamp)
 diff out/run1/routes.rou.xml out/run2/routes.rou.xml

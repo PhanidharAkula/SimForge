@@ -464,7 +464,7 @@ User: python run.py --scenario chicago_1k_car --engine sumo --mode meso --seed 4
 
 **Alternative A**: Use SUMO's `duarouter`, adds external dependency, slower, non-reproducible across SUMO versions, and MATSim would still route on its own.
 
-**Alternative B**: Route once in SimForge, deterministic, no external tool, the same routes for every engine regardless of engine version.
+**Alternative B**: Route once in SimForge, deterministic, no external tool, the same routes for SUMO and MATSim regardless of engine version (DTALite assigns its own paths).
 
 **Chosen**: Alternative B. Each trip gets its fastest route at free flow (least sum of link length / speed limit, the default cost of SUMO's router), by a Dijkstra that honours turn restrictions and breaks equal-cost ties by network link order, so routes are byte-identical given the same network. Until 2026-10 (the v1 runs) this step used breadth-first search, which minimises the number of links rather than travel time; it took 1.28-1.59x the free-flow time of the fastest route on the small tiers, so it was replaced (`algorithm="bfs"` keeps it for reproducing v1).
 

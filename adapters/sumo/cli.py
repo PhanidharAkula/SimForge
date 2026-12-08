@@ -136,7 +136,7 @@ def main() -> None:
     parser.add_argument(
         "scenario_root",
         type=str,
-        help="Path to canonical scenario directory (e.g., scenarios/toy_2x2_grid)",
+        help="Path to canonical scenario directory (e.g., scenarios/chicago_1k_car)",
     )
     parser.add_argument(
         "output_dir",
