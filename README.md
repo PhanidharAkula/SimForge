@@ -7,7 +7,7 @@
 
 It provides a **canonical data schema**, **validated scenario bundles**, **deterministic adapters** for multiple simulators, and a **unified execution harness**, so engines can be compared on identical, verified inputs.
 
-> **Paper results.** The result files, analysis scripts and figure scripts behind the 2026 cross-simulator paper (Akula and Rao, *Attributable Cross-Simulator Benchmarking for Urban Traffic Simulation*) are in [`study_results/`](study_results/README.md), from release v1.2.6 (Zenodo DOI [10.5281/zenodo.21385983](https://doi.org/10.5281/zenodo.21385983)). The M.S. thesis study that SimForge grew out of ran on the v1.0 code, before v1.2.0's car-only networks, fastest-path routing and common end time; see [doc/REPRODUCING.md](doc/REPRODUCING.md).
+> **Paper results.** The result files, analysis scripts and figure scripts behind the 2026 cross-simulator paper (Akula and Rao, *Attributable Cross-Simulator Benchmarking for Urban Traffic Simulation*) are in [`study_results/`](study_results/README.md), from release v1.2.7 (Zenodo DOI [10.5281/zenodo.21385983](https://doi.org/10.5281/zenodo.21385983)). The M.S. thesis study that SimForge grew out of ran on the v1.0 code, before v1.2.0's car-only networks, fastest-path routing and common end time; see [doc/REPRODUCING.md](doc/REPRODUCING.md).
 
 ---
 

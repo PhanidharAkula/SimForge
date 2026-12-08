@@ -8,6 +8,12 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.7], 2026-12-07
+
+### Container mode defaults to the paper's image (2026-12-07)
+
+- **`cluster/jobs/benchmark_small.sbatch`, `cluster/jobs/benchmark_large.sbatch`.** With `SIMFORGE_USE_CONTAINER=1` and no `SIMFORGE_CONTAINER_TAG`, the wrappers now pull `db8d786`, the image every benchmark run of the 2026 paper used (digest `sha256:7e3e0739629fe286e2603b5a3bc28831a6e566054be3d960d16d27e2242b349c`). The previous default, the branch tag `phase-14-canonical-routes`, had moved to a later build (`8718b73`). `CONTAINER_USAGE.md` and `PITZER.md` describe the new default.
+
 ## [1.2.6], 2026-12-07
 
 ### Documentation brought in line with the current code and the 2026 study (2026-12-07)

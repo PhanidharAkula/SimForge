@@ -101,14 +101,15 @@ sbatch cluster/jobs/benchmark_large.sbatch
 SIMFORGE_USE_CONTAINER=1 sbatch cluster/jobs/benchmark_large.sbatch
 ```
 
-The sbatch picks up `SIMFORGE_CONTAINER_TAG` if set. Its default,
-`phase-14-canonical-routes`, is a branch tag that now points to a later
-build (8718b73), not `db8d786`, so set the tag explicitly to pin the
-environment; for the 2026 paper's image:
+The sbatch picks up `SIMFORGE_CONTAINER_TAG` if set. Its default is
+`db8d786`, the image every benchmark run of the 2026 paper used (before
+v1.2.7 the default was the branch tag `phase-14-canonical-routes`, which
+now points to a later build, 8718b73). To run another image, pin it by
+its short SHA tag, for example the v1.2.5 image:
 
 ```bash
 SIMFORGE_USE_CONTAINER=1 \
-SIMFORGE_CONTAINER_TAG=db8d786 \
+SIMFORGE_CONTAINER_TAG=e8b6963 \
 sbatch cluster/jobs/benchmark_large.sbatch
 ```
 

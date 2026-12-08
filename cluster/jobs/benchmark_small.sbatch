@@ -83,7 +83,10 @@ cd ~/SimForge
 # header + doc/CONTAINER_USAGE.md for full notes).
 # ---------------------------------------------------------------------------
 if [ "${SIMFORGE_USE_CONTAINER:-0}" = "1" ]; then
-    TAG="${SIMFORGE_CONTAINER_TAG:-phase-14-canonical-routes}"
+    # Default: db8d786, the image every benchmark run of the 2026 paper used
+    # (digest in lib/container/manifest.json). Pin by SHA, not a branch tag:
+    # branch tags move to newer builds.
+    TAG="${SIMFORGE_CONTAINER_TAG:-db8d786}"
     SIF="containers/simforge_${TAG}.sif"
     mkdir -p containers
     if [ ! -f "$SIF" ]; then
