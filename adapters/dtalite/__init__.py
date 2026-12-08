@@ -1,4 +1,4 @@
-"""DTALite adapter: CPU mesoscopic dynamic traffic assignment, via path4gmns."""
+"""DTALite adapter: static path-based user-equilibrium assignment, via path4gmns."""
 
 from adapters.dtalite.dtalite_adapter import (
     DTALiteConfig,

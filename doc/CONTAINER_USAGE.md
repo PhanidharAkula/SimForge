@@ -2,11 +2,18 @@
 
 The SimForge container packages Python 3.13 + uv-pinned dependencies +
 OpenJDK 17 + MATSim 15.0 + eclipse-sumo + path4gmns/DTALite + all
-SimForge source code into a single immutable image, giving pinned-digest,
-reproducible cross-engine execution.
+SimForge source code into a single immutable image, so runs can name
+the exact engines and toolchain by digest.
 
-Images are built by GitHub Actions on every push and published to
-**`ghcr.io/phanidharakula/simforge`**.
+Images are built by GitHub Actions on pushes to `release` that change
+the image's contents (documentation, tests, cluster scripts and runspecs
+are ignored) and on manual dispatch, and published to **`ghcr.io/phanidharakula/simforge`**, tagged with the branch name, `latest`, and the commit SHA.
+
+Every benchmark run of the 2026 paper used
+`ghcr.io/phanidharakula/simforge:db8d786` (registry digest and the SIF
+file's SHA-256 are in [`study_results/README.md`](../study_results/README.md)),
+with each run's code commit mounted over the image's code folders; the
+engines and `lib/` stayed the image's own.
 
 ---
 
@@ -19,7 +26,7 @@ Images are built by GitHub Actions on every push and published to
 docker pull ghcr.io/phanidharakula/simforge:latest
 
 # Or pin to a specific commit for reproducibility
-docker pull ghcr.io/phanidharakula/simforge:phase-14-canonical-routes
+docker pull ghcr.io/phanidharakula/simforge:db8d786
 
 # Run a benchmark
 docker run --rm \
@@ -95,12 +102,12 @@ SIMFORGE_USE_CONTAINER=1 sbatch cluster/jobs/benchmark_large.sbatch
 ```
 
 The sbatch picks up `SIMFORGE_CONTAINER_TAG` if set (default: `latest`),
-so you can pin to a specific git SHA for the thesis-tier benchmark
-runs that need a frozen execution environment:
+so you can pin to a specific git SHA for runs that need a frozen
+execution environment:
 
 ```bash
 SIMFORGE_USE_CONTAINER=1 \
-SIMFORGE_CONTAINER_TAG=c5229dc \
+SIMFORGE_CONTAINER_TAG=db8d786 \
 sbatch cluster/jobs/benchmark_large.sbatch
 ```
 
@@ -148,10 +155,10 @@ singularity inspect simforge_latest.sif | grep -E 'Schema|Created|Digest'
 ```
 
 Compare the `sha256:...` digest against the GHCR package page for the
-pinned tag recorded in `lib/container/manifest.json` (the manifest pins
-the immutable commit-SHA tag, `phase-14-canonical-routes` / `db8d786`,
-rather than a literal digest string; thesis-tier benchmark runs used that
-tag, see the CHANGELOG container-release entry).
+pinned tag recorded in `lib/container/manifest.json`. For `db8d786`, the
+image the thesis study and the 2026 paper's runs used, the registry digest
+is `sha256:7e3e0739629fe286e2603b5a3bc28831a6e566054be3d960d16d27e2242b349c`
+(see `study_results/README.md`).
 
 ---
 
@@ -161,9 +168,9 @@ A complete cross-machine SimForge reproduction now looks like:
 
 1. `singularity pull docker://ghcr.io/phanidharakula/simforge:<sha>` (immutable image, hash-verified by Singularity)
 2. `tools/download_osm.py` on the host (hash-verified PBFs from `osm_data/manifest.json`)
-3. `python generate.py --preset <name>` inside the container (deterministic canonical bundle)
+3. Use the committed or archived bundles (`scenarios/`, `study_results/bundles/`), or `python generate.py --preset <name>` inside the container (deterministic canonical bundle; census demand needs the cityscape ModelGen files, which are not distributed)
 4. `python -m execution.run_benchmark runspecs/<runspec>.yaml` inside the container
-5. `python -m evaluation.audit_fairness <run-dir>` inside the container
+5. `python -m evaluation.audit_fairness <run-dir>` inside the container (Q1-Q3 input checks)
 6. `python -m tools.generate_scorecard <run-dir>` inside the container (auto-emitted by step 4)
 
 Every step is hash-verified end-to-end:
@@ -240,7 +247,8 @@ hosts (Cardinal works fine; arm64 Macs don't).
 
 ## Related docs
 
-- `doc/REPRODUCING.md`, end-to-end thesis reproduction recipe
+- `doc/REPRODUCING.md`, end-to-end reproduction guide
+- `study_results/README.md`, the 2026 paper's results, container identity and per-run code commits
 - `doc/PITZER.md`, Cardinal-specific SLURM setup
 - `doc/LICENSING.md`, per-component license stack (Apache + EPL + GPL + ODbL + public domain)
 - `doc/DATA_MANAGEMENT.md`, data sources, retention, PII policy

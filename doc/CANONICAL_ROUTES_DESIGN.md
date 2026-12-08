@@ -3,7 +3,7 @@
 **Status**: implemented; cluster re-measured on Cardinal.
 **Problem owner**: BFS-prep wall dominates large-tier benchmarks
 
-> **2026-10 update.** The per-trip search is now a Dijkstra for the fastest route at free flow (`pipeline/network/routing.py`), not the fewest-link BFS this document was written for. Everything below about sharing the routes, the cache, the parallel workers and determinism still holds; only the per-trip function changed. `compute_canonical_routes(..., algorithm="bfs")` keeps the BFS for reproducing the v1 runs, and its cache key is unchanged, so v1 cache files still serve it. The timings below are BFS measurements.
+> **2026-10 update.** The per-trip search is now a Dijkstra for the fastest route at free flow (`pipeline/network/routing.py`), not the fewest-link BFS this document was written for. Everything below about sharing the routes, the cache, the parallel workers and determinism still holds; only the per-trip function changed. `compute_canonical_routes(..., algorithm="bfs")` keeps the BFS for reproducing the v1 runs, and its cache key is unchanged, so v1 cache files still serve it. The timings below are BFS measurements; with the fastest-route search the shared routing pass takes 21 min at chicago_200k and 96 min at nyc_500k on 23 worker processes on Cardinal (the 2026 paper's Table III end-to-end times).
 
 ---
 
@@ -552,18 +552,7 @@ were deleted in commit 503bcbf once both scenarios were confirmed to fit
 comfortably within the umbrella's parallel-on-one-node strategy. See
 `doc/EXPERIMENT_LOG.md` 2026-05-19 entry for the full breakdown.
 
-Numbers go into:
-- `CHANGELOG.md` canonical-routes entry, in a measured-speedup table.
-- The thesis methods chapter, added as the engineering
-  contribution narrative (problem → measurement → fix → re-measurement).
-- The thesis results chapter, referenced if the speedup affects any
-  Chapter 5 figure (e.g., Fig 5.10 wall-vs-engine breakdown gains a
-  canonical-routes column).
-
-The thesis defense story: "we built the cross-engine fairness
-contract; measured a previously-uncosted duplication in BFS routing;
-deduplicated and parallelized; re-measured a 30-40× speedup on
-large-tier cold prep; verified byte-identity of the produced routes."
+The measured speedup is recorded in the `CHANGELOG.md` canonical-routes entry.
 
 ---
 

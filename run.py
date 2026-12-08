@@ -94,7 +94,7 @@ ALL_MODES = ["micro", "meso"]
 
 # Which modes each engine can actually do. SUMO does both microscopic
 # (car-following) and mesoscopic (link queue); MATSim is queue-based
-# mesoscopic only; DTALite is mesoscopic dynamic traffic assignment only.
+# mesoscopic only; DTALite is a static assignment with no micro/meso choice.
 # Matrix cells that pair an engine with a mode it can't do are skipped, not
 # quietly re-run as meso (which would pad the result count with duplicates).
 ENGINE_SUPPORTED_MODES = {
@@ -312,7 +312,7 @@ def run_matsim(scenario_path: Path, mode: str, seed: int, output_dir: Path, time
 def run_dtalite_engine(scenario_path: Path, mode: str, seed: int,
                        output_dir: Path, timeout: int) -> dict:
     """Run DTALite simulation via the adapter (used by run.py one-off path)."""
-    _ = mode  # DTALite has no micro/meso flag, it's mesoscopic DTA only
+    _ = mode  # DTALite has no micro/meso flag, it's a static assignment
     _ = seed  # DTALite is deterministic; seed has no effect
     from adapters.dtalite import (
         prepare_dtalite_inputs, run_dtalite, parse_dtalite_output, DTALiteConfig

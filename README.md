@@ -7,21 +7,21 @@
 
 It provides a **canonical data schema**, **validated scenario bundles**, **deterministic adapters** for multiple simulators, and a **unified execution harness** for fair performance comparison.
 
-> **Paper results.** The result files, analysis scripts and figure scripts behind the 2026 cross-simulator paper (Akula and Rao, *Attributable Cross-Simulator Benchmarking for Urban Traffic Simulation*) are in [`study_results/`](study_results/README.md), from release v1.2.5 (Zenodo DOI [10.5281/zenodo.21385983](https://doi.org/10.5281/zenodo.21385983)). Where the statistics below differ, they describe the earlier thesis study, run before v1.2.0's car-only networks, fastest-path routing and common end time.
+> **Paper results.** The result files, analysis scripts and figure scripts behind the 2026 cross-simulator paper (Akula and Rao, *Attributable Cross-Simulator Benchmarking for Urban Traffic Simulation*) are in [`study_results/`](study_results/README.md), from release v1.2.6 (Zenodo DOI [10.5281/zenodo.21385983](https://doi.org/10.5281/zenodo.21385983)). Where the statistics below differ, they describe the earlier thesis study, run before v1.2.0's car-only networks, fastest-path routing and common end time.
 
 ---
 
 ## ⚡ Highlights
 
-- **3 heterogeneous engines** unified under one canonical schema, SUMO (micro + meso), MATSim (queue-mobsim), DTALite (CPU mesoscopic DTA), with a **code-enforced fair-comparison contract**
+- **3 heterogeneous engines** driven from one canonical schema, SUMO (micro + meso), MATSim (QSim queue simulation), DTALite (static path-based user-equilibrium assignment via Path4GMNS), with a **machine-checked input audit** (Q1-Q3) that the engines receive the same admissible trips on the same network; identical inputs do not make the engines equivalent, so differing settings are listed and aligned in runspecs
 - **One shared pre-routing pass** (fastest free-flow paths with turn restrictions) reused by SUMO and MATSim, with parallel workers and a content-addressed cache: 21 min at the 200K tier and 96 min at the 500K tier on 23 workers
-- **Byte-identical reproducibility**, every run bit-deterministic for a given seed; no live-protocol bindings (no TraCI/Py4J), strictly file-in/file-out
+- **Byte-level reproducibility checks**: rerunning a cell with the same seed reproduces its per-trip output byte for byte, and per-trip outputs were byte-identical across the operating systems and CPU generations tested (see [`study_results/platform_check/`](study_results/platform_check/)); no live-protocol bindings (no TraCI/Py4J), strictly file-in/file-out
 - **HPC-deployed** on two OSC clusters (Pitzer + Cardinal, with cluster-specific SLURM tuning; the shared `$HOME` is also mounted on Ascend)
 - **Scales to ~52K SCC nodes / ~130K directed links** on car-only networks (NYC 500K tier) across Chicago, NYC, and LA at five demand tiers (1K → 500K trips)
-- **~70–72% demand realism** (vs. ~20–40% for uniform/gravity baselines), calibrated against US Census PUMS microdata, no paid survey data
-- **755 tests across 37 files** including byte-identity determinism guards, and Student's-t 95% CIs on every KPI; a `slow` marker gates the heavy engine / BFS-routing / huge-bundle tests, so the default `pytest` runs the fast suite (~30 s) and `pytest --runslow` runs the full sweep (~20-30 min)
+- **Structured synthetic demand from open data** (OSM buildings, LandScan, ACS PUMS, IPUMS PUMA boundaries): person schedules drive home-to-work commutes, some split at a school stop, with no paid survey data; the demand is synthetic and not calibrated to observed travel
+- **755 tests across 37 files** including byte-identity determinism guards, and Student's-t 95% CIs on every KPI; a `slow` marker gates the heavy engine / routing / huge-bundle tests, so the default `pytest` runs the fast suite (~30 s) and `pytest --runslow` runs the full sweep (~20-30 min)
 
-> Master's thesis · Miami University · 2024-2026
+> Developed as a master's thesis at Miami University (2024-2026)
 
 ---
 
@@ -30,19 +30,19 @@ It provides a **canonical data schema**, **validated scenario bundles**, **deter
 1. **Standardize inputs**: One canonical format converted to any simulator
 2. **Ensure reproducibility**: Deterministic pipelines with hash verification
 3. **Enable fair comparison**: Same scenarios, same metrics, different engines
-4. **Support research**: Ready-to-use benchmarks for thesis/publication
+4. **Support research**: Ready-to-use benchmark scenarios, runspecs and analysis scripts
 
 ---
 
-## ✅ Current Status
+## ✅ Components
 
 | Component                                                        | Status                                                                                                                                                     |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Canonical Schema (v0)                                            | ✅ Stable                                                                                                                                                  |
 | Scenario Validator                                               | ✅ Complete                                                                                                                                                |
 | SUMO Adapter                                                     | ✅ Complete (microscopic + meso)                                                                                                                           |
-| MATSim Adapter                                                   | ✅ Complete (single-iteration meso)                                                                                                                        |
-| DTALite Adapter (3rd primary)                                    | ✅ Complete (CPU mesoscopic DTA, runs on Mac/Linux)                                                                                                        |
+| MATSim Adapter                                                   | ✅ Complete (QSim; one pass by default, optional replanning iterations)                                                                                    |
+| DTALite Adapter (3rd primary)                                    | ✅ Complete (static user-equilibrium assignment via Path4GMNS, runs on Mac/Linux)                                                                          |
 | 95 % CIs on every KPI                                            | ✅ Complete (Student's t)                                                                                                                                  |
 | Execution Harness                                                | ✅ Complete (`run.py` + RunSpec)                                                                                                                           |
 | Metrics & Plots                                                  | ✅ Complete (thesis figures; the paper's figures and their scripts are in `study_results/figures`)                                                        |
@@ -151,7 +151,7 @@ All five presets generate **car-only** demand because SimForge's three engine ad
 
 The numbered files in `scripts/` (`01_chicago_1k_car.py` … `05_nyc_500k_car.py`) are thin wrappers that call the **same** `generate_scenario()` with the same hardcoded kwargs as the preset above. They accept `--verbose` / `-v` only; the `--preset` form remains preferred when you need other overrides (`--output`, `--seed`, `--city`, `--modes`, `--synthetic`, OSM source mode).
 
-See [doc/SCENARIO_GENERATION.md](doc/SCENARIO_GENERATION.md) for what each tier generates and how realism is calibrated.
+See [doc/SCENARIO_GENERATION.md](doc/SCENARIO_GENERATION.md) for what each tier generates and how it is built.
 
 ---
 
@@ -166,13 +166,13 @@ SimForge/
 ├── canonical/schema/       # Schema documentation (v0)
 ├── doc/                    # Engineering docs (architecture, reproduction, Pitzer, engine evaluations)
 ├── evaluation/             # Metrics, analysis, plot generation
-│   └── metrics/            # Fidelity, scalability, reproducibility
+│   └── metrics/            # Inter-engine consistency (fidelity.py), scalability, seed stability (reproducibility.py)
 ├── execution/              # Benchmark harness & runners
 ├── osm_data/               # Hash-pinned OSM PBF snapshots + manifest.json
 │                           # (PBF binaries gitignored; download via tools/download_osm.py)
 ├── pipeline/               # Data generation pipeline
 │   ├── network/            # OSM (PBF or Overpass) → canonical network
-│   ├── demand/             # Synthetic + census-calibrated trip generation
+│   ├── demand/             # Synthetic + census-based trip generation
 │   ├── signals/            # Traffic signal inference
 │   └── validation/         # Bundle validator
 ├── scripts/                # Per-tier scenario generation (01_chicago_1k_car.py … 05_nyc_500k_car.py)
@@ -220,8 +220,8 @@ SimForge/
 | Adapter | Engine                           | Traffic Model                                  | Native inputs written                                 |
 | ------- | -------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
 | SUMO    | eclipse-sumo 1.26+               | Microscopic / Mesoscopic                       | net.net.xml, routes.rou.xml, toy.sumocfg              |
-| MATSim  | MATSim 15                        | Activity-based, single iteration               | network.xml, plans.xml, config.xml                    |
-| DTALite | path4gmns 0.10+ (DTALiteClassic) | CPU mesoscopic Dynamic Traffic Assignment (UE) | node.csv + link.csv + demand.csv + settings.{csv,yml} |
+| MATSim  | MATSim 15                        | Activity-based QSim; one pass by default       | network.xml, plans.xml, config.xml                    |
+| DTALite | path4gmns 0.10+ (DTALiteClassic) | Static path-based user-equilibrium assignment  | node.csv + link.csv + demand.csv + settings.{csv,yml} |
 
 LPSim, POLARIS, and QarSUMO were evaluated and rejected, see the engine evaluations in [`doc/engines/`](doc/engines/).
 
@@ -231,9 +231,9 @@ LPSim, POLARIS, and QarSUMO were evaluated and rejected, see the engine evaluati
 
 ## 📈 Metrics
 
-- **Fidelity**: RMSE, GEH, KS statistic
-- **Scalability**: Wall-clock runtime, throughput (vehicles/sec)
-- **Reproducibility**: R = 1 − σ/μ across repeats
+- **Consistency between engines**: per-trip RMSE, GEH, KS statistic (engines are compared with each other, not with observed traffic)
+- **Scalability**: Wall-clock runtime (engine-only and end-to-end), throughput (completed trips per second)
+- **Seed stability**: R = 1 − σ/μ of the mean travel time over engine seeds on the same demand (R = 1 means the same mean, not identical trips); reproducibility itself is checked byte for byte
 
 ---
 
@@ -241,7 +241,7 @@ LPSim, POLARIS, and QarSUMO were evaluated and rejected, see the engine evaluati
 
 ```bash
 pytest tests/ -v             # Fast suite (default, ~30 s): unit + small-bundle integration; slow tests skipped (this run: 607 pass, 148 skip)
-pytest tests/ -v --runslow   # Full suite (~20-30 min, pre-ship / CI gate): all 755 tests; 13 SUMO netconvert tests skip on Apple Silicon (arm64), they run on Linux
+pytest tests/ -v --runslow   # Full suite (~20-30 min, pre-ship gate): all 755 tests; 13 SUMO netconvert tests skip on Apple Silicon (arm64), they run on Linux
 pytest tests/ -v -k sumo     # SUMO-related tests only
 ```
 
@@ -263,14 +263,14 @@ Data Sources → Generation Pipeline → Canonical Bundle → Adapter Layer → 
 | Canonical Schema    | `canonical/schema/`                                          | 5-file intermediate representation (network, demand, signals, config, manifest) |
 | Adapter Layer       | `adapters/sumo/`, `adapters/matsim/`, `adapters/dtalite/`    | Canonical → simulator-specific format                                           |
 | Execution Harness   | `execution/`                                                 | RunSpec-driven benchmark orchestration                                          |
-| Evaluation Metrics  | `evaluation/metrics/`                                        | Fidelity (RMSE, GEH, KS), Scalability, Reproducibility                          |
+| Evaluation Metrics  | `evaluation/metrics/`                                        | Inter-engine consistency (RMSE, GEH, KS), scalability, seed stability           |
 
 **Key design decisions:**
 
 - **Fastest-route pre-routing at conversion time**, deterministic, engine-independent free-flow fastest routes that respect OSM-extracted turn restrictions
-- **MATSim `lastIteration=0`**, single-pass execution for fair cross-simulator comparison
+- **MATSim `lastIteration=0` by default**, one pass of the mobility simulation so SUMO and MATSim drive the same routes; replanning iterations are optional (`MATSimConfig.iterations`, strategies, plan memory)
 - **SHA-256 manifest**, integrity verification before every simulation run
-- **Census-calibrated demand**, population-weighted origins, real commute times, per-person empirical departures from PUMS JWMNP (~70–72 % realism)
+- **Census-based demand**, population-weighted origins, departures from each person's reported commute duration (PUMS JWMNP); synthetic, not calibrated to observed travel
 - **OSM-grounded signal placement**, signals only at nodes carrying `highway=traffic_signals`, rather than a `degree ≥ 4` heuristic
 - **Modelgen-grounded trip purposes**, HBW (AM + PM) commutes plus parent-with-kid HBSchool chains derived from cityscape `schedule[0,1]` + AGEP + OSM `building.kind`; six-purpose taxonomy on `demand.csv`
 - **Cross-engine vehicle parameter alignment**, single canonical car description in `adapters/common/vehicle_types.py` consumed by all three adapters; SUMO `length+minGap` ≡ MATSim effective `length` ≡ DTALite PCE 1.0, regression-pinned by `tests/test_vehicle_types.py`
@@ -317,7 +317,7 @@ symmetry).
 | [TESTING.md](TESTING.md)                                   | Test suite layout and how to run subsets                                                                                                                                                                                                                       |
 | [CHANGELOG.md](CHANGELOG.md)                               | Notable changes per release                                                                                                                                                                                                                                    |
 | [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md)                 | End-to-end system architecture                                                                                                                                                                                                                                 |
-| [doc/SCENARIO_GENERATION.md](doc/SCENARIO_GENERATION.md)   | Data sources, generation pipeline, realism                                                                                                                                                                                                                     |
+| [doc/SCENARIO_GENERATION.md](doc/SCENARIO_GENERATION.md)   | Data sources, generation pipeline, demand composition                                                                                                                                                                                                                     |
 | [doc/REPRODUCING.md](doc/REPRODUCING.md)                   | Full reproduction guide for thesis results                                                                                                                                                                                                                     |
 | [study_results/README.md](study_results/README.md)         | Result files, analysis scripts and figure scripts behind the 2026 paper                     |
 | [doc/RESULTS_GUIDE.md](doc/RESULTS_GUIDE.md)               | What each generated figure/table means                                                                                                                                                                                                                         |

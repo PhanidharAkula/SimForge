@@ -526,7 +526,7 @@ def build_sumo_routes_xml(
     if not using_shared_routes:
         link_cost = {lk.id: free_flow_time_s(lk.length, lk.speed) for lk in graph.links}
         # Turn restrictions are a V5+ thing; older networks hand back an empty
-        # list, and then state-aware BFS is just plain BFS.
+        # list, and then the restriction-aware search is a plain fastest path.
         restrictions = parse_turn_restrictions(network_path)
         if restrictions:
             # Outgoing links per node, needed to expand the `only_*_turn` rules.

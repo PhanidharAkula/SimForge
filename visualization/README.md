@@ -58,8 +58,8 @@ Phase B = per-engine maps (`link_load`, `travel_time`, `congestion`).
 Phase C = cross-engine + event-level maps (`route_diversity`,
 `animated_flow`).
 
-All renderers are implemented and shipped on the `visualization`
-branch; the phasing is a historical grouping, not a status indicator.
+All renderers are implemented and shipped in `visualization/`; the
+phasing is a historical grouping, not a status indicator.
 
 ---
 
@@ -196,36 +196,34 @@ shapefiles already exist locally.
 
 ### Why SUMO and MATSim `link_load` look identical
 
-SimForge's fairness contract forces SUMO and MATSim to **use the same
-routes**, both adapters read SimForge's pre-routed link sequences via
-state-aware BFS:
+SimForge's fairness contract makes SUMO and MATSim **use the same
+routes**: both adapters read SimForge's shared pre-routed link sequences
+(the fastest at free flow, honouring turn restrictions):
 
 | Engine  | Route source                                                   | Mobsim job                  |
 | ------- | -------------------------------------------------------------- | --------------------------- |
-| SUMO    | SimForge BFS routes in `routes.rou.xml`                        | Queue dynamics + completion |
-| MATSim  | SimForge BFS routes in `<route type="links">` of plans.xml     | Qsim + completion           |
-| DTALite | Computes its own UE routes via Frank-Wolfe / column generation | Routing + flow assignment   |
+| SUMO    | SimForge shared routes in `routes.rou.xml`                     | Queue dynamics + completion |
+| MATSim  | SimForge shared routes in `<route type="links">` of plans.xml  | Qsim + completion           |
+| DTALite | Computes its own paths by static UE assignment (column generation) | Routing + flow assignment |
 
 So when `link_load` aggregates "which links appear in completed trip
 routes":
 
-- SUMO and MATSim render the **same** input route distribution (just
-  scaled by completion rate, SUMO drops some trips at congested-edge
-  insertion, MATSim never does)
-- DTALite renders its own UE-equilibrated routes, which spread flow
-  across alternative paths
+- SUMO and MATSim render the **same** input route distribution, scaled
+  by which trips each engine completes by the end time
+- DTALite renders its own assigned paths, which spread flow across
+  alternative paths
 
 **Visual implication**: SUMO and MATSim `link_load` maps look
 ~identical (same shape, slightly different intensity); DTALite looks
-distinctly different. This is **direct visual proof of the
-fair-comparison contract**, when routes are held constant, spatial
-traffic structure is identical, so any cross-engine travel-time
-difference is purely engine-internal mobsim behavior, not an input
-asymmetry.
+distinctly different. With routes held constant, the planned spatial
+traffic structure is identical, so a travel-time difference between
+SUMO and MATSim is not a routing difference: it comes from the engines'
+settings and from the engines themselves.
 
 The `route_diversity` map makes the same story explicit: links picked
-by all 3 engines are gray (the BFS consensus), links picked by only 1
-are red (the DTALite UE alternates).
+by all 3 engines are gray (the shared routes), links picked by only 1
+are red (DTALite's alternative paths).
 
 ### Why `animated_flow` shows "departure bursts"
 
@@ -282,9 +280,8 @@ Numerically:
 - chicago_200k_car (full day): **74 %** overlap
 
 This is correct behavior, not a bug, it reflects the symmetry of
-commute patterns once both AM and PM are included. Useful for thesis
-§3.3 as evidence the Phase 9c PM chain mechanism produces genuinely
-symmetric demand at the metro scale.
+commute patterns once both AM and PM are included: the Phase 9c PM chain
+mechanism produces symmetric demand at the metro scale.
 
 ---
 

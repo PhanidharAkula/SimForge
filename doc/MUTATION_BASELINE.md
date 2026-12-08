@@ -33,7 +33,7 @@ mutmut show <id>                      # inspect a surviving mutant
 
 The `runner` command is intentionally narrow (`test_feasibility` +
 `test_scc` only): mutmut re-invokes it once per generated mutant, so
-running the full 260-test suite per mutant would take over an hour.  The
+running the full 755-test suite per mutant would take hours.  The
 two targeted test files assert every observable contract of the two
 modules, so the coverage gap is small.
 

@@ -189,7 +189,7 @@ SUMO's TLS does.
   <module name="controler">
     <param name="outputDirectory" value="./output"/>
     <param name="firstIteration" value="0"/>
-    <param name="lastIteration" value="0"/>  <!-- Single iteration for comparison -->
+    <param name="lastIteration" value="0"/>  <!-- default: one pass on the shared routes -->
   </module>
 
   <module name="planCalcScore">
@@ -201,8 +201,8 @@ SUMO's TLS does.
 **Key Differences:**
 
 - MATSim typically runs multiple iterations with replanning
-- For fair comparison with SUMO, we run **single iteration** (`lastIteration=0`)
-- This disables replanning, making it closer to a single-pass simulation
+- By default SimForge runs **one pass** (`lastIteration=0`), so SUMO and MATSim drive the same routes and differ in how they move traffic and in their settings
+- The replanning options below (`iterations`, `strategies`, `max_plan_memory`, `innovation_off_fraction`) run MATSim iterated instead, as the 2026 paper's Section VI-B does
 
 **Per-run options** (runspec `engine_options`, see `MATSimConfig`):
 
@@ -268,7 +268,7 @@ matsim run config.xml
 
 1. Run both SUMO (mesoscopic) and MATSim on same scenario
 2. Extract travel times from both outputs
-3. Compute fidelity metrics:
+3. Compute consistency metrics between the two engines (not accuracy, as neither is compared with observed traffic):
    - RMSE of travel times
    - Distribution comparison (KS test)
    - Correlation coefficient

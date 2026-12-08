@@ -1,6 +1,6 @@
 # DTALite Adapter: Schema Mapping
 
-**Engine:** DTALite (CPU mesoscopic Dynamic Traffic Assignment)
+**Engine:** DTALite, run through `DTALiteClassic` in its static path-based user-equilibrium (`ue`) assignment mode
 **Distribution:** Bundled inside the [`path4gmns`](https://github.com/jdlph/Path4GMNS) Python package (`uv pip install path4gmns`)
 **Native binary:** `path4gmns/bin/DTALiteMM_{arm,x86}.dylib` (macOS) / `DTALiteMM.so` (Linux) / `DTALiteMM.dll` (Windows)
 **Mac runtime dep:** `libomp` (`brew install libomp`)
@@ -66,7 +66,7 @@
 DTALite's binary reads its assignment configuration from **two files**:
 
 1. **`settings.csv`**: the section-formatted CSV the C++ binary reads. SimForge writes:
-   - `[assignment]`: assignment_mode=ue, iteration counts, UE convergence
+   - `[assignment]`: assignment_mode=ue, five column-generation and five column-updating iterations (a fixed budget; DTALite's log reports no convergence gap, so results are those of this budget, not a demonstrated equilibrium)
    - `[agent_type]`: single auto agent (cars only, `p` = passenger). PCE pulled from `adapters/common/vehicle_types.CAR_PCE`. DTALite has no per-vehicle length parameter, link capacity expresses the storage equivalent of SUMO's `length + minGap` and MATSim's effective length, and `PCE = 1.0` keeps that equivalent.
    - `[link_type]`: Highway/Expressway, type_code=f
    - `[demand_period]`: single AM period (default 0700-0800, controlled by `DTALiteConfig`)
@@ -96,7 +96,7 @@ DTALite produces (in the run directory):
 | SimForge metric          | Source                                                              |
 |--------------------------|---------------------------------------------------------------------|
 | `trip_count`             | Sum of `volume` across all rows (vehicle-equivalents)               |
-| `completed_count`        | Sum of `volume` across rows with `travel_time > 0` (UE-converged)   |
+| `completed_count`        | Sum of `volume` across rows with `travel_time > 0` (assigned)       |
 | `mean_travel_time_s`     | volume-expanded mean of `travel_time × 60`                          |
 | `p95_travel_time_s`      | volume-expanded P95 of `travel_time × 60`                           |
 | `mean_distance_m`        | volume-expanded mean of `distance × 1000`                           |
@@ -111,11 +111,11 @@ DTALite produces (in the run directory):
 
 DTALite is fully deterministic:
 
-- The UE assignment algorithm (Method of Successive Averages or Frank-Wolfe) iterates in fixed order
+- The assignment iterates in fixed order
 - No atomic reductions, no GPU non-determinism
 - Same inputs → same outputs across runs
 
-SimForge expects R = 1.0 for DTALite on the reproducibility metric, matching SUMO mesoscopic and MATSim with `lastIteration=0`.
+DTALite takes no seed, so its seed-stability R is 1.0 by construction. (SUMO's R varies with its random speed factors, and MATSim's stays at or above 0.998 in the 2026 paper's runs.)
 
 ---
 

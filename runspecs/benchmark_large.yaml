@@ -16,22 +16,20 @@
 # benchmark_large_nyc_500k.sbatch) were Phase 13.2 wall-margin insurance
 # and have been deleted under Phase 14 — the umbrella is now sole.
 #
-# ⚠️ DTALite excluded at this tier (Phase 12.5 decision, 2026-05-03).
-#    The bundled path4gmns 0.10.0 DTALite C++ binary caps internal OpenMP
-#    at 4 threads regardless of OMP_NUM_THREADS / SLURM cpus-per-task.
-#    Extrapolating from la_50k_car observed ~25 h/seed:
-#      chicago_200k_car DTALite ≈ ~100 h/seed (5 seeds = 500 h cumulative)
-#      nyc_500k_car     DTALite ≈ ~250 h/seed (5 seeds = 1,250 h cumulative)
-#    Both structurally exceed any practical Pitzer walltime. Phase 14
-#    does NOT help DTALite — it computes its own routes via UE/SUE
-#    iteration, doesn't use pre-routed BFS. Documented as a path4gmns
-#    binary-side scalability ceiling in CHANGELOG Phase 12.5 and
-#    doc/chapters/results.md §5.7. Future work: replace bundled binary
-#    with a multi-thread DTALite build, or evaluate `path4gmns.find_ue`
-#    (pure-Python solver) — see CHANGELOG Phase 12.7.
+# DTALite is not in this runspec. It was left out in Phase 12.5
+#    (2026-05-03), when its la_50k_car runs on the v1 networks hit the
+#    wall-clock limit we had set and were extrapolated to ~100 and ~250 h
+#    per seed at these tiers. That extrapolation did not hold: on the
+#    car-only networks of v1.2.0, DTALite run with its published settings
+#    on one Cardinal node (four threads) finishes chicago_200k_car in
+#    473 s and nyc_500k_car in 52 min; its practical limit is memory
+#    (202 GB at nyc_500k_car). Those runs are in study_results/dtalite/.
 #
-# 📝 BFS-prep wall (Phase 14 canonical_routes cache + parallel BFS):
-#    Phase 14.4 hoisted BFS routing out of each adapter into a single
+# 📝 Routing-prep wall (Phase 14 canonical_routes cache + parallel routing;
+#    the timings below are for the v1 BFS routing. The current fastest-path
+#    pass takes 21 min at chicago_200k_car and 96 min at nyc_500k_car on
+#    23 workers):
+#    Phase 14.4 hoisted routing out of each adapter into a single
 #    multiprocessing.Pool pass per scenario, written to
 #    runs/<runspec>/<scenario>/.canonical_routes/ and consumed by both
 #    SUMO and MATSim adapters. Phase 14.12 collapsed MATSim's
@@ -52,8 +50,8 @@
 name: benchmark_large
 description: >
   SimForge large-tier benchmark — 200K and 500K trip scenarios for
-  supercomputer execution. SUMO + MATSim only; DTALite excluded due to
-  path4gmns 0.10.0 4-thread cap (CHANGELOG Phase 12.5).
+  supercomputer execution. SUMO + MATSim only (DTALite's runs at these
+  tiers are in study_results/dtalite/).
 output_dir: runs/benchmark_large
 
 runs:

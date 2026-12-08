@@ -1,6 +1,6 @@
 # SimForge Glossary
 
-Reference for the acronyms and domain terms that appear across the codebase, the thesis chapters, and this documentation set. Entries are alphabetised; cross-references use *italics*.
+Reference for the acronyms and domain terms that appear across the codebase and this documentation set. Entries are alphabetised; cross-references use *italics*.
 
 ---
 
@@ -26,7 +26,7 @@ A *coverage diagnostic* class flagged when an `(engine, mode)` cell is present i
 The simulator-agnostic intermediate representation defined in `canonical/schema/`. A scenario bundle consists of `network.xml`, `demand.csv`, `signals.xml`, `config.xml`, and `manifest.xml`. Documented in `doc/SCENARIO_GENERATION.md`.
 
 ### Census tract
-A US Census Bureau geographic unit of ~4,000 residents. SimForge uses *PUMS* tract-level demographic and commute data to calibrate trip origins and travel-time targets. On the *visualization* branch, the Cartographic Boundary 2024 (500k resolution) tract polygons are used directly as the `od_*` and `travel_time` choropleth geometry, see *Choropleth*.
+A US Census Bureau geographic unit of ~4,000 residents. The *visualization* component uses the Cartographic Boundary 2024 (500k resolution) tract polygons directly as the `od_*` and `travel_time` choropleth geometry, see *Choropleth*.
 
 ### Choropleth
 A thematic map style in which a scalar value (here: per-tract trip count or per-tract mean travel time) is rendered as a fill color on a pre-defined polygon (here: a US Census tract). SimForge's `od_origins` / `od_destinations` / `travel_time` renderers all use the choropleth style with a CityScape-derived 100-step blue→red log palette (origin/destination density) or `RdYlGn_r` (travel time). Light gray (`#dddddd`) marks tracts with no demand. Implementation: `visualization/render/od_choropleth.py` and `visualization/render/travel_time.py`.
@@ -42,23 +42,23 @@ The audit emitted by `evaluation/analyze_benchmark.py` that flags three classes 
 ## D
 
 ### `dest_source`
-Provenance column on `demand.csv` with values `schedule` (cityscape PUMS-derived workplace) or `gravity` (commute-calibrated gravity-model fallback). Logged for downstream split analysis. See `canonical/schema/demand_v0.md`.
+Provenance column on `demand.csv` with values `schedule` (cityscape PUMS-derived workplace) or `gravity` (gravity-model fallback with commute-time distance decay). Logged for downstream split analysis. See `canonical/schema/demand_v0.md`.
 
 ### Determinism (byte-identical)
-Property tested by `tests/test_adapter_determinism.py`: two adapter runs with the same input bundle and the same seed produce byte-identical output files. Distinct from *reproducibility*, which is a statistical property of the simulator output itself.
+Property tested by `tests/test_adapter_determinism.py`: two adapter runs with the same input bundle and the same seed produce byte-identical output files. Distinct from *seed stability* (the R-score), which measures how an engine's mean travel time varies over its own seeds.
 
 ### DTALite
-A C++ open-source mesoscopic Dynamic Traffic Assignment (DTA) engine bundled inside the [`path4gmns`](https://github.com/jdlph/Path4GMNS) Python package (Apache 2.0). Serves as SimForge's third primary engine after LPSim was abandoned (see *LPSim* below). The adapter at `adapters/dtalite/` translates the canonical bundle into the GMNS open standard (`node.csv` / `link.csv` / `demand.csv` + `settings.{csv,yml}`). Runs on Mac (arm64/x86_64), Linux x86_64, and Windows; on Mac the bundled binary needs `brew install libomp`. Selected for its (1) bounded integration cost (pre-built binary, working CMake), (2) paradigm-spread value (DTA equilibrium is distinct from SUMO microscopic and MATSim queue-based), and (3) GMNS open-standard input format reinforcing SimForge's reproducibility framing. Pin: `lib/dtalite/manifest.json`. Selection rationale: [`doc/engines/THIRD_ENGINE_OPTIONS.md`](engines/THIRD_ENGINE_OPTIONS.md).
+A C++ open-source traffic assignment engine bundled inside the [`path4gmns`](https://github.com/jdlph/Path4GMNS) Python package (Apache 2.0). Serves as SimForge's third primary engine after LPSim was abandoned (see *LPSim* below). SimForge runs it through `DTALiteClassic` in its static path-based user-equilibrium assignment mode over one demand period, with a fixed budget of five column-generation and five column-updating iterations; it computes its own paths rather than driving the shared routes. The adapter at `adapters/dtalite/` translates the canonical bundle into the GMNS open standard (`node.csv` / `link.csv` / `demand.csv` + `settings.{csv,yml}`). Runs on Mac (arm64/x86_64), Linux x86_64, and Windows; on Mac the bundled binary needs `brew install libomp`. Selected for its (1) bounded integration cost (pre-built binary, working CMake), (2) a different modeling approach from SUMO's and MATSim's queue simulations (path-based user-equilibrium assignment), and (3) GMNS open-standard input format reinforcing SimForge's reproducibility framing. Pin: `lib/dtalite/manifest.json`. Selection rationale: [`doc/engines/THIRD_ENGINE_OPTIONS.md`](engines/THIRD_ENGINE_OPTIONS.md).
 
 ---
 
 ## F
 
 ### Feasibility report
-A `feasibility_report.json` sidecar written next to every adapter's output. Records the *SCC*-derived feasible-trip set and any drops the adapter applied. Used as the audit trail proving every engine in a *RunSpec* received the same input set.
+A `feasibility_report.json` sidecar written next to every adapter's output. Records the *SCC*-derived feasible-trip set and any drops the adapter applied. The audit uses it to check that every engine in a *RunSpec* received the same trip set.
 
-### Fidelity
-The dimension of evaluation that compares simulator outputs against each other or against ground truth. Measured by *RMSE*, *GEH*, and *KS statistic*. See `evaluation/metrics/fidelity.py`.
+### Fidelity (module name)
+Historical name of `evaluation/metrics/fidelity.py`, which computes *RMSE*, *GEH*, and the *KS statistic*. SimForge uses them to measure consistency between engines, not accuracy: no engine here is compared with observed traffic.
 
 ---
 
@@ -68,7 +68,7 @@ The dimension of evaluation that compares simulator outputs against each other o
 An earlier departure-time model: `departure ∼ N(horizon_midpoint, σ = (end-start)/6)`. Replaced by per-person empirical departures from PUMS `JWMNP`. See `HBW_AM` for the current formula.
 
 ### GEH (Geoffrey E. Havers statistic)
-A traffic-engineering goodness-of-fit metric, $\text{GEH} = \sqrt{\frac{2(M - C)^2}{M + C}}$, where $M$ is the modelled volume and $C$ is the observed count. Acceptance criterion: ≥ 85 % of links with $\text{GEH} < 5.0$. Implementation: `evaluation/metrics/fidelity.py:compute_geh`.
+A traffic-engineering goodness-of-fit metric, $\text{GEH} = \sqrt{\frac{2(M - C)^2}{M + C}}$, where $M$ is the modelled volume and $C$ is the observed count. Acceptance criterion: ≥ 85 % of links with $\text{GEH} < 5.0$. SimForge applies it between two engines' link counts, derived from the shared routes of completed trips, so it shows agreement in which trips complete, not in observed flows. Implementation: `evaluation/metrics/fidelity.py:compute_geh`.
 
 ### Geofabrik
 A long-running provider of *OSM* data extracts at continent, country, and state/region granularity (<https://download.geofabrik.de/>). SimForge pins specific Geofabrik state-level `.osm.pbf` snapshots in `osm_data/manifest.json` and verifies them by SHA-256 + MD5 on download. Anyone fetching the published URL and matching the manifest hash is working with bit-identical network input.
@@ -100,14 +100,14 @@ Purpose labels for the *continuation leg* of an HBSchool chain. `HBW_AM_chained`
 US Census variable for "Travel time to work, in minutes". Used directly as the per-person commute duration: `departure_s = arrival_time_s − commute_min × 60`.
 
 ### JWTRNS
-US Census variable for "Means of transportation to work". Drives mode assignment in census-calibrated demand generation. The SimForge mapping matches cityscape's Schedule-generator branch enum (`model_gen/ScheduleGenerator.h:211-233`): codes 1, 7, 8, 12 → `car`; 2-6 → `transit`; 9 → `bike`; 10 → `walk`; 11 (WFH) → `home` (excluded).
+US Census variable for "Means of transportation to work". Drives mode assignment in census-based demand generation. The SimForge mapping matches cityscape's Schedule-generator branch enum (`model_gen/ScheduleGenerator.h:211-233`): codes 1, 7, 8, 12 → `car`; 2-6 → `transit`; 9 → `bike`; 10 → `walk`; 11 (WFH) → `home` (excluded).
 
 ---
 
 ## K
 
 ### Krauss model
-The default car-following model used by SUMO microscopic. A modified Gipps formulation with a stochastic sigma parameter that produces small run-to-run variance (visible as the SUMO micro R-score being slightly below 1.0; see Table 5.2).
+The default car-following model used by SUMO microscopic. A modified Gipps formulation with a stochastic sigma parameter that produces small run-to-run variance (visible as the SUMO micro R-score being slightly below 1.0 in the thesis study's Table 5.2).
 
 ### KS statistic (Kolmogorov–Smirnov)
 A non-parametric statistic measuring the largest gap between two empirical distributions: $D = \sup_x |F_1(x) - F_2(x)|$. SimForge applies it to travel-time distributions across simulators. Implementation: `evaluation/metrics/fidelity.py:compute_ks_statistic`.
@@ -133,10 +133,10 @@ A GPU-accelerated mesoscopic traffic simulator ([Xuan-1998/LPSim](https://github
 `manifest.xml` inside a canonical scenario bundle. Lists every artefact in the bundle along with its SHA-256 hash, used by `pipeline/validation/validate_bundle.py` to detect tampered or partially-generated bundles.
 
 ### MATSim
-Multi-Agent Transport Simulation; an activity-based, event-driven, queue-mobsim simulator written in Java. SimForge bundles MATSim 15.0 and runs it in single-iteration mode (`lastIteration = 0`) for reproducibility.
+Multi-Agent Transport Simulation; an activity-based, event-driven, queue-mobsim simulator written in Java. SimForge bundles MATSim 15.0 and by default runs one pass of its mobility simulation (`lastIteration = 0`), so SUMO and MATSim drive the same routes; the replanning options run it iterated instead.
 
 ### Mesoscopic (meso)
-A simulation paradigm that aggregates per-vehicle behaviour into per-link queue dynamics. Faster than *microscopic* but does not capture intersection-level delays. SUMO meso, MATSim, and DTALite are all mesoscopic. DTALite uses an iterative Dynamic Traffic Assignment formulation rather than a one-shot queue simulation. SimForge's cross-engine fairness comparisons run at meso because it's the only paradigm all three engines support. Full treatment: [`doc/SIMULATION_PARADIGMS.md`](SIMULATION_PARADIGMS.md).
+A simulation paradigm that aggregates per-vehicle behaviour into per-link queue dynamics. Faster than *microscopic* but does not capture intersection-level delays. SUMO meso and MATSim's QSim are both queue-based traffic-flow models, and SimForge's SUMO-versus-MATSim comparisons run SUMO in meso. DTALite, as SimForge runs it, is a static assignment rather than a within-day simulation, so its travel times answer a different question. Full treatment: [`doc/SIMULATION_PARADIGMS.md`](SIMULATION_PARADIGMS.md).
 
 ### Microscopic (micro)
 A simulation paradigm that models each vehicle individually with car-following and lane-changing dynamics. Higher fidelity at the cost of order-of-magnitude longer runtime. SUMO micro is the only microscopic engine in the canonical *RunSpec*; runs as a within-engine resolution comparison on smaller bundles (chicago_1k_car, nyc_10k_car) since MATSim and DTALite are meso-only. Full treatment: [`doc/SIMULATION_PARADIGMS.md`](SIMULATION_PARADIGMS.md).
@@ -147,15 +147,9 @@ Cityscape's PUMS-based population synthesizer. Produces flat-text `<city>_model.
 ### `movement.csv`
 GMNS-conformant turn-restriction file emitted by the DTALite adapter alongside `node.csv` / `link.csv` / `demand.csv`. Each row records a forbidden movement at a node (capacity = 0, penalty = 99999). path4gmns 0.10.0 does not natively ingest movement.csv, included as a *documentary* artefact for downstream tooling. See the cross-engine asymmetry note in `pipeline/network/turn_restrictions.py`.
 
-### MUTCD
-Manual on Uniform Traffic Control Devices, the US federal standard for traffic signal phasing. SimForge's signal-inference pipeline (`pipeline/signals/`) targets MUTCD-compatible phase timings inferred from intersection geometry.
-
 ---
 
 ## N
-
-### NEMA
-National Electrical Manufacturers Association. NEMA TS 1/2 defines the standard 8-phase ring-and-barrier signal controller layout used by SimForge's signal generator.
 
 ### NHB (Non-Home-Based)
 Standard 4-step transportation-planning prefix for trips with neither end at home (e.g. work → lunch → work, shop → bank). SimForge currently emits **no** NHB trips, cityscape's modelgen schedule has only home-anchored activities (workplace at 8 AM, home return at 17:00). See *HB* for the contrast and `doc/MODELGEN_AND_MODES.md` §"Realism gaps" for the data-source rationale.
@@ -187,7 +181,7 @@ The OSM project's binary serialization of map data (file extension `.osm.pbf`). 
 A US Census Bureau geographic unit of ~100,000 residents (2,378 in the contiguous US). PUMAs are the spatial granularity at which *PUMS* records are released, every PUMS person record carries a PUMA code that identifies their general area without revealing exact address. *Cityscape* ModelGen uses the IPUMS-distributed PUMA shapefiles to spatially join PUMS records to OSM regions. Source: <https://usa.ipums.org/usa/volii/2010pumas.shtml>. Cited via `ipums_puma` in the bibliography.
 
 ### PUMS (Public Use Microdata Sample)
-The US Census Bureau dataset of de-identified individual-level census records (American Community Survey 5-year file). SimForge uses PUMS columns *JWMNP* (commute time) and *JWTRNS* (commute mode) to calibrate demand. Default since the census-calibrated demand became the framework default; pass `--synthetic` to fall back to the gravity model. Cited via `uscensus_pums` in the bibliography.
+The US Census Bureau dataset of de-identified individual-level census records (American Community Survey 5-year file). SimForge uses PUMS columns *JWMNP* (commute time) and *JWTRNS* (commute mode) to build census-based demand, the framework default; pass `--synthetic` to fall back to the gravity model. The demand is synthetic and not calibrated to observed travel. Cited via `uscensus_pums` in the bibliography.
 
 ### pyosmium
 Python bindings for `libosmium` (PyPI package `osmium`, `>=4.0` in `requirements.txt`). SimForge uses `pyosmium.FileProcessor().with_locations()` + `BackReferenceWriter` in `pipeline/network/load_network_from_pbf.py` to extract a bbox-clipped `.osm.xml` slice from a state-level *PBF* without materialising the whole file in memory.
@@ -203,11 +197,11 @@ A GPU-accelerated SUMO variant. Originally considered as one of five candidate e
 
 ## R
 
-### Reproducibility (R-score)
-The cross-seed consistency metric, $R = 1 - \sigma/\mu$, where $\sigma$ is the standard deviation and $\mu$ is the mean of mean-travel-time across repeats with different seeds. Rated Excellent (≥ 0.95), Good (0.90 – 0.95), Moderate (0.80 – 0.90), or Poor (< 0.80). Implementation: `evaluation/metrics/reproducibility.py:compute_reproducibility_index`.
+### R-score (seed stability)
+The seed-stability metric (the code calls it the reproducibility index), $R = 1 - \sigma/\mu$, where $\sigma$ is the standard deviation and $\mu$ is the mean of mean-travel-time across repeats with different seeds. Rated Excellent (≥ 0.95), Good (0.90-0.95), Moderate (0.80-0.90), or Poor (< 0.80). R = 1 means the same mean, not identical trips; byte-level reproducibility is checked separately (see *Determinism*). Implementation: `evaluation/metrics/reproducibility.py:compute_reproducibility_index`.
 
 ### RMSE (Root Mean Square Error)
-$\text{RMSE} = \sqrt{\frac{1}{n}\sum (y_i - \hat{y}_i)^2}$. Used to compare a simulator's trip-level output against another simulator (cross-engine) or against ground-truth observations (where available). Implementation: `evaluation/metrics/fidelity.py:compute_rmse`.
+$\text{RMSE} = \sqrt{\frac{1}{n}\sum (y_i - \hat{y}_i)^2}$. Used to compare a simulator's trip-level output against another simulator (cross-engine); SimForge has no ground-truth observations in scope. Implementation: `evaluation/metrics/fidelity.py:compute_rmse`.
 
 ### RunSpec
 The YAML configuration consumed by `execution/run_benchmark.py`. Declares the matrix of `(scenario × engine × mode)` cells, the seed list, and the repeat count. Canonical example: `runspecs/benchmark_small.yaml`.
@@ -220,7 +214,7 @@ The YAML configuration consumed by `execution/run_benchmark.py`. Declares the ma
 A maximal subgraph in which every node is reachable from every other node. SimForge computes the largest SCC of each scenario network with iterative Kosaraju (`pipeline/network/scc.py`) and rejects any trip whose origin or destination falls outside it. This guarantees every engine in a *RunSpec* receives the same routable trip set, recorded in `feasibility_report.json`.
 
 ### Signals
-Traffic signal timing plans, written to `signals.xml` in a scenario bundle. Inferred from OSM intersection geometry by `pipeline/signals/`.
+Traffic signal plans, written to `signals.xml` in a scenario bundle by `pipeline/signals/`: one placeholder fixed-time 2-phase 90 s controller at each node OSM tags as `highway=traffic_signals`. The bundle validates them, but the current adapters do not simulate signals (every junction runs unsignalized).
 
 ### SimForge
 The framework documented by this repository, the cross-simulator benchmarking harness, the *canonical schema*, the adapters, and the evaluation tooling.
@@ -245,16 +239,16 @@ A sequence of related trips by the same person (e.g. home → school → work). 
 Categorical label on each `demand.csv` row indicating the role of the trip in a traveler's day. The census generator emits one of six labels: `HBW_AM`, `HBW_PM`, `HBSchool_AM`, `HBSchool_PM`, `HBW_AM_chained`, `HBW_PM_chained`. Adapters ignore the column; `evaluation/audit_fairness.py` Q5 and `evaluation/analyze_benchmark.py` use it for breakdown reporting. See `canonical/schema/demand_v0.md` and the *HB* / *NHB* entries.
 
 ### Turn restriction
-An OSM `type=restriction via=node` relation extracted to the `<turn_restrictions>` block in `network.xml`. Each entry records `from_link`, `via_node`, `to_link`, and the restriction kind (`no_left_turn`, `no_u_turn`, `only_straight_on`, …). SUMO and MATSim adapters enforce them via state-aware BFS pre-routing (`pipeline/network/turn_restrictions.shortest_path_with_restrictions`). DTALite emits a sibling GMNS-conformant `movement.csv` but path4gmns 0.10.0 does not natively ingest it, documented cross-engine asymmetry. See `canonical/schema/network_v0.md` and `doc/MODELGEN_AND_MODES.md` §"Cross-engine asymmetry".
+An OSM `type=restriction via=node` relation extracted to the `<turn_restrictions>` block in `network.xml`. Each entry records `from_link`, `via_node`, `to_link`, and the restriction kind (`no_left_turn`, `no_u_turn`, `only_straight_on`, …). SUMO and MATSim drive shared routes that respect them, computed by a turn-restriction-aware fastest-path search (`pipeline/network/routing.fastest_path_with_restrictions`; the earlier breadth-first `turn_restrictions.shortest_path_with_restrictions` remains available as the `bfs` option). DTALite emits a sibling GMNS-conformant `movement.csv` but path4gmns 0.10.0 does not natively ingest it, documented cross-engine asymmetry. See `canonical/schema/network_v0.md` and `doc/MODELGEN_AND_MODES.md` §"Cross-engine asymmetry".
 
 ### TIGER/Line PRISECROADS
-US Census Bureau Topologically Integrated Geographic Encoding and Referencing roads dataset, *PRImary and SECondary ROADS*. Public-domain shapefiles at `tl_2024_<state_fips>_prisecroads.{shp,shx,dbf}`, cached under `cache/tiger/<fips>/` by `python -m tools.download_tiger_roads`. Used by the *visualization* branch as the roads basemap underneath the `od_*` and `travel_time` choropleths (renders cleaner than the canonical SimForge network for cartographic context).
+US Census Bureau Topologically Integrated Geographic Encoding and Referencing roads dataset, *PRImary and SECondary ROADS*. Public-domain shapefiles at `tl_2024_<state_fips>_prisecroads.{shp,shx,dbf}`, cached under `cache/tiger/<fips>/` by `python -m tools.download_tiger_roads`. Used by the *visualization* component as the roads basemap underneath the `od_*` and `travel_time` choropleths (renders cleaner than the canonical SimForge network for cartographic context).
 
 ### TraCI
 SUMO's Traffic Control Interface, a TCP socket protocol for runtime interaction with a running SUMO instance. SimForge does **not** use TraCI; all SUMO adapter interaction is file-based (input XMLs in, `tripinfo.xml` and `statistics.xml` out) for byte-deterministic execution.
 
 ### tripinfo.xml
-SUMO's per-trip output XML, parsed by `evaluation/metrics/travel_time.py:parse_sumo_tripinfo` to extract mean travel time, P95, and trip count. On the *visualization* branch, `visualization/data/results.py:load_sumo_links` also reads this file to derive per-link volumes for `link_load` / `travel_time` rendering.
+SUMO's per-trip output XML, parsed by `evaluation/metrics/travel_time.py:parse_sumo_tripinfo` to extract mean travel time, P95, and trip count. In the *visualization* component, `visualization/data/results.py:load_sumo_links` also reads this file to derive per-link volumes for `link_load` / `travel_time` rendering.
 
 ---
 
@@ -271,4 +265,4 @@ Standalone, opt-in module under `visualization/`. Renders seven map types from c
 
 ---
 
-*Cross-reference: see `doc/RESULTS_GUIDE.md` for how each term shows up in the analysis output, `doc/SCENARIO_GENERATION.md` for canonical-schema details, and the thesis methods chapter for the formal definitions.*
+*Cross-reference: see `doc/RESULTS_GUIDE.md` for how each term shows up in the analysis output, `doc/SCENARIO_GENERATION.md` for canonical-schema details.*

@@ -15,7 +15,7 @@ network.xml  ───┬──►  nodes.nod.xml
 
 demand.csv   ──────►  routes.rou.xml ──►  connections.con.xml (route moves, into netconvert)
 
-signals.xml  ──────►  (embedded in net.net.xml)
+signals.xml  ──────►  (not used: every node is typed priority, no signal programs)
 
 config.xml   ──────►  toy.sumocfg
 ```
@@ -93,7 +93,6 @@ This generates:
 - Junction geometry and connections
 - Lane-level detail
 - Internal edges for turning movements
-- Traffic light programs (from signals.xml)
 
 ---
 
@@ -198,7 +197,7 @@ single value). Both adapters thus pack vehicles identically into queues.
 | `phase/@duration_s`        | `phase/@duration` | Direct copy                   |
 | `phase/@state`             | `phase/@state`    | Direct copy (SUMO convention) |
 
-**Note:** Currently, signals are not yet fully integrated into the netconvert pipeline. The adapter parses them for summary purposes, but full TLS generation is planned for a future version.
+**Note:** The table above is the planned mapping; it is not implemented. The adapter reads `signals.xml` only to report whether a bundle has signals, writes every node as `type="priority"`, and generates no traffic-light programs, so SUMO runs every junction unsignalized (as MATSim does).
 
 **State encoding (SUMO convention):**
 
@@ -305,9 +304,9 @@ diff out/run1/routes.rou.xml out/run2/routes.rou.xml
 
 ## Limitations (v0)
 
-1. **Signals:** Placement is OSM-grounded (V5+ Phase 6), but timing is a fixed-time 2-phase 90 s placeholder, not real coordinated timing.
+1. **Signals:** Not simulated. Placement in `signals.xml` is OSM-grounded (V5+ Phase 6) with a fixed-time 2-phase 90 s placeholder timing, but the adapter generates no traffic-light programs.
 2. **Vehicle types:** All vehicles use the canonical `simforge_car` vType (V11+; pre-V11 used SUMO's implicit `DEFAULT_VEHTYPE`). Within-bucket heterogeneity (taxis, motorcycles, trucks, carpools, all collapsed into the `car` JWTRNS bucket) is not modeled, every car-bucket trip simulates as the same sedan. See `doc/SCENARIO_GENERATION.md` §"Vehicle-type realism" for the V12 improvement path.
-3. **Turn restrictions:** Enforced via state-aware pre-routing (V5+ Phase 7), see "Route Computation" above. Restrictions that fully wall off an SCC-feasible trip cause a fall-back to unrestricted routing (rare).
+3. **Turn restrictions:** Enforced via the shared turn-restriction-aware pre-routing (V5+ Phase 7; fastest path since 2026-10), see "Route Computation" above. Restrictions that fully wall off an SCC-feasible trip cause a fall-back to unrestricted routing (rare).
 4. **Trip chains:** V5+ Phase 9b/9c emits HBSchool chains as two separate `<vehicle>` rows; SUMO models them as independent vehicles, so chain agency is not preserved at simulation time.
 5. **Multi-modal:** Only `car` mode supported (transit/bike/walk rows are filtered out by `feasibility.py` before reaching the SUMO writer).
 6. **Large networks:** pre-routing in Python takes hours at the 200K and 500K tiers; the routes are cached per scenario.

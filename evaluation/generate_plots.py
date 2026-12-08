@@ -900,9 +900,9 @@ def plot_wall_vs_engine(results_paths: list[Path],
                         output_dir: Path) -> Optional[Path]:
     """Per-cell stacked bar: the engine subprocess on the bottom, adapter
     prep and output parsing on top. Shows where the time really goes once
-    the wall/engine split landed in Phase 11.6. Chapter 5's runtime tables
-    quote only the engine portion, but for large scenarios the adapter prep
-    (per-trip BFS routing) dominates.
+    the wall/engine split landed in Phase 11.6. The thesis study's Chapter 5
+    runtime tables quote only the engine portion, but for large scenarios the
+    adapter prep (per-trip routing) dominates.
 
     Skipped when no run carries the newer ``cell_wall_s`` / ``engine_wall_s``
     fields (pre-Phase 11.6 result files).
@@ -973,7 +973,7 @@ def plot_wall_vs_engine(results_paths: list[Path],
 
     fig.suptitle('Per-Cell Wall Time Breakdown: '
                  'Engine Subprocess vs Adapter Prep\n'
-                 '(adapter prep = per-trip BFS routing + canonical→engine conversion)',
+                 '(adapter prep = per-trip routing + canonical→engine conversion)',
                  fontweight='bold', y=1.02)
     plt.tight_layout()
     return _save("fig_5_10_wall_vs_engine", output_dir)

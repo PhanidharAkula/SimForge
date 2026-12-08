@@ -8,6 +8,17 @@ Commit hashes quoted in older entries predate the consolidation of all developme
 
 ## [Unreleased]
 
+## [1.2.6], 2026-12-07
+
+### Documentation brought in line with the current code and the 2026 study (2026-12-07)
+
+- **`README.md`.** Highlights, components, simulators and metrics describe the current release: DTALite as a static path-based user-equilibrium assignment, MATSim with one pass by default and optional replanning, the audit as an input check rather than proof of equivalent engines, RMSE/GEH/KS as consistency between engines, R as seed stability, byte-level reproducibility scoped to the platforms tested, and the census demand as synthetic and not calibrated to observed travel. The unsupported "70-72 % demand realism" figure is removed.
+- **`LICENSE`.** Replaced with the verbatim Apache License 2.0 text; sections 6 and 9 had been reworded.
+- **`CONTRIBUTING.md`, `SETUP.md`, `TESTING.md`, `help.py`.** Current test counts (755, fast run 607 passed and 148 skipped), the real repository URL, the adapter contract's function names, routing described as fastest-path, no claim that continuous integration runs the tests, and the arm64 netconvert note updated for SUMO 1.26.0.
+- **`doc/`.** `REPRODUCING.md`, `RESULTS_GUIDE.md` and `SIMULATION_PARADIGMS.md` separate the thesis study (v1.0 code) from the current release and point to `study_results/` for the paper; stale expected results, mislabeled runtime figures and withdrawn explanations are removed. `ARCHITECTURE.md`, `GLOSSARY.md` and the schema and adapter mapping docs state that signals are validated but not simulated (the SUMO adapter writes no traffic-light programs), and drop the MUTCD/NEMA entries, which described features SimForge does not have. `SCENARIO_GENERATION.md` describes the schedule and gravity paths, gives current signal counts, and drops the unmeasured realism scores. `DATA_MANAGEMENT.md` and `MODELGEN_AND_MODES.md` no longer claim small-cell suppression or departure jitter that the code does not apply. `engines/ENGINE_COMPARISON.md` is rewritten as an engine reference; `EXPERIMENT_LOG.md` is marked as a historical record. `CONTAINER_USAGE.md`, `LICENSING.md`, `PITZER.md` and the other guides name the pinned image, current licenses and archive.
+- **`visualization/README.md`.** The component ships on `release`; route descriptions use the shared fastest-path routes.
+- **Code comments, docstrings and runspec notes.** No behavior change. Routing is described as the shared fastest-path search (BFS only as the v1 option), DTALite as a static assignment with a fixed iteration budget and no reported convergence gap (replacing "UE under a 1% gap"), the census demand as census-based and not calibrated, R as seed stability, and the RMSE/GEH/KS module as consistency between engines. The `benchmark_large.yaml` and `benchmark_small.sbatch` notes no longer blame DTALite's absence on a thread cap: on the v1.2.0 networks it finishes every tier, with memory as its limit. The architecture-figure generator notes that its paradigm-spread figure shows the thesis study's withdrawn interpretation.
+
 ## [1.2.5], 2026-12-02
 
 ### Test count in the documentation (2026-12-02)

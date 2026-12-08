@@ -7,6 +7,13 @@ two-paradigm-spread synthesis.
 
 Output: doc/figures/fig_{1_1,3_1,3_6,3_8,6_1}_*.png (300 dpi PNG).
 
+Historical note: these figures belong to the thesis study (v1.0 code). The
+paradigm-spread figure (F9) shows that study's interpretation, which the
+2026 paper withdrew: after the reruns with car-only networks, fastest-path
+routes and one end time, insertion refusal is not the main cause of SUMO's
+lower completion, and with one engine per paradigm the remaining difference
+is reported as an engine effect, not a paradigm effect.
+
 Layout discipline notes (rewrite 2026-05-20 after first-pass review):
 - All container boxes use a clearly-positioned title ABOVE the content area,
   never overlapping inner boxes.

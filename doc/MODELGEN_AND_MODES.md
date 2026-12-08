@@ -64,27 +64,13 @@ cityscape merges four real-world sources into the flat-text model
 The file format and per-line schema are documented in
 `pipeline/demand/parse_model_file.py` lines 1–46.
 
-### TAZ ≥10 trip suppression (upstream Census aggregation)
+### Disclosure protection
 
-SimForge suppresses any TAZ cell with fewer than 10 trips, as a
-residual re-identification safeguard. In
-practice this suppression is **already enforced upstream by the US
-Census Bureau** as part of PUMS's Public Use threshold: PUMS records
-are released only for PUMAs of ≥100,000 population, and individual
-microdata cells with fewer than 10 persons are suppressed before
-release. The cityscape ModelGen synthesizer ingests these
-already-aggregated PUMS records verbatim, and SimForge's demand
-generator consumes ModelGen output directly, so the threshold is
-honored without SimForge needing to apply an additional filter at
-`demand.csv`-emit time.
-
-Operationally, every `(origin_node, destination_node)` pair in
-SimForge's generated demand traces back to an aggregate PUMS cell that
-already satisfies the ≥10 threshold. The cross-engine fairness
-contract (`audit_fairness.py` Q1) verifies trip-set identity across
-adapters but does not need to verify cell-suppression; that property
-is inherited from PUMS. See `doc/DATA_MANAGEMENT.md` §2 for the
-data-management policy that frames this commitment.
+SimForge applies no small-cell suppression of its own. Its demand comes
+from cityscape ModelGen output built on PUMS records, which the US Census
+Bureau releases only for PUMAs of at least 100,000 people and after its
+own disclosure-avoidance processing; SimForge's trips are synthetic
+agents placed on network nodes, not survey records.
 
 ---
 
@@ -329,7 +315,7 @@ bucket maps cleanly onto how a road simulator models a person's trip:
 
 So the collapse maps **commute mode** → **simulator infrastructure**. It's
 the right granularity if the research question is "how congested are the
-roads?", which is the canonical SimForge thesis question. For sub-mode
+roads?", which is the question SimForge's comparisons address. For sub-mode
 questions (taxi vs private car, bus vs rail) the collapse loses information,
 see §8 below.
 
@@ -617,7 +603,7 @@ blockers:
 
 ### Future-work pathways
 
-If a future thesis chapter or research extension wanted sub-mode
+If a future research extension wanted sub-mode
 disaggregation:
 
 - **Phase A (additive, no behavior change):** preserve the original
@@ -638,10 +624,9 @@ disaggregation:
 
 - **Phase C (full multi-modal):** wire up SUMO PT (busStops, ptlines,
   personFlow), MATSim's transit-routing module, etc. This is a
-  thesis-extension or a different project entirely.
+  research extension or a different project entirely.
 
-For the current Version_5 / thesis-defense scope, none of these are on
-the critical path. The §7 fixes make the existing 4-bucket `car`
+None of these are in SimForge's current scope. The §7 fixes make the existing 4-bucket `car`
 numbers honest, which is what the cross-engine fairness audit needs.
 
 ---
@@ -655,9 +640,9 @@ its native idiom:
 
 | Engine   | Mechanism                                                       | Actively enforced? |
 |----------|-----------------------------------------------------------------|--------------------|
-| SUMO     | State-aware BFS pre-route → SUMO drives the prescribed `<route>` | ✅                 |
-| MATSim   | Same state-aware BFS pre-route → MATSim drives the prescribed `<route type="links">` inside `<leg>` | ✅                 |
-| DTALite  | GMNS `movement.csv` emitted with `capacity=0` per restriction    | ❌ (path4gmns 0.10.0 doesn't ingest movement.csv) |
+| SUMO     | Shared turn-restriction-aware fastest-path pre-route (breadth-first before v1.2.0) → SUMO drives the prescribed `<route>` | ✅                 |
+| MATSim   | The same shared pre-route → MATSim drives the prescribed `<route type="links">` inside `<leg>` | ✅                 |
+| DTALite  | GMNS `movement.csv` emitted with `capacity=0` per restriction    | ❌ (path4gmns 0.10.0 doesn't ingest movement.csv; 1.8 to 23.7% of DTALite's vehicles, by tier, take a banned turn) |
 
 ### What this means for the cross-engine audit
 
@@ -671,10 +656,12 @@ this asymmetry:
 - **Q4** (cross-engine TT comparison): the comparability *details*
   shifted in two opposing directions:
   - **Tightened** within SUMO ↔ MATSim: both engines now drive the
-    same restriction-respecting path. Their TT difference reflects
-    *only physics* (mesoscopic queue dynamics, signal phasing,
-    spawn timing). Pre-V5 each engine routed independently and
-    could pick different paths.
+    same restriction-respecting path, so routing is no longer an
+    explanation for their travel-time difference. What remains comes
+    from their settings (speed variation, capacity, the stuck-vehicle
+    rule, output definitions) and from the engines themselves; no
+    signals are simulated. Pre-V5 each engine routed independently
+    and could pick different paths.
   - **Loosened** between SUMO/MATSim ↔ DTALite on individual trips
     where DTALite's UE picks a route that crosses a forbidden
     movement (e.g., a "no left turn" intersection). Pre-V5 all
@@ -685,21 +672,19 @@ this asymmetry:
 
 Three options were considered:
 
-1. **Document and ship** (this V5 choice). Clear realism gain in two
-   engines; documented limitation in the third. Honest framing for
-   the thesis: *"SimForge respects OSM turn restrictions in SUMO and
-   MATSim; DTALite's UE-paradigm comparison receives the same data
-   in GMNS movement.csv form for downstream use, but path4gmns 0.10.0
-   does not yet ingest it."*
+1. **Document and ship** (this V5 choice). Restrictions are respected in
+   two engines and documented as a limitation in the third:
+   *"SimForge respects OSM turn restrictions in SUMO and MATSim;
+   DTALite receives the same data in GMNS movement.csv form for
+   downstream use, but path4gmns 0.10.0 does not yet ingest it."*
 2. **Network-side encoding for DTALite**. Restructure DTALite's
    `link.csv` so that restricted (from→via→to) chains are physically
    broken, split each via-node into virtual nodes per restricted
    approach. Significant engineering (~1 week), changes the network
-   topology DTALite sees relative to SUMO/MATSim, defers other thesis
-   work.
-3. **Revert V5 1.1 enforcement**. Roll SUMO and MATSim back to plain
-   BFS for symmetry-by-shared-blindness. Goes backwards on realism;
-   not a serious option.
+   topology DTALite sees relative to SUMO/MATSim.
+3. **Revert V5 1.1 enforcement**. Roll SUMO and MATSim back to
+   unrestricted routing for symmetry-by-shared-blindness. Goes
+   backwards; not a serious option.
 
 V5 picked option 1. This doc + `CHANGELOG.md` Phase 7 + the schema
 doc + `pipeline/network/turn_restrictions.py` module docstring are

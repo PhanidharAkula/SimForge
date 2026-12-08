@@ -701,7 +701,7 @@ def build_matsim_plans_xml(
 
     if forbidden_moves:
         logger.info(
-            "[matsim] %d trips pre-routed via state-aware BFS, "
+            "[matsim] %d trips pre-routed via the turn-restriction-aware search, "
             "%d had no restriction-respecting path "
             "(MATSim will route those itself).",
             pre_routed, restriction_fallbacks,
@@ -921,9 +921,10 @@ def prepare_matsim_inputs(
 
     # Demand to plans, feasible trips only, so the subset matches every
     # engine. We hand over `network_path` so the V5+ turn-restriction
-    # pre-routing can run the same state-aware BFS the SUMO adapter uses and
-    # the cross-engine paths line up. If the harness already computed the
-    # shared routes, passing them in skips the inline BFS.
+    # pre-routing can run the same turn-restriction-aware fastest-path search
+    # the SUMO adapter uses and the cross-engine paths line up. If the harness
+    # already computed the shared routes, passing them in skips the inline
+    # routing.
     logger.info("Converting demand to MATSim plans...")
     plans_xml = build_matsim_plans_xml(
         demand_path, links, feasible, network_path=network_path,

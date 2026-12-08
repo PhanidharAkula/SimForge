@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-SimForge is a cross-simulator benchmarking framework for urban traffic simulation. It decouples scenario authoring from simulator execution through a canonical intermediate representation, enabling fair, reproducible comparison of any simulator that can be adapted.
+SimForge is a cross-simulator benchmarking framework for urban traffic simulation. It decouples scenario authoring from simulator execution through a canonical intermediate representation, so that any simulator that can be adapted runs on the same, verified inputs. Identical inputs do not make the engines equivalent: their settings still differ and are aligned separately (see the runspecs in `study_results/runspecs/`).
 
 **Core design principle**: _Write once, simulate anywhere._ A single canonical scenario bundle feeds into any simulator adapter without modification.
 
@@ -30,7 +30,7 @@ SimForge is a cross-simulator benchmarking framework for urban traffic simulatio
 │                                       ▼                        │
 │                    ┌───────────────────────────────────────┐    │
 │                    │         Evaluation Metrics            │    │
-│                    │  (fidelity, scalability, repro.)      │    │
+│                    │  (consistency, scale, seed stability) │    │
 │                    └──────────────────────────────────────┘     │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -47,7 +47,7 @@ The canonical schema is the lingua franca of SimForge. Every scenario is express
 | -------------- | ------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
 | `network.xml`  | `network_v0`  | Directed graph (nodes + links + `<turn_restrictions>`)      | IDs are `node_<osm_id>` / `link_<osm_id>` for traceability. Includes `has_signal` per node and a `<turn_restrictions>` block. |
 | `demand.csv`   | `demand_v0`   | Trip table (origin, dest, depart, mode + `purpose`/`dest_source`) | CSV for ease of analysis; departure in seconds. Provenance columns are informational (adapters ignore). |
-| `signals.xml`  | `signals_v0`  | Fixed-time 2-phase controllers at OSM-tagged nodes        | Simplified to common denominator across all simulators. Signal placement is OSM-grounded (`has_signal="true"` only). |
+| `signals.xml`  | `signals_v0`  | Fixed-time 2-phase controllers at OSM-tagged nodes        | Simplified to common denominator across all simulators. Signal placement is OSM-grounded (`has_signal="true"` only). Validated, but not simulated: the current adapters run every junction unsignalized. |
 | `config.xml`   | `config_v0`   | Scenario metadata + parameters                                  | Engine-agnostic parameters only                            |
 | `manifest.xml` | `manifest_v0` | SHA-256 hashes for all canonical files (v0.2)                   | Hash-based integrity verification                          |
 
@@ -99,7 +99,7 @@ Stage 5: Manifest       generate.py::_write_manifest_xml
          (validation lives separately in pipeline/validation/validate_bundle.py)
 ```
 
-**Data flow (census-calibrated path):**
+**Data flow (census path):**
 
 ```
 modelgen/{city}_model.txt
@@ -149,7 +149,7 @@ Each adapter translates the canonical bundle into simulator-specific input forma
      .nod.xml     network.xml  node.csv
      .edg.xml     plans.xml    link.csv
      .rou.xml     config.xml   demand.csv
-     .tll.xml                  settings.csv + settings.yml
+     .con.xml                  settings.csv + settings.yml
      .sumocfg
      .net.xml
      (netconvert)
@@ -158,15 +158,15 @@ Each adapter translates the canonical bundle into simulator-specific input forma
 **SUMO adapter internals** (most complex):
 
 1. Parse `network.xml` → build adjacency graph
-2. Parse `demand.csv` → fastest free-flow route for each trip (at conversion time, not simulation time)
-3. Generate `.nod.xml`, `.edg.xml`, `.tll.xml` from network + signals
-4. Run `netconvert` to produce `.net.xml`
+2. Take each trip's shared route: the fastest at free flow, honouring turn restrictions, computed once per scenario by `adapters/common/canonical_routes.py` and reused by the MATSim adapter (at conversion time, not simulation time)
+3. Generate `.nod.xml` (every node typed `priority`; no signal programs, since no engine here simulates signals), `.edg.xml`, and `.con.xml` declaring every move the routes use
+4. Run `netconvert` to produce `.net.xml`, and check that it has a connection for every route move
 5. Generate `.rou.xml` with full routes (not OD pairs)
 6. Write `.sumocfg` referencing all files
 
-**MATSim adapter** translates demand trips into activity-based plans (home → work) with `lastIteration=0` to ensure single-pass execution (fair comparison with SUMO's single-pass simulation).
+**MATSim adapter** translates demand trips into activity-based plans (home → work) carrying the shared routes. By default it runs `lastIteration=0`, one pass of the mobility simulation, so SUMO and MATSim drive the same routes; the replanning options (`iterations`, `strategies`, `max_plan_memory`, `innovation_off_fraction`) run it iterated instead.
 
-**DTALite adapter** translates the canonical bundle into the GMNS open standard (`node.csv`, `link.csv`, `demand.csv`) plus `settings.csv` (sections format read by the C++ binary) and `settings.yml` (YAML mirror read by the path4gmns Python wrapper). DTALite runs via the `path4gmns.DTALiteClassic` Python entry point, which dlopens the bundled platform-specific binary (`DTALiteMM_arm.dylib` / `_x86.dylib` / `.so` / `.dll`) and invokes mode 1 (path-based UE). When path4gmns is not installed the adapter raises a clean failure with the install command (`uv pip install path4gmns`). See [`doc/engines/`](engines/) for the full retrospective on LPSim (the GPU comparator that previously occupied this slot, abandoned).
+**DTALite adapter** translates the canonical bundle into the GMNS open standard (`node.csv`, `link.csv`, `demand.csv`) plus `settings.csv` (sections format read by the C++ binary) and `settings.yml` (YAML mirror read by the path4gmns Python wrapper). DTALite runs via the `path4gmns.DTALiteClassic` Python entry point, which dlopens the bundled platform-specific binary (`DTALiteMM_arm.dylib` / `_x86.dylib` / `.so` / `.dll`) and invokes mode 1 (static path-based user-equilibrium assignment over one demand period, with a fixed iteration budget). When path4gmns is not installed the adapter raises a clean failure with the install command (`uv pip install path4gmns`). See [`doc/engines/`](engines/) for the full retrospective on LPSim (the GPU comparator that previously occupied this slot, abandoned).
 
 ### 2.4 Execution Harness
 
@@ -216,7 +216,7 @@ runs:
 
 The harness expands each `runs[]` entry into `repeats` individual runs, monotonically incrementing seeds when `seed_increment` is enabled. After execution, `analyze_benchmark.py` and `generate_plots.py` consume the resulting `runs/<name>/benchmark_results_<name>.json`.
 
-An optional `engine_options` map per entry tunes the engine; any other key fails the cell rather than being ignored. SUMO takes `end_time_s` (overrides the scenario end) and `sumo_args` (extra command-line arguments). MATSim takes `heap_gb`, `iterations`, `end_time_s` (default 30:00), `qsim_params`, `link_capacity_tau_s` and `end_link_mode`. DTALite takes `iterations`, `column_updating_iterations` and `simulation_output`. The adapter `MAPPING.md` files describe each option.
+An optional `engine_options` map per entry tunes the engine; any other key fails the cell rather than being ignored. SUMO takes `end_time_s` (overrides the scenario end) and `sumo_args` (extra command-line arguments). MATSim takes `heap_gb`, `iterations`, `end_time_s` (default 30:00), `qsim_params`, `link_capacity_tau_s`, `end_link_mode`, and the replanning options `strategies`, `max_plan_memory`, `innovation_off_fraction` and `write_interval`. DTALite takes `iterations`, `column_updating_iterations` and `simulation_output`. The adapter `MAPPING.md` files describe each option.
 
 ### 2.5 Evaluation Metrics
 
@@ -224,17 +224,16 @@ Three metric families, each in a dedicated module:
 
 | Family          | Module                       | Metrics                               | Purpose             |
 | --------------- | ---------------------------- | ------------------------------------- | ------------------- |
-| Fidelity        | `metrics/fidelity.py`        | RMSE, GEH (batch), KS statistic       | Cross-sim agreement |
+| Consistency     | `metrics/fidelity.py`        | RMSE, GEH (batch), KS statistic       | Agreement between engines (not accuracy) |
 | Scalability     | `metrics/scalability.py`     | Wall-clock, throughput, SRT, hardware | Performance         |
-| Reproducibility | `metrics/reproducibility.py` | R-index, CV, multi-KPI                | Consistency         |
+| Seed stability  | `metrics/reproducibility.py` | R-index, CV, multi-KPI                | Variation over engine seeds |
 | Travel Time     | `metrics/travel_time.py`     | Mean, P95, completion rate            | Per-run extraction  |
 
 ### 2.6 Visualization Component (opt-in)
 
 Standalone, opt-in module under `visualization/`. Generates geographic
-maps from canonical bundles and benchmark results. Lives on the
-`visualization` branch and is not imported by any main SimForge code
-path, `generate.py`, `run_benchmark.py`, `analyze_benchmark`,
+maps from canonical bundles and benchmark results. It is not imported
+by any main SimForge code path, `generate.py`, `run_benchmark.py`, `analyze_benchmark`,
 `audit_fairness`, and `generate_plots` are agnostic to it.
 
 ```
@@ -292,14 +291,13 @@ layer is invisible to anyone who never runs
 **Cross-engine interpretation surfaces.** Three properties visible from
 the maps and documented in `visualization/README.md`:
 
-- **SUMO ≈ MATSim, DTALite differs in `link_load`**, same routes
-  (SimForge pre-routing) produce same spatial traffic structure; DTALite's UE
-  picks different links. Direct visual proof of the fair-comparison
-  contract.
+- **SUMO ≈ MATSim, DTALite differs in `link_load`**, the same shared
+  routes produce the same planned link loads; DTALite's assignment picks
+  its own paths.
 - **`animated_flow` shows departure bursts**, PUMS JWMNP integer-
   minute discretization means 1000 trips share ~20 departure
   timestamps; the bursts are faithful to the data, not a SimForge
-  artefact. Cross-referenced with `methods.md` §3.3 step 9.
+  artefact.
 - **`chicago_200k_car od_origins ≈ od_destinations`**, only the
   full-day scenario emits both AM + PM HBW pairs; origins and
   destinations are then the same set of nodes ({homes} ∪ {workplaces})
@@ -353,7 +351,7 @@ evaluation/metrics/scalability.py   (time, platform, psutil)
 evaluation/metrics/reproducibility.py (statistics)
 evaluation/metrics/travel_time.py   (xml.etree, SUMO tripinfo parser)
     │
-    ▼  (separate, opt-in, visualization branch)
+    ▼  (separate, opt-in)
 visualization/data/{bundle,census,events,osm_ways,results,tiger_roads}.py
     │ uses: lxml, csv, pyshp, shapely, pyosmium, gzip
 visualization/render/{basemap,od_choropleth,link_load,travel_time,route_diversity,animated_flow}.py
@@ -391,10 +389,10 @@ User: python generate.py --city chicago --trips 1000 --seed 42
         ▼
 [2] Parse + simplify (osmnx.graph_from_xml → simplified directed graph,
     then truncate_graph_bbox to clip stub extensions)
-        │ → network.xml (1,245 nodes, 2,862 links for chicago_1k_car)
+        │ → network.xml (1,248 nodes, 2,768 links for chicago_1k_car)
         ▼
 [3] Compute largest SCC (pipeline/network/scc.py, iterative Kosaraju)
-        │ → SCC node set (1,204/1,245 nodes for chicago_1k_car)
+        │ → SCC (1,162 of 1,248 nodes, 2,656 links for chicago_1k_car)
         ▼
 [4] Detect signals (OSM highway=traffic_signals nodes)
         │ → signals.xml (2-phase fixed-time controllers)
@@ -427,7 +425,7 @@ User: python run.py --scenario chicago_1k_car --engine sumo --mode meso --seed 4
 [2] adapters/common/feasibility.py: compute SCC, write feasibility_report.json
         │ → on a correctly-generated bundle the filter is a no-op (defence in depth)
         ▼
-[3] SUMO adapter: parse network.xml → fastest free-flow route for each trip
+[3] Shared routing (adapters/common/canonical_routes.py, cached): fastest free-flow route for each trip
     (turn-restriction routing: avoids forbidden movements per
     `<turn_restrictions>`, falls back to unrestricted routing when no
     restriction-respecting path exists)
@@ -470,9 +468,9 @@ User: python run.py --scenario chicago_1k_car --engine sumo --mode meso --seed 4
 
 **Chosen**: Alternative B. Each trip gets its fastest route at free flow (least sum of link length / speed limit, the default cost of SUMO's router), by a Dijkstra that honours turn restrictions and breaks equal-cost ties by network link order, so routes are byte-identical given the same network. Until 2026-10 (the v1 runs) this step used breadth-first search, which minimises the number of links rather than travel time; it took 1.28-1.59x the free-flow time of the fastest route on the small tiers, so it was replaced (`algorithm="bfs"` keeps it for reproducing v1).
 
-### 5.3 Why MATSim lastIteration=0?
+### 5.3 Why MATSim lastIteration=0 by default?
 
-MATSim's replanning loop (default: 100+ iterations) progressively improves routes via agent learning. This makes it incomparable to SUMO's single-pass execution. Setting `lastIteration=0` forces a single pass, enabling fair comparison.
+MATSim is usually iterated: agents change routes, departure times or modes until their scores settle. That would mix route choice into a comparison with SUMO's single pass. With `lastIteration=0` both engines drive the same trips on the same routes and differ in how they move traffic and in their settings. It is a design choice, not the way MATSim is normally used, so the replanning options can run MATSim iterated to measure what route choice changes (the 2026 paper does this in its Section VI-B).
 
 ### 5.4 Why CSV for Demand?
 
@@ -484,16 +482,16 @@ MATSim's replanning loop (default: 100+ iterations) progressively improves route
 
 CSV chosen for simplicity, tool compatibility, and human readability.
 
-### 5.5 Why Census-Calibrated Demand?
+### 5.5 Why Census-Based Demand?
 
-| Strategy          | Realism | Reproducibility   | Data Required              |
-| ----------------- | ------- | ----------------- | -------------------------- |
-| Uniform random    | ~20%    | Perfect           | None                       |
-| Gravity model     | ~40%    | Perfect           | Node locations             |
-| Census-calibrated | ~60-65% | Perfect           | ModelGen files (free)      |
-| Real OD data      | ~90%    | Dataset-dependent | StreetLight/Replica ($$$$) |
+| Strategy          | Structure                                   | Data Required              |
+| ----------------- | ------------------------------------------- | -------------------------- |
+| Uniform random    | None                                        | None                       |
+| Gravity model     | Distance decay only                         | Node locations             |
+| Census-based      | Person schedules: home-to-work commutes, school stops, reported commute durations | ModelGen files (free) |
+| Real OD data      | Observed travel                             | StreetLight/Replica ($$$$) |
 
-Census-calibrated balances realism with reproducibility at zero cost.
+Census-based demand gives structured commuting demand from open data at no cost. It is synthetic and not calibrated to observed travel.
 
 ---
 
@@ -517,7 +515,7 @@ in `TESTING.md` and `CONTRIBUTING.md`):
 | `test_validator.py`               | 2       | Bundle validation checks          |
 | `test_scenario_data_integrity.py` | 36 × N  | 36 checks per bundle present (180 with all 5) |
 | `test_pipeline_e2e.py`            | 20      | Bad data, routing, robustness     |
-| **Total (all 37 files)**          | **753** | Fast tier 605 by default; full gate via `--runslow` |
+| **Total (all 37 files)**          | **755** | Fast tier 607 by default; full gate via `--runslow` |
 
 ### 6.2 Determinism Guarantees
 
@@ -538,8 +536,8 @@ The `test_adapter_determinism.py` module runs each adapter twice with the same i
 │  macOS / Apple Silicon / 16 GB                    │
 │  → 1K scenarios (< 60 s generation)               │
 │  → Full unit suite                                │
-│  → SUMO meso + micro, MATSim, DTALite             │
-│  → Full 4-cell benchmark matrix runs locally      │
+│  → MATSim, DTALite; SUMO on small bundles (its    │
+│    netconvert can fail on Apple Silicon)          │
 └───────────────────┬──────────────────────────────┘
                     │ git push
                     ▼
@@ -559,7 +557,7 @@ The `test_adapter_determinism.py` module runs each adapter twice with the same i
 │  → Full benchmark matrix at scale                 │
 │  → All three engines (SUMO, MATSim, DTALite) on cpu partition │
 │  → Optional: SIMFORGE_USE_CONTAINER=1 pulls pinned │
-│    digest image for bit-identical reproduction    │
+│    digest image (same engines and toolchain)      │
 └──────────────────────────────────────────────────┘
 ```
 

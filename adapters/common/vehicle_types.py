@@ -2,7 +2,7 @@
 
 The point is fairness: if the three engines disagree on how big a car is
 or how much road it takes up in a queue, the travel-time spread we report
-in audit Q4 stops being about the paradigm and starts being about vehicle
+in audit Q4 stops being about the engines and starts being about vehicle
 parameters. So we describe the car once, physically, and let each adapter
 say it in its own dialect.
 

@@ -8,7 +8,7 @@
 4. [Scenario Data](#scenario-data)
 5. [Running Simulations](#running-simulations)
 6. [Understanding the Output](#understanding-the-output)
-7. [Third Engine, DTALite](#third-engine-dtalite-cpu-mesoscopic-dta)
+7. [Third Engine, DTALite](#third-engine-dtalite)
 8. [HPC / Supercomputer](#hpc--supercomputer)
 9. [Command Reference](#command-reference)
 10. [Project Structure](#project-structure)
@@ -42,7 +42,7 @@ java -version       # openjdk 17.x or newer
 The canonical install path uses `uv` and the **fully-pinned `requirements.lock`** so every machine ends up on byte-identical dep versions (Python 3.13.13 + 36 lockfile-pinned packages, SUMO's `eclipse-sumo` wheel included).
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/PhanidharAkula/SimForge.git
 cd SimForge
 
 # uv installs Python 3.13.13 (in user space, no admin) and creates the venv
@@ -66,7 +66,7 @@ unzip matsim-15.0-release.zip -d lib/       # extracts to lib/matsim-15.0/
 rm matsim-15.0-release.zip
 ```
 
-> **Why `requirements.lock` not `requirements.txt`?** `requirements.txt` lists loose pin ranges suitable for development; `requirements.lock` records exact transitive versions captured from the canonical thesis-build environment. Installing from the lockfile guarantees you get the same stack used to produce the recorded thesis bundles. See [doc/REPRODUCING.md §Cross-Platform Reproducibility](doc/REPRODUCING.md#cross-platform-reproducibility-verified) for the verification recipe.
+> **Why `requirements.lock` not `requirements.txt`?** `requirements.txt` lists loose pin ranges suitable for development; `requirements.lock` records exact transitive versions of the environment that built the published bundles. Installing from the lockfile gives you that same stack. See [doc/REPRODUCING.md §Cross-Platform Reproducibility](doc/REPRODUCING.md#cross-platform-reproducibility-verified) for the verification recipe.
 
 ### Verify Installation
 
@@ -74,11 +74,11 @@ rm matsim-15.0-release.zip
 # Toolchain + dep + binary report, same output expected on any locked machine
 python tools/env_report.py
 
-# Run the fast test suite (default, ~30 s; slow engine / BFS-routing /
+# Run the fast test suite (default, ~30 s; slow engine / routing /
 # huge-bundle 200k+500k tests are skipped)
 python -m pytest
 
-# Run the full suite (~20-30 min, the pre-ship / CI gate)
+# Run the full suite (~20-30 min, the pre-ship gate)
 python -m pytest --runslow
 ```
 
@@ -158,14 +158,14 @@ The 200K/500K tiers are not committed (their network/signals files exceed GitHub
 | File         | Source                                | Description                                       |
 | ------------ | ------------------------------------- | ------------------------------------------------- |
 | network.xml  | **OpenStreetMap (OSM)**               | Real road network topology                        |
-| demand.csv   | **Census** (default) or **Synthetic** | PUMS-calibrated or gravity model                  |
-| signals.xml  | **Inferred from OSM**                 | Signal timing inferred from intersection geometry |
+| demand.csv   | **Census** (default) or **Synthetic** | PUMS person schedules, gravity fallback; synthetic, not calibrated to observed travel |
+| signals.xml  | **Placed from OSM**                   | Signals at OSM `traffic_signals` nodes with a placeholder 2-phase 90 s cycle; validated, not simulated by the adapters |
 | config.xml   | **Created**                           | Simulation parameters (seed, duration)            |
 | manifest.xml | **Created**                           | SHA-256 checksums and metadata                    |
 
 ### Demand Modes
 
-`generate.py` uses **census-calibrated demand by default** (ModelGen PUMS microdata for population-weighted origins and commute-time-calibrated trip distances). Pass `--synthetic` to fall back to the gravity model.
+`generate.py` uses **census-based demand by default** (ModelGen PUMS microdata: population-weighted origins, person schedules for home-to-work trips, departures from each person's reported commute duration, and a gravity model with commute-time distance decay where no schedule destination is available). The demand is synthetic and not calibrated to observed travel. Pass `--synthetic` to use the gravity model alone.
 
 ### Generating Scenarios
 
@@ -193,7 +193,7 @@ python scripts/04_chicago_200k_car.py [--verbose]
 python scripts/05_nyc_500k_car.py [--verbose]
 ```
 
-See [doc/SCENARIO_GENERATION.md](doc/SCENARIO_GENERATION.md) for what each tier produces and how realism is measured.
+See [doc/SCENARIO_GENERATION.md](doc/SCENARIO_GENERATION.md) for what each tier produces and how it is built.
 
 ### Validating Scenarios
 
@@ -225,7 +225,7 @@ python run.py                                 # All bundled scenarios × all ins
 ### Run Benchmark from RunSpec
 
 ```bash
-# Canonical 11-cell small-tier benchmark (matches the thesis figures)
+# Canonical 11-cell small-tier benchmark (the thesis study's figures; the 2026 paper's runs are in study_results/runspecs/)
 python -m execution.run_benchmark runspecs/benchmark_small.yaml
 
 # Dry run (validate without executing)
@@ -257,18 +257,20 @@ python -m adapters.matsim.cli scenarios/chicago_1k_car runs/chicago_matsim
 
 | Dimension           | Metric     | Formula                  | Purpose                  |
 | ------------------- | ---------- | ------------------------ | ------------------------ |
-| **Fidelity**        | RMSE       | √(Σ(sim−obs)²/n)         | Accuracy vs ground truth |
-| **Fidelity**        | GEH        | √(2(sim−obs)²/(sim+obs)) | Traffic count comparison |
-| **Fidelity**        | KS         | max\|F_sim − F_obs\|     | Distribution similarity  |
-| **Scalability**     | Runtime    | Wall-clock seconds       | How fast it runs         |
-| **Scalability**     | Throughput | vehicles/sec/core        | Efficiency per core      |
-| **Reproducibility** | R          | 1 − σ/μ                  | Run-to-run consistency   |
+| **Consistency**     | RMSE       | √(Σ(a−b)²/n)             | Per-trip travel-time difference between two engines (a, b) |
+| **Consistency**     | GEH        | √(2(a−b)²/(a+b))         | Link-count agreement between two engines |
+| **Consistency**     | KS         | max\|F_a − F_b\|         | Travel-time distribution distance between two engines |
+| **Scalability**     | Runtime    | Wall-clock seconds       | Engine-only and end-to-end time |
+| **Scalability**     | Throughput | trips/sec (per core or per thread) | Efficiency                |
+| **Seed stability**  | R          | 1 − σ/μ                  | Variation of the mean travel time over engine seeds on the same demand |
+
+The engines are compared with each other, not with observed traffic, so these metrics measure agreement between engines rather than accuracy. Reproducibility itself is checked byte for byte (rerun the same cell and compare its per-trip output).
 
 For a tour of every figure produced by `generate_plots.py`, see [doc/RESULTS_GUIDE.md](doc/RESULTS_GUIDE.md).
 
 ---
 
-## Third Engine, DTALite (CPU mesoscopic DTA)
+## Third Engine, DTALite
 
 DTALite is the third primary engine, replacing the GPU-based LPSim that
 was attempted-and-abandoned in Version_4 (see
@@ -280,7 +282,7 @@ for the full selection rationale).
 | ------- | -------------- | ------------------------------------------ |
 | SUMO    | Any CPU        | Small/medium scenarios, debugging          |
 | MATSim  | Any CPU + Java | Activity-based, multi-modal                |
-| DTALite | Any CPU        | Mesoscopic Dynamic Traffic Assignment (UE) |
+| DTALite | Any CPU        | Static path-based user-equilibrium assignment (path4gmns) |
 
 ### Will DTALite run on my Mac?
 
@@ -334,7 +336,7 @@ implementation note.
 
 ## HPC / Supercomputer
 
-For running on the Ohio Supercomputer Center's Pitzer cluster (the target HPC for the 50K – 500K scenarios), see the dedicated guide:
+For running on the Ohio Supercomputer Center's clusters (Pitzer and Cardinal; the 2026 paper's runs used Cardinal), see the dedicated guide:
 
 - **[doc/PITZER.md](doc/PITZER.md)**, SSH setup, module loads, PBF transfer via rsync, SLURM job templates per tier, job monitoring, and troubleshooting.
 
@@ -375,8 +377,8 @@ sbatch cluster/jobs/05_nyc_500k_car.sbatch       # or any of cluster/jobs/01..05
 | `python -m pipeline.validation.validate_bundle <path>`  | Validate a single bundle                                                                                                                                      |
 | `python generate.py --preset <name>`                    | Generate a scenario from a preset                                                                                                                             |
 | `python -m evaluation.analyze_benchmark <results.json>` | Print stats + coverage diagnostic                                                                                                                             |
-| `python -m evaluation.generate_plots    <results.json>` | Render the 10 thesis figures                                                                                                                                  |
-| `python -m pytest`                                      | Fast suite, default (~30 s; slow tests skipped). Full suite (753 tests with all 5 bundles, ~680 with the 3 tracked, ~20-30 min): `python -m pytest --runslow` |
+| `python -m evaluation.generate_plots    <results.json>` | Render the 10 thesis-study figures                                                                                                                            |
+| `python -m pytest`                                      | Fast suite, default (~30 s; slow tests skipped). Full suite (755 tests with all 5 bundles, ~680 with the 3 tracked, ~20-30 min): `python -m pytest --runslow` |
 | `tools/clean.sh [--all]`                                | Wipe regenerable caches (`--all` includes `cache/`)                                                                                                           |
 
 ---
@@ -388,11 +390,11 @@ SimForge/
 ├── adapters/               # Simulator-specific converters
 │   ├── sumo/               #   SUMO adapter (micro + meso)
 │   ├── matsim/             #   MATSim adapter
-│   └── dtalite/            #   DTALite adapter (CPU mesoscopic DTA, path4gmns)
+│   └── dtalite/            #   DTALite adapter (static UE assignment, path4gmns)
 ├── canonical/              # Schema documentation (v0)
-├── doc/                    # Architecture, reproduction, thesis chapters
+├── doc/                    # Architecture, reproduction and design notes
 ├── evaluation/             # Metrics, analysis, plots
-│   └── metrics/            #   Fidelity, scalability, reproducibility
+│   └── metrics/            #   Inter-engine consistency, scalability, seed stability
 ├── execution/              # Benchmark harness
 │   ├── run_benchmark.py    #   Orchestrates full benchmark runs
 │   └── runspec.py          #   RunSpec / RunConfig schema
@@ -402,13 +404,14 @@ SimForge/
 ├── pipeline/               # Data generation pipeline
 │   ├── network/            #   OSM (PBF or Overpass) → canonical network
 │   ├── demand/             #   Synthetic + census demand generation
-│   ├── signals/            #   Traffic signal inference
+│   ├── signals/            #   Traffic signal placement (OSM traffic_signals nodes)
 │   └── validation/         #   Bundle validators
 ├── scripts/                # Per-tier scenario generation (01_chicago_1k_car.py … 05_nyc_500k_car.py)
 ├── tools/                  # Operator utilities (clean.sh, download_osm.py)
 ├── runspecs/               # Benchmark YAML configurations
 ├── scenarios/              # Bundled canonical scenarios
-├── tests/                  # 753 unit & integration tests across 37 files (~680 with the 3 tracked bundles); a `slow` marker gates the heavy tests, default `pytest` skips them (run with `--runslow`)
+├── study_results/          # Result files, scripts and runspecs behind the 2026 paper
+├── tests/                  # 755 unit & integration tests across 37 files (~680 with the 3 tracked bundles); a `slow` marker gates the heavy tests, default `pytest` skips them (run with `--runslow`)
 ├── run.py                  # Convenience CLI
 ├── generate.py             # Scenario generator entry point
 ├── setup_simforge.py       # One-command bootstrap

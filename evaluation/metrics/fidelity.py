@@ -7,8 +7,10 @@ The three the thesis uses (C4):
 - GEH (the Geoffrey E. Havers statistic): a traffic-specific goodness of fit.
 - KS (Kolmogorov-Smirnov): compares whole distributions.
 
-They let us compare engines against ground truth, or against each other, on
-the same canonical inputs.
+They can compare engines against ground truth or against each other on the
+same canonical inputs. SimForge has no observed traffic in scope, so here
+they measure consistency between engines, not accuracy (the module keeps its
+historical name).
 """
 
 from __future__ import annotations
