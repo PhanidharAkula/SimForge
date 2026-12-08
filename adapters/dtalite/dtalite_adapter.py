@@ -109,7 +109,7 @@ _DTALITE_MIN_EDGE_LENGTH_M = 1.0
 # Default per-lane hourly capacity. GMNS doesn't carry capacity over from OSM,
 # so we use the standard urban-arterial figure from the FHWA HCM (1800 vph per
 # lane). DTALite's BPR VDF works realised capacity back out from this plus the
-# calibrated alpha/beta.
+# standard BPR alpha/beta (0.15, 4).
 _DEFAULT_CAPACITY_VPH_PER_LANE = 1800
 
 # Free-flow speed floor. DTALite's BPR cost divides by free_speed, and below

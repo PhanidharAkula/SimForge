@@ -32,9 +32,10 @@ def _run_sumo(
 ) -> tuple[bool, float, str | None]:
     """Run the `sumo` binary on a generated `.sumocfg`.
 
-    We always pass --ignore-route-errors. The adapter precomputes routes by
-    BFS over the canonical node graph, and on big real-world networks that
-    can disagree with SUMO's own edge-level lane connectivity.
+    We always pass --ignore-route-errors. The adapter precomputes routes on
+    the canonical graph rather than with SUMO's router; it declares every
+    route move as a connection and checks the compiled network, and the flag
+    keeps SUMO from aborting if a route still fails to load.
     """
     sumo_bin = find_engine_binary("sumo")
     if sumo_bin is None:

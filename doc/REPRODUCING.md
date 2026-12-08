@@ -264,7 +264,7 @@ sbatch jobs/gen_nyc_500k.sbatch        # template in doc/PITZER.md §7
 
 > **When to use Pitzer for generation.** With the schedule-first hybrid in place, the per-trip cost of demand generation is O(1) instead of O(network nodes), and the dominant cost shifts back to network extraction (PBF slice + osmnx parse). On a Pitzer `cpu` node those two steps are ~3× slower than an M4 Pro Mac due to per-core clock and shared-filesystem latency, so **generate locally on a modern laptop and reserve Pitzer for the parallel benchmark matrix at scale**, see [doc/PITZER.md §1](PITZER.md). The full benchmark matrix is CPU-only; no GPU partition is required. The `rsync` recipe above remains the right way to seed Pitzer with the OSM PBFs and ModelGen files when you do regenerate there.
 
-### Cross-Platform Reproducibility
+### Cross-Platform Reproducibility (Verified)
 
 Each bundle's `manifest.xml` records the SHA-256 of its other four files, and `python -m pipeline.validation.validate_bundle <bundle>` checks them. Regenerating a committed bundle with the same toolchain, PBF snapshot and ModelGen file should leave `git status` clean; each bundle's `generation_metadata.json::toolchain` block records the Python and dependency versions that produced it.
 

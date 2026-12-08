@@ -66,7 +66,7 @@ Everything else (Python 3.13, all Python packages, **SUMO including the binary**
 ### Installation
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/PhanidharAkula/SimForge.git
 cd SimForge
 
 # uv installs Python 3.13.13 and creates the venv
@@ -116,8 +116,9 @@ python -m execution.run_benchmark runspecs/benchmark_small.yaml
 (`chicago_1k_car` × {SUMO meso/micro, MATSim meso, DTALite meso} +
 `nyc_10k_car` × {SUMO meso/micro, MATSim meso, DTALite meso} +
 `la_50k_car` × {SUMO meso, MATSim meso, DTALite meso}) at N=5 repeats per
-cell. All three engines are CPU-only and run on Mac and Linux without
-special hardware. After it finishes:
+cell. All three engines are CPU-only; MATSim and DTALite run on Mac and
+Linux, and SUMO on Linux (its netconvert fails on the bundled networks on
+Apple Silicon). After it finishes:
 
 ```bash
 python -m evaluation.analyze_benchmark runs/benchmark_small/benchmark_results_benchmark_small.json
@@ -125,16 +126,17 @@ python -m evaluation.audit_fairness    runs/benchmark_small
 python -m evaluation.generate_plots    runs/benchmark_small/benchmark_results_benchmark_small.json
 ```
 
-The middle step (`audit_fairness`) is the cross-engine fairness check,
+The middle step (`audit_fairness`) is the cross-engine input check: it
 verifies that all engines saw the same trip set, the same SCC-filtered
 network, and the same trip count, and reports per-engine travel-time
-ratios. See [doc/RESULTS_GUIDE.md](doc/RESULTS_GUIDE.md) for how to read
-the audit output, and [doc/EXPERIMENT_LOG.md](doc/EXPERIMENT_LOG.md) §3
-for the measured Q1–Q4 results from the canonical cluster runs.
+ratios. Identical inputs do not make the engines equivalent; their
+settings still differ. See [doc/RESULTS_GUIDE.md](doc/RESULTS_GUIDE.md) for
+how to read the audit output, and [doc/EXPERIMENT_LOG.md](doc/EXPERIMENT_LOG.md)
+§3 for the thesis study's Q1-Q4 results from its cluster runs.
 
 `run_benchmark.py` also auto-emits a one-shot `reproducibility_scorecard.md`
 next to `benchmark_results_*.json`: provenance hashes + environment +
-Q1 byte-identity verdict + R = 1 − CV per cell + pass/warn/fail rollup.
+Q1 byte-identity verdict + seed stability R = 1 − CV per cell + pass/warn/fail rollup.
 Regenerate manually with `python -m tools.generate_scorecard <run-dir>`.
 
 ### Generate New Scenarios
@@ -185,7 +187,8 @@ SimForge/
 ├── runspecs/               # Benchmark configurations (YAML)
 ├── scenarios/              # Bundled canonical scenarios (chicago_1k_car,
 │                           # nyc_10k_car, la_50k_car; the 200K/500K tiers
-│                           # are generated on demand via scripts/)
+│                           # are archived in study_results/bundles/ or
+│                           # generated via scripts/)
 ├── lib/matsim-15.0/        # MATSim JAR + libs (see SETUP.md)
 ├── runs/                   # Simulation output (gitignored)
 ├── cache/                  # Overpass HTTP cache + US Census shapefiles (gitignored)
@@ -209,7 +212,7 @@ SimForge/
 | ------------ | ------ | ------------------------------- |
 | network.xml  | XML    | Road network (nodes + links)    |
 | demand.csv   | CSV    | Travel demand (OD trips)        |
-| signals.xml  | XML    | Traffic signal timing           |
+| signals.xml  | XML    | Traffic signal timing (validated, not simulated) |
 | config.xml   | XML    | Scenario metadata               |
 | manifest.xml | XML    | File inventory + SHA-256 hashes |
 

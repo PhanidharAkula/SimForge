@@ -17,7 +17,7 @@ python -m pytest tests/ -q      # fast suite (~30 s): default run skips the slow
 python -m pytest tests/ --runslow -q   # full suite (~20-30 min): the pre-ship gate
 ```
 
-The fast `pytest` run is the everyday command (this run: 607 passed, 148 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 755 tests across 37 test files with all 5 standard bundles in `scenarios/` (~680 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (the binary segfaults on large networks); they run on Linux.
+The fast `pytest` run is the everyday command (this run: 607 passed, 148 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 755 tests across 37 test files with all 5 standard bundles in `scenarios/` (~680 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (netconvert crashes or exits with an error on the bundled networks); they run on Linux.
 
 If `setup_simforge.py` fails, see [SETUP.md](SETUP.md) for the manual install path.
 
@@ -27,7 +27,7 @@ If `setup_simforge.py` fails, see [SETUP.md](SETUP.md) for the manual install pa
 
 ### 1. Branch from `release`
 
-`release` is the default branch; every tagged release is cut from it and archived on Zenodo (DOI 10.5281/zenodo.21385983). Base your work on it:
+`release` is the default branch; tagged releases are cut from it and archived on Zenodo (concept DOI 10.5281/zenodo.21385983). Base your work on it:
 
 ```bash
 git checkout release

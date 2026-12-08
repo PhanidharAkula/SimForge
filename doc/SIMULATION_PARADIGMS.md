@@ -128,9 +128,9 @@ would be SUMO alone.
 
 This drives the runspec design:
 
-- `runspecs/benchmark_small.yaml` and `benchmark_large.yaml` run
-  **meso** for SUMO + MATSim + DTALite, with the Q1-Q3 input audit
-  before any comparison.
+- `runspecs/benchmark_small.yaml` runs **meso** for SUMO, MATSim and
+  DTALite, and `benchmark_large.yaml` for SUMO and MATSim, with the Q1-Q3
+  input audit before any comparison.
 - SUMO **micro** is included separately as a *within-engine* comparison
   on smaller bundles (chicago_1k_car, nyc_10k_car) to show how much the
   two SUMO resolutions differ on the same scenario.

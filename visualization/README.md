@@ -186,7 +186,7 @@ shapefiles already exist locally.
 | Travel-time colormap    | `RdYlGn_r` (green = fast, red = slow)                                                                                                                             |
 | Link-load colormap      | `Reds`                                                                                                                                                            |
 | Congestion colormap     | `RdYlGn` (green = free-flow, red = standstill)                                                                                                                    |
-| Route diversity legend  | 3 engines = gray (consensus), 2 engines = blue, 1 engine = red (typically DTALite UE alternate)                                                                   |
+| Route diversity legend  | 3 engines = gray (shared routes), 2 engines = blue, 1 engine = red (typically DTALite's own path)                                                                   |
 | Animated-flow particles | dot size = 9.0 px, red `#e60026` on dark gray `#888888` basemap                                                                                                   |
 | Output dir              | `visualization/output/<scenario>/` (gitignored)                                                                                                                   |
 

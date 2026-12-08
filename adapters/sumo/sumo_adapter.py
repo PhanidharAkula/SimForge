@@ -517,7 +517,7 @@ def build_sumo_routes_xml(
     # length, and DTALite PCE all describe the same car.
     lines.append(sumo_vtype_xml())
 
-    # If the harness already ran the shared BFS, skip ours. We still set up
+    # If the harness already ran the shared routing, skip ours. We still set up
     # the same local counters so the logging looks identical on both paths.
     using_shared_routes = canonical_routes is not None
     forbidden_moves: dict = {}
@@ -623,7 +623,7 @@ def build_sumo_routes_xml(
             restriction_fallbacks, len(feasible) - len(route_failures),
         )
 
-    # If anything lands here, the shared SCC filter and SUMO's BFS disagree,
+    # If anything lands here, the shared SCC filter and SUMO's routing disagree,
     # which shouldn't be possible. Make noise rather than drop trips quietly.
     if route_failures:
         logger.error(

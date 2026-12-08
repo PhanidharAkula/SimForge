@@ -156,7 +156,7 @@ singularity inspect simforge_latest.sif | grep -E 'Schema|Created|Digest'
 
 Compare the `sha256:...` digest against the GHCR package page for the
 pinned tag recorded in `lib/container/manifest.json`. For `db8d786`, the
-image the thesis study and the 2026 paper's runs used, the registry digest
+image the 2026 paper's runs used, the registry digest
 is `sha256:7e3e0739629fe286e2603b5a3bc28831a6e566054be3d960d16d27e2242b349c`
 (see `study_results/README.md`).
 

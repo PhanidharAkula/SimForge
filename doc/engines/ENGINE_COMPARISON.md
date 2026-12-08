@@ -38,7 +38,7 @@ With replanning off and routes shared, SUMO meso and MATSim's QSim are both queu
 | Engine | Rerun with the same seed | Across engine seeds on the same demand |
 |---|---|---|
 | SUMO meso | Byte-identical per-trip output | Varies with SUMO's random speed factors (seed-stability R from 0.979 to 0.997 at the paper's baseline); identical across seeds once they are off |
-| SUMO micro | Byte-identical | Varies with speed factors and the Krauss sigma |
+| SUMO micro | Deterministic for a fixed seed (not separately byte-checked) | Varies with speed factors and the Krauss sigma |
 | MATSim | Byte-identical | R ≥ 0.998 in the paper's runs |
 | DTALite | Byte-identical | Takes no seed |
 | LPSim (ruled out) | Not deterministic: `atomicAdd` GPU reductions vary across runs even with the same seed (documented LPSim behavior) | n/a |

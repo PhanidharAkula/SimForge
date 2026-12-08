@@ -7,7 +7,8 @@
 # per-runspec result JSON colliding (the harness names that JSON after
 # the runspec, not the scenario).
 #
-# Wall-clock budget (N=5 repeats, shared canonical-routes cache):
+# Wall-clock budget (N=5 repeats, shared canonical-routes cache; v1 networks
+# and BFS routing):
 #   The shared canonical-routes cache collapses the per-engine BFS
 #   pre-routing wall by computing one canonical_routes cache per scenario
 #   (multiprocessing.Pool, 16 workers), consumed by both SUMO and MATSim

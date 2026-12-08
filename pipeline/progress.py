@@ -22,7 +22,7 @@ import time
 
 
 # Module-level flag set by StickyProgress.start() / cleared by stop().
-# When True, the older ProgressBar (used by SUMO BFS routing and demand
+# When True, the older ProgressBar (used by SUMO's inline routing and demand
 # generation) becomes a no-op so it doesn't compete with the sticky bar
 # for cursor position. Both classes share the same TTY; without this
 # coordination the inner ProgressBar's \r-overwrites and the sticky
@@ -259,7 +259,7 @@ class StickyProgress:
         """Spawn the heartbeat thread (no-op on non-TTY)."""
         if not self.is_tty or self._thread is not None:
             return
-        # Silence the older ProgressBar (used by SUMO BFS routing and
+        # Silence the older ProgressBar (used by SUMO's inline routing and
         # demand generation) for the duration of this sticky bar's
         # lifetime. Otherwise the two classes' \r-overwrites compete
         # on the same TTY and produce visible flicker.

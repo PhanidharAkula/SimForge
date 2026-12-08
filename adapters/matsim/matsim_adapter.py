@@ -871,9 +871,9 @@ def prepare_matsim_inputs(
     ``scenario_path`` is the canonical bundle, ``output_dir`` is where the
     generated files go, ``config`` and ``random_seed`` tune the run.
 
-    ``canonical_routes`` is the optional shared BFS output
+    ``canonical_routes`` is the optional shared routing output
     (``Dict[trip_id, List[node_id]]``). Pass it and build_matsim_plans_xml
-    reads routes straight from it instead of running its own BFS; leave it
+    reads routes straight from it instead of running its own routing; leave it
     ``None`` and the plan builder routes for itself.
     """
     scenario_path = Path(scenario_path)

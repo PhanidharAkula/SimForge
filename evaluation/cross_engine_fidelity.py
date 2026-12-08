@@ -9,7 +9,7 @@ the framework defines in evaluation/metrics/fidelity.py.
   * RMSE : root-mean-square per-trip travel-time difference (seconds), over
            trips both engines completed (matched by canonical trip id).
   * GEH  : link-level vehicle-count agreement. SUMO/MATSim drive the *same*
-           canonical BFS routes (the fairness contract), so per-link counts
+           shared canonical routes (the fairness contract), so per-link counts
            differ only by which trips each engine completed. Reported as mean
            GEH and the share of links with GEH < 5 (the acceptance gate).
   * KS   : Kolmogorov-Smirnov statistic between the two engines' per-trip
