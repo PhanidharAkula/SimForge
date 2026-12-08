@@ -1,11 +1,13 @@
 """
 Reproducibility metrics: how consistent a run is from one repeat to the next.
 
-The thesis metric (C4) is the reproducibility index R = 1 - σ/μ, where μ is
-a KPI's mean across the repeats and σ its standard deviation. R sits near
-1.0 when the runs are perfectly reproducible and drops toward 0.0 (or below)
-as they vary. It's a measure of how steady the output is under fixed seeds
-and identical inputs.
+The thesis metric (C4) is the reproducibility index R = 1 - σ/μ (what the
+2026 paper calls seed stability: R = 1 means the same mean, not identical
+trips; byte-level reproducibility is checked separately), where μ is
+a KPI's mean across the repeats and σ its standard deviation. The repeats
+use different engine seeds on identical inputs, so R sits near 1.0 when an
+engine's mean barely moves across its seeds and drops toward 0.0 (or below)
+as it varies.
 """
 
 from __future__ import annotations

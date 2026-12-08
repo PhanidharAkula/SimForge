@@ -15,7 +15,7 @@ Pytest configuration lives in `pyproject.toml` (`[tool.pytest.ini_options]`)
 with strict-marker enforcement, `testpaths = ["tests"]`, and `--tb=short`.
 Coverage thresholds are enforced by `pytest-cov` (≥70 % floor, currently
 **76 %** measured on the full `--runslow` gate; the fast default tier alone
-covers ~60 % because the engine/BFS paths only execute under `--runslow`.
+covers ~60 % because the engine and routing paths only execute under `--runslow`.
 See `[tool.coverage]` in `pyproject.toml`). Shared scenario-discovery,
 hashing, and arm64-skip helpers live in `tests/conftest.py`.
 
@@ -51,12 +51,12 @@ Three invocation behaviours worth knowing:
 source .venv/bin/activate
 
 # Default suite: the fast unit tests (~30 s). The slow tests (real
-# engine runs + per-trip BFS routing, minutes each) are marked `@slow` and
+# engine runs + per-trip routing, minutes each) are marked `@slow` and
 # skipped by default; the summary notes how many were deselected.
 python -m pytest
 
-# Full suite, including the slow engine/BFS tests. This is the pre-ship / CI
-# gate; it takes ~20-30 min (the MATSim prep sweep + canonical-routes BFS
+# Full suite, including the slow engine/routing tests. This is the pre-ship
+# gate; it takes ~20-30 min (the MATSim prep sweep + canonical-routes tests
 # dominate). Use it before shipping or after touching adapters/routing.
 python -m pytest --runslow
 
@@ -89,7 +89,7 @@ python -m pytest -m "not requires_sumo"   # skip tests needing the SUMO binary
 # `pip install -r requirements-dev.txt` once before these commands.
 # Source/omit lists and the report format are configured in pyproject.toml.
 # Measure against the FULL gate: the fast tier alone reads ~60 % because
-# the adapter/BFS-heavy paths only execute under --runslow.
+# the adapter/routing-heavy paths only execute under --runslow.
 python -m pytest --runslow --cov --cov-report=term-missing
 
 # Enforce the 70 % coverage floor (same threshold pyproject.toml declares).
@@ -111,7 +111,7 @@ Registered in `pyproject.toml`. `--strict-markers` rejects unknown markers.
 
 | Marker          | Meaning                                                                                                                             |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `slow`          | Runs real engines (SUMO/MATSim/DTALite) or per-trip BFS routing; minutes each. **Skipped by default**; pass `--runslow` to include. |
+| `slow`          | Runs real engines (SUMO/MATSim/DTALite) or per-trip routing; minutes each. **Skipped by default**; pass `--runslow` to include.     |
 | `integration`   | Exercises multiple subsystems end-to-end                                                                                            |
 | `determinism`   | Verifies byte-identical adapter outputs across re-runs                                                                              |
 | `requires_sumo` | Needs the SUMO `netconvert` / `sumo` binaries on PATH                                                                               |
@@ -151,7 +151,7 @@ vehicles XML, network XML, plans XML, config XML) and the full
 
 **Wall time on M-series Mac: ~10 min.** Most of it is one
 `test_all_scenarios` sweep that pre-routes nyc_10k_car's 10K trips
-through V5 Phase 7's state-aware BFS, legitimate work, not redundancy.
+through the turn-restriction-aware shared routing, legitimate work, not redundancy.
 For routine dev, skip the sweep:
 
 ```bash
@@ -178,19 +178,19 @@ guarantee (byte-identical re-runs), end-to-end input prep on the
 bundled scenario, output parsing on synthetic `agent.csv` fixtures
 with volume expansion + minute→second conversion, and binary discovery.
 The end-to-end smoke test is gated on path4gmns availability, when
-installed, it actually runs DTALite via UE assignment in ~5–10 s.
+installed, it actually runs DTALite's static UE assignment in ~5-10 s.
 
-### 5. `test_fidelity_metrics.py`, Fidelity Metrics (21 tests)
+### 5. `test_fidelity_metrics.py`, Inter-engine consistency metrics (21 tests)
 
-RMSE, GEH (single + batch), KS statistic, and `compute_fidelity_metrics`.
+RMSE, GEH (single + batch), KS statistic, and `compute_fidelity_metrics` (the module keeps its historical name; the metrics compare engines with each other, not with observed traffic).
 
 ### 6. `test_metrics_travel_time.py`, Travel Time (2 tests)
 
 `parse_sumo_tripinfo` over a hand-written tripinfo XML.
 
-### 7. `test_reproducibility_metrics.py`, Reproducibility (15 tests)
+### 7. `test_reproducibility_metrics.py`, Seed stability (15 tests)
 
-R = 1 − σ/μ scoring, multi-KPI rollup, threshold checks.
+R = 1 − σ/μ scoring over engine seeds, multi-KPI rollup, threshold checks (the module keeps its historical name; byte-level reproducibility is checked by the determinism tests).
 
 ### 8. `test_scalability_metrics.py`, Scalability (8 tests)
 
@@ -291,11 +291,11 @@ something no amount of XML-structure assertions can see.
 ### 18. `test_confidence.py`, Student's-t 95 % CI (18 tests)
 
 `evaluation/metrics/confidence.confidence_interval_95`: the same CI
-helper the thesis tables, the run.py per-cell timing footer, and the
+helper the thesis study's tables, the run.py per-cell timing footer, and the
 run_benchmark.py summary block all consume. Covers the math at every
 sample size (N=1 → no spread, N=2 / N=3 / N≥30 → t-table lookups),
 zero-variance and degenerate inputs, and the `ConfidenceInterval`
-dataclass fields. Same Student's-t convention as Chapter 5's tables.
+dataclass fields.
 
 ### 19. `test_parse_model_file.py`, ModelGen file parser (27 tests)
 
@@ -309,7 +309,7 @@ fallback logic, and the per-city aggregate counts surfaced by
 ### 20. `test_visualization.py`, Visualization component (13 tests)
 
 `visualization/` is opt-in and not imported by main SimForge code
-paths, so its tests live on the `visualization` branch. The 13 tests
+paths. The 13 tests
 cover the bundle / network / demand loaders, the coverage matrix
 (`discover_bundle`, `discover_run_cells`, `format_coverage_matrix`,
 `map_generatable`), the CLI dry-run + bogus-map-name rejection, and an
@@ -320,10 +320,12 @@ yet run `python -m tools.download_census_tracts --all-bundled`.
 
 ### 21. `test_audit_fairness.py`, Cross-engine fairness audit (40 tests)
 
-`evaluation/audit_fairness.py`: the post-benchmark Q1–Q4 audit script
-that proves every engine in a run directory was given the same problem
-(SCC-filtered network, byte-identical feasible-trip set) and measured
-the same way. Covers the HMS→seconds parser, per-engine travel-time
+`evaluation/audit_fairness.py`: the post-benchmark Q1-Q5 audit script
+that checks every engine in a run directory was given the same problem
+(Q1-Q3, mandatory: SCC-filtered network, byte-identical feasible-trip
+set, equal simulated trip counts) and reports mean travel time and demand
+composition (Q4, Q5). It verifies identical inputs, not equivalent
+engines. Covers the HMS→seconds parser, per-engine travel-time
 extractors (SUMO `tripinfo.xml`, MATSim gzipped `output_trips.csv.gz`,
 DTALite `agent.csv` with minute→second conversion + volume expansion),
 the cheap counters (`_count_dtalite_demand`, `_count_matsim_persons`,
@@ -444,13 +446,14 @@ Every move the shared routes make must exist in SUMO's compiled network, or SUMO
 
 ### Apple Silicon (arm64), `netconvert` segfault
 
-SUMO 1.20's `netconvert` can segfault on networks above ~3 000 nodes on
-arm64. This is a **SUMO platform bug**, not a SimForge issue.
+On arm64, SUMO's `netconvert` (from the pinned `eclipse-sumo` wheel) can
+crash with signal 11 or exit with an "Ambiguity" error on the bundled
+networks. This is a **SUMO platform issue**, not a SimForge one.
 
-Adapter sweeps detect arm64 + recognisable crash signals via
+Adapter sweeps detect arm64 + a recognisable netconvert failure via
 `tests/conftest.py::is_arm64_netconvert_crash` and skip those scenarios with
-a single `UserWarning` summarising what was skipped. The two bundled small
-scenarios are well below the threshold and never skip.
+a single `UserWarning` summarising what was skipped. In the current suite 13
+SUMO netconvert tests skip on arm64; they run on Linux.
 
 ---
 
@@ -462,9 +465,9 @@ scenarios are well below the threshold and never skip.
 | Adapter determinism    | 8       | Byte-identical SUMO/MATSim outputs across re-runs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | MATSim Adapter         | 26      | Helpers, builders, prepare path, sweep                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | DTALite Adapter        | 46      | Helpers, writers, demand-driven zoning, determinism, output parsing, end-to-end smoke                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Fidelity Metrics       | 21      | RMSE, GEH, KS, combined                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Consistency metrics    | 21      | RMSE, GEH, KS, combined                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Travel Time            | 2       | Tripinfo parser                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| Reproducibility        | 15      | R-score core, multi-KPI, thresholds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Seed stability         | 15      | R-score core, multi-KPI, thresholds                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Scalability            | 8       | Monotonic timer, throughput, comparison                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Validator              | 2       | Real-bundle pass + corruption fail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Data Integrity         | 180     | 7 classes × every bundled scenario (parametrized; 36 × 5 bundles)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -495,12 +498,12 @@ scenarios are well below the threshold and never skip.
 | Fastest routing        | 10      | Fastest free-flow routes, turn restrictions, tie-break, algorithm switch, cache keys |
 | SUMO route connections | 5       | Every route move present in SUMO's compiled network: route moves, connection file, prep check |
 | Engine process         | 6       | A time limit or Ctrl-C stops the real engine process behind a wrapper; every SUMO launch uses it |
-| **Total**              | **755** | Default `pytest` runs the **fast** suite only (~30 s, this run 607 passed and 148 skipped): unit tests plus small-bundle integration, with the `@slow` engine / BFS-routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship / CI gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **755** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~680** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
+| **Total**              | **755** | Default `pytest` runs the **fast** suite only (~30 s, this run 607 passed and 148 skipped): unit tests plus small-bundle integration, with the `@slow` engine / routing / huge-bundle (200k, 500k) tests deselected. `pytest --runslow` runs the **full** suite (~20-30 min, the pre-ship gate); on Apple Silicon (arm64) 13 SUMO `netconvert` tests skip via the segfault detector and run on Linux, where the full sweep is far faster. The **755** headline assumes all **5 standard bundles** are present in `scenarios/` (chicago_1k_car, nyc_10k_car, la_50k_car, chicago_200k_car, nyc_500k_car); with only the **3 git-tracked bundles** the suite collects **~680** (each bundle adds ~36 parametrized data-integrity tests). V5+ added `tests/test_turn_restrictions.py` (Phase 7), `tests/test_demand_composition.py` (Phase 10), `tests/test_vehicle_types.py` (Phase 11), and the `TestHBSchoolHelpers` class on `tests/test_parse_model_file.py` (Phase 9). |
 
 Line coverage across `adapters`, `evaluation`, and `pipeline` sits at
 **~76 %** on the full `--runslow` gate (pytest-cov + `branch = true`;
 re-measured 2026-06: 76.4 %). The fast default tier alone reads ~60 %
-because the engine/BFS code paths only execute under `--runslow`. The
+because the engine and routing code paths only execute under `--runslow`. The
 coverage floor is **70 %** to leave headroom for ongoing refactoring; the
 uncovered lines are concentrated in the subprocess-invoking `run_matsim`
 path and the PUMS/modelgen parsers (tested instead by the all-scenarios

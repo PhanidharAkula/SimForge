@@ -1,9 +1,9 @@
 # Simulation Paradigms: Macro / Meso / Micro
 
 Reference for how the three traffic-simulation resolutions differ, which
-SimForge engines support which, why SimForge defaults to mesoscopic for
-cross-engine comparisons, and how the within-SUMO meso-vs-micro
-comparison feeds into the thesis Chapter 5 narrative.
+SimForge engines support which, why SimForge compares SUMO and MATSim
+at mesoscopic resolution, and what the within-SUMO meso-vs-micro
+comparison can and cannot show.
 
 This doc is the canonical home for the meso/micro/macro question. The
 short glossary entries in `doc/GLOSSARY.md` point here for the full
@@ -115,21 +115,25 @@ on individual trip records, so macro is out of scope by construction.
 |---|---|---|---|
 | **SUMO** | ✓ (`mesosim`) | ✓ (default) | ✗ |
 | **MATSim** | ✓ (only mode) | ✗ | ✗ |
-| **DTALite** | ✓ (only mode, DTA/UE flavour) | ✗ | ✗ |
+| **DTALite** | static path-based UE assignment, as SimForge runs it (not a within-day simulation) | ✗ | ✗ |
 
-**Key implication for SimForge:** cross-engine comparisons can only be
-done at **meso**, because that's the only paradigm all three engines
-support. Cross-engine comparisons at micro would be a SUMO-only single-
-engine table, which is uninteresting for a cross-simulator benchmark.
+**Key implication for SimForge:** SUMO and MATSim are compared with SUMO
+in **meso**, where both are queue-based traffic-flow models, so the
+comparison is between two queue implementations rather than two
+paradigms. DTALite, as SimForge runs it, is a static assignment; it is
+compared on run time and, where its one-hour period fits the demand, on
+travel time, but its outputs answer a route-assignment question and are
+not pooled with SUMO's or MATSim's. A cross-engine comparison at micro
+would be SUMO alone.
 
 This drives the runspec design:
 
-- `runspecs/benchmark_small.yaml`, `benchmark_large.yaml`,
-  `benchmark_large.yaml` runs **meso** for SUMO + MATSim + DTALite to
-  produce cross-engine Q1–Q4 fairness data.
+- `runspecs/benchmark_small.yaml` runs **meso** for SUMO, MATSim and
+  DTALite, and `benchmark_large.yaml` for SUMO and MATSim, with the Q1-Q3
+  input audit before any comparison.
 - SUMO **micro** is included separately as a *within-engine* comparison
-  on smaller bundles (chicago_1k_car, nyc_10k_car) to characterize the
-  meso-vs-micro fidelity gap inside SUMO.
+  on smaller bundles (chicago_1k_car, nyc_10k_car) to show how much the
+  two SUMO resolutions differ on the same scenario.
 
 The `ENGINE_SUPPORTED_MODES` constant in `run.py` enforces this:
 asking for `--engine matsim --mode micro` raises a validation error
@@ -137,147 +141,52 @@ before any cell starts.
 
 ---
 
-## 4. Why SimForge defaults to meso for cross-engine comparisons
+## 4. Why SimForge compares engines at meso
 
-The fairness contract (`doc/ARCHITECTURE.md` §1) requires that every
-adapter receives the same canonical input and runs the same paradigm.
-There's no fair way to compare *MATSim meso* to *SUMO micro*, they're
-not solving the same problem. So:
+The input audit (`doc/ARCHITECTURE.md` §1) checks that every adapter
+receives the same canonical input. Comparing MATSim to SUMO micro would
+add a resolution difference on top of the engine difference, so:
 
-- **Cross-engine fairness (Q1–Q4)**: meso for all three engines.
-- **Within-engine resolution comparison**: SUMO meso vs SUMO micro on
-  the same bundle. Shows how much vehicle-level detail meso throws
-  away, and at what cost.
-
-The thesis Chapter 5 has space for both stories: the cross-engine
-*paradigm-divergence* finding (SUMO/MATSim mean-TT ratio at meso) and
-the within-SUMO *resolution* finding (how much meso under- or
-over-estimates trip time relative to its micro counterpart on the
-same scenario).
+- **Cross-engine comparisons**: SUMO meso against MATSim's QSim. Identical
+  inputs do not make the two engines equivalent; their default settings
+  still differ and are aligned one at a time in the 2026 paper's settings
+  ladder (`study_results/`). With one implementation per paradigm, what
+  remains is an engine effect that cannot be split into paradigm and
+  implementation.
+- **Within-engine resolution comparison**: SUMO meso vs SUMO micro on the
+  same bundle, showing how much vehicle-level detail changes SUMO's
+  result and at what cost. With no observed traffic in scope, the
+  meso-micro gap is a difference between two models, not a measure of
+  either one's accuracy.
 
 ---
 
-## 5. Empirical cost ratios from benchmark_small
+## 5. Measured cost and seed stability (thesis study, v1.0 code)
 
-From the scorecard on `runs/benchmark_small/` (5 seeds each):
+From the thesis study's small-tier matrix (`runspecs/benchmark_small.yaml`,
+five seeds, Pitzer; see `doc/REPRODUCING.md` for why the current code
+gives different numbers):
 
-| Scenario | Trips | SUMO meso `engine_wall` | SUMO micro `engine_wall` | Micro / Meso |
+| Scenario | Trips | SUMO meso engine time | SUMO micro engine time | Micro / Meso |
 |---|---:|---:|---:|---:|
-| `chicago_1k_car` | 1,000 | 268 s | 343 s | **1.3×** |
-| `nyc_10k_car` | 10,000 | 662 s | 1,144 s | **1.7×** |
+| `chicago_1k_car` | 1,000 | 9.5 s | 15.7 s | **1.7×** |
+| `nyc_10k_car` | 10,000 | 19.9 s | 179.4 s | **9.0×** |
 
-The slowdown ratio is mild at low scale because both modes spend most
-of the runtime on simulator setup + the same 24 h time-stepping. As
-trip count and congestion density grow, micro's per-vehicle
-interactions dominate and the ratio widens.
-
-Reproducibility on micro is slightly looser than meso, because the
-Krauss model has a stochastic sigma parameter that produces small
-seed-driven variance:
+The ratio grows with trip count as micro's per-vehicle interactions
+dominate. Seed stability (R over five seeds) in the same runs:
 
 | Scenario | SUMO meso R | SUMO micro R |
 |---|---:|---:|
 | `chicago_1k_car` | 0.998 | 0.995 |
 | `nyc_10k_car` | 0.956 | 0.973 |
 
-Both well within the "Excellent" / "Good" bands, micro is not
-unreproducible, it just doesn't hit the byte-deterministic R = 1.000
-that MATSim and DTALite achieve at `lastIteration=0`.
+R below 1 reflects seed-dependent randomness in SUMO (random speed
+factors in both modes, plus the Krauss sigma in micro). MATSim at
+`lastIteration=0` stays close to 1 (R ≥ 0.998 in the 2026 paper's runs),
+and DTALite takes no seed. Each run is still byte-identical when rerun
+with the same seed.
 
----
-
-## 6. Scaling SUMO micro to the large tier
-
-The canonical-routes BFS deduplication (shared parallel BFS + MATSim
-O(N)→O(1) link-find) collapsed the BFS *prep* cost. The engine
-runtime is unchanged, it scales the same way it always did:
-
-| Scenario | Trips | Linear extrapolation | Super-linear (1.5–2×) | Engine wall per cell |
-|---|---:|---:|---:|---|
-| `chicago_200k_car` micro | 200,000 | 343 × 200 = **19 h** | **28–38 h** | borderline-feasible |
-| `nyc_500k_car` micro | 500,000 | 1144 × 50 = **16 h** | **24–32 h** | feasible per cell, 5-seed matrix expensive |
-
-Why super-linear? Micro models per-vehicle interactions (lane changes,
-car-following decisions, gap acceptance). As congestion density grows,
-each vehicle interacts with more neighbours per time-step, so cost
-scales between O(N) and O(N²) depending on network density. The
-shipped 1K-and-10K observations are mostly in the linear regime
-because congestion is light; 200K on chicago's network is
-medium-density, 500K on NYC is high-density.
-
-**Memory.** SUMO micro tracks per-vehicle state (lane position,
-speed, acceleration), typically 2–5× the RAM of meso. The measured
-chicago_200k_car meso run peaked at 23 GB. Micro is expected at 50–115 GB
-(fits Cardinal's 192 GB nodes). nyc_500k_car micro could push 150–300 GB
-(may require a fat-node allocation or it OOMs).
-
-**Recommended path for the thesis:**
-
-1. Single-seed pilot of `chicago_200k_car` SUMO micro to measure
-   actual engine_wall (the linear vs super-linear regime is hard to
-   predict from 1K/10K extrapolation).
-2. If pilot fits in ~30 h SLURM wall, run the full 5-seed micro
-   matrix on `chicago_200k_car`. Gives the within-SUMO meso-vs-micro
-   comparison at the headline scale.
-3. **Skip nyc_500k_car SUMO micro** for the defense. It's a
-   confirmatory data point (we already know micro is slower than
-   meso) that would consume disproportionate compute. Document as a
-   a deviation in the limitations appendix if needed.
-
----
-
-## 7. Cost-model intuition for the defense Q&A
-
-A pocket-sized framing if the committee asks why SimForge defaults to
-meso:
-
-> **Mesoscopic** treats vehicles as fluid packets flowing on links,
-> captures network-level congestion and signal effects, but smooths
-> away per-vehicle behavior. **Microscopic** simulates every vehicle
-> as a full agent with car-following, lane changes, and gap
-> acceptance, captures the rich vehicle-level detail at significant
-> compute cost. SimForge runs cross-engine comparisons at meso because
-> that's the paradigm all three engines support (SUMO, MATSim,
-> DTALite), and runs SUMO micro as a within-engine resolution check
-> on smaller bundles. The cross-engine fairness contract requires
-> every adapter to receive the same canonical input and run the same
-> paradigm; comparing MATSim meso to SUMO micro would be comparing
-> different solutions to different problems.
-
----
-
-## 8. Within-engine meso-vs-micro: the thesis story
-
-The original aim (Chapter 5 implicit) was *fidelity vs reality*,
-how close each engine is to observed Chicago/NYC/LA traffic. Without
-observed ground truth, SimForge does the next-best thing in two
-directions:
-
-- **Across engines (Q4)**: how much do SUMO meso, MATSim meso, and
-  DTALite disagree on the same canonical bundle? → paradigm divergence
-  finding (the 0.645 SUMO/MATSim TT ratio on chicago_200k).
-- **Within SUMO (meso vs micro)**: how much does the meso queue model
-  under- or over-estimate trip time relative to its micro
-  counterpart on the *same* scenario? → resolution-fidelity finding.
-
-The within-SUMO comparison is the closest thing to "ground truth" the
-shipped data supports, micro is closer to reality than meso (because
-it models more of the relevant physics), so the meso-vs-micro gap
-inside SUMO is an upper bound on the meso-only inaccuracy of the
-cross-engine results.
-
-If the chicago_200k SUMO micro pilot lands in time, this becomes a
-Chapter 5 §5.7 (or similar) result:
-
-> *"At the 200K scale on chicago, SUMO meso reports mean travel time
-> X seconds and SUMO micro reports Y seconds, a gap of Z%. This is
-> the inherent meso-paradigm error within SUMO on this bundle. The
-> cross-engine meso comparison (SUMO meso vs MATSim meso, ratio
-> 0.645) is therefore measuring engine-divergence on top of an
-> already meso-bounded approximation error."*
-
-If the pilot doesn't land in time, the cross-engine Q4 finding stands
-on its own as a paradigm-divergence result.
+SUMO micro has not been run at the 200K and 500K tiers.
 
 ---
 
@@ -287,10 +196,11 @@ on its own as a paradigm-divergence result.
   enforces per-engine compatibility.
 - `runspecs/*.yaml` `mode:` field per cell; `benchmark_large.yaml`
   declares the full meso + SUMO-micro matrix.
-- `adapters/sumo/sumo_adapter.py`, passes `--meso` to SUMO when
+- `adapters/sumo/sumo_adapter.py`, passes `--mesosim` to SUMO when
   `mode=meso`; default is micro.
-- `adapters/matsim/`, `adapters/dtalite/`, mode is informational,
-  always run their native (meso) paradigm; raise on `mode=micro`.
+- `adapters/matsim/`, `adapters/dtalite/`, mode is informational:
+  they always run their native paradigm; `run.py`'s
+  `ENGINE_SUPPORTED_MODES` rejects `mode=micro` for them.
 - `evaluation/audit_fairness.py::_discover_modes`, walks each
   scenario directory listing modes present on disk per cell.
 - `tests/test_adapter_determinism.py`, covers both meso and micro
@@ -304,8 +214,6 @@ on its own as a paradigm-divergence result.
   PCE / DTA entries link back to this doc for the long form.
 - `doc/ARCHITECTURE.md`, fairness contract, engine compatibility
   matrix.
-- the limitations appendix: engine substitution, no grid-search
-  calibration, and vehicles/sec/core.
 - `doc/MODELGEN_AND_MODES.md`, the *other* meaning of "mode" in
   SimForge: travel mode (car/transit/bike/walk), not simulation
   resolution. Easy source of confusion.

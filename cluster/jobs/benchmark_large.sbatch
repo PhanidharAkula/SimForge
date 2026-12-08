@@ -3,16 +3,18 @@
 # SimForge benchmark, large tier (chicago_200k_car + nyc_500k_car).
 #
 # 4-cell matrix: 2 scenarios × 2 engines (SUMO meso + MATSim meso) × 5 seeds
-# = 20 simulator invocations. DTALite is left out at this tier on purpose,
-# per the Phase 12.5 finding: the bundled path4gmns 0.10.0 DTALite C++ binary
-# caps at 4 OpenMP threads and would need ~100-250 h per seed at these
-# scenario sizes (extrapolated from la_50k observed ~25 h/seed). Documented
-# as a path4gmns binary-side scalability ceiling in CHANGELOG Phase 12.5/12.7
-# and in doc/chapters/results.md §5.7. SUMO + MATSim alignment is the
-# reportable cross-engine signal at the 200K + tier.
+# = 20 simulator invocations. DTALite is not in this job. It was left out in
+# Phase 12.5, when its la_50k runs on the v1 networks hit the wall-clock limit
+# we had set and were extrapolated to ~100-250 h per seed at these tiers. That
+# extrapolation did not hold: on the car-only networks of v1.2.0, DTALite with
+# its published settings on one Cardinal node (four threads) finishes
+# chicago_200k_car in 473 s and nyc_500k_car in 52 min, with memory (202 GB at
+# nyc_500k_car) as its limit; those runs are in study_results/dtalite/.
 #
-# Wall-clock budget (Phase 14 canonical_routes cache + parallel BFS):
-#   Phase 14 moved BFS routing from per-engine inline cost (Phase 13) to a
+# Wall-clock budget (Phase 14 canonical_routes cache + parallel routing; the
+# timings below are for the v1 BFS routing, and the current fastest-path pass
+# takes 21 min at chicago_200k_car and 96 min at nyc_500k_car on 23 workers):
+#   Phase 14 moved routing from per-engine inline cost (Phase 13) to a
 #   single shared, parallel-multiprocessing.Pool pass per scenario. Result:
 #     chicago_200k_car worker: cold BFS ~6.5 h (1 pass shared by both
 #                              engines) + 10 cells × ~200-245 s sim
@@ -122,9 +124,8 @@ else
 fi
 export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK  # Phase 12.4: defensive even though
                                               # SUMO + MATSim don't use OpenMP at
-                                              # the user level. DTALite is excluded
-                                              # at this tier so the path4gmns 4-thread
-                                              # cap is not relevant here.
+                                              # the user level. DTALite is not in
+                                              # this job.
 
 echo "=== Job starting on $(hostname) at $(date) ==="
 echo "Python:    $("${RUN_PY[@]}" -c 'import sys; print(sys.executable)' 2>&1 | tail -1)"

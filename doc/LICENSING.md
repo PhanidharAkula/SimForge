@@ -60,8 +60,11 @@ Input files at `modelgen/<city>_model.txt` are gitignored due to size;
 generation provenance documented in `doc/MODELGEN_AND_MODES.md`.
 
 License: PUMS itself is **US Federal Government public domain**
-(17 U.S.C. § 105). Cityscape's ModelGen output inherits the public-domain
-status. SimForge's derived `demand.csv` is therefore unencumbered.
+(17 U.S.C. § 105). ModelGen also draws on OpenStreetMap building data
+(ODbL) and LandScan population (Oak Ridge National Laboratory's terms);
+the ModelGen files are not redistributed with SimForge. SimForge's
+derived `demand.csv` holds only synthetic trips (network node ids,
+departure times, modes and purposes).
 
 Attribution: US Census Bureau, American Community Survey (ACS) PUMS.
 
@@ -74,8 +77,8 @@ Source: tract polygons (`cb_2024_<fips>_tract_500k.shp`) and roads
 
 License: **US Federal Government public domain**.
 
-Used only by the opt-in `visualization/` component (on the
-`visualization` branch) for choropleth + basemap rendering. Not part of
+Used only by the opt-in `visualization/` component for choropleth +
+basemap rendering. Not part of
 the canonical benchmark pipeline.
 
 ## 4. Third-party software dependencies
@@ -87,17 +90,16 @@ fetched at install time by `uv pip install`.
 | Component | Version pin | Upstream license |
 |---|---|---|
 | `eclipse-sumo` (includes SUMO binary) | 1.26.0 | **Eclipse Public License 2.0 (EPL-2.0)** |
-| MATSim runtime JAR | 15.0 | **GPL v2 or MIT/Apache (per release jar)**, distribution governed by MATSim's per-release notices in `lib/matsim-15.0/` |
+| MATSim runtime JAR | 15.0 | **GNU GPL v2 or later** (MATSim's license; its bundled libraries carry their own notices in `lib/matsim-15.0/`) |
 | `path4gmns` (includes DTALite binary) | 0.10.0 | **Apache 2.0** (path4gmns); DTALite C++ upstream Apache 2.0 |
 | Python 3.13 | 3.13.13 (pinned by `uv`) | **PSF License** |
 | `numpy`, `scipy`, `pandas`, `lxml`, `matplotlib`, `shapely`, `pyshp`, `osmium`, `osmnx`, `networkx`, `psutil`, `pytest` (+ transitive) | per `requirements.lock` | Varies (BSD, MIT, LGPL, Apache 2.0), each retains its own |
 | OpenJDK 17/21 (runtime) | per system / Cardinal `module load openjdk/21.0.3_9` | **GPL v2 with Classpath exception** |
 | `libomp` (DTALite OpenMP runtime) | per system | **MIT-style (LLVM)** |
 
-Re-distribution of SimForge container images (see
-`doc/CONTAINER_USAGE.md` once Phase 14 containerization lands) bundles
-these third-party binaries; the container's `LICENSES/` directory will
-include each upstream notice file.
+SimForge's container images (see `doc/CONTAINER_USAGE.md`) bundle these
+third-party binaries. The image carries SimForge's own `LICENSE`; each
+bundled component remains under its upstream license, as listed above.
 
 ## 5. Documentation
 
@@ -110,8 +112,8 @@ not covered by its license.)
 
 If you cite or build on SimForge:
 
-1. Acknowledge SimForge + the thesis (BibTeX in `doc/REPRODUCING.md`
-   §Citation when it lands).
+1. Cite SimForge through `CITATION.cff` or its Zenodo DOI
+   (10.5281/zenodo.21385983).
 2. Preserve the `manifest.xml` provenance block in any redistributed
    canonical bundle.
 3. Honor OSM's ODbL share-alike obligation on derived network data.

@@ -457,7 +457,7 @@ def _discover_scenarios(base: Path) -> list[str]:
     # Layouts B and C: <base>/<scenario>/.../<engine>/[<mode>/]seed_<N>
     for sc_dir in base.iterdir():
         if not sc_dir.is_dir() or sc_dir.name.startswith("."):
-            # Skip dotted helper dirs like `.cache/` (Phase 12+ BFS-prep cache).
+            # Skip dotted helper dirs like `.cache/` (Phase 12+ prep cache).
             continue
         for eng in _ENGINES:
             eng_b = sc_dir / eng

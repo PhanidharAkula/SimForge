@@ -1,5 +1,7 @@
 # SimForge Experiment Log
 
+> **Historical record.** This journal covers the SimForge build-out and the M.S. thesis study, which ran on the code of the v1.0 releases. From v1.2.0 the networks hold only roads open to cars, the shared routes are the fastest at free flow (not the fewest links), and SUMO and MATSim run to the same end time; the reruns behind the 2026 paper revised several conclusions recorded here, among them the SUMO/MATSim ratios, "alignment improves with scale", the insertion-refusal and paradigm-spread explanations, and DTALite's failure at scale. Cross-platform results here cover only the platforms tested. For the current results and the scripts that rebuild them, see [`study_results/README.md`](../study_results/README.md); entries below are not edited after the fact.
+
 **Purpose:** Chronological journal of every experiment, decision, and notable result during the SimForge build-out. Source of truth for thesis writing, every claim in the methods/results chapters should trace back to a dated entry here, with the commit SHA, the SLURM job ID (if applicable), and the actual numbers measured.
 
 **Format:** Reverse-chronological. Each entry has the same shape:
@@ -18,7 +20,7 @@ Add new entries to the TOP of section §3 below as work happens. The older secti
 
 ---
 
-## 1. Headline numbers (always-up-to-date)
+## 1. Headline numbers (as of the thesis study, 2026-07; superseded, see the note above)
 
 | Metric | Value | Source |
 |---|---|---|

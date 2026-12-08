@@ -1,6 +1,6 @@
 # Contributing to SimForge
 
-SimForge is a thesis artefact, but the framework is designed to outlive the thesis as a reusable cross-simulator benchmarking harness. Contributions that improve reproducibility, broaden simulator coverage, or sharpen the evaluation tooling are welcome.
+SimForge began as a master's thesis at Miami University and is maintained as a reusable cross-simulator benchmarking harness. Contributions that improve reproducibility, broaden simulator coverage, or sharpen the evaluation tooling are welcome.
 
 This document describes the development workflow, the conventions enforced by the test suite, and the bar for changes that touch the _canonical schema_, the adapters, or the evaluation tooling.
 
@@ -9,15 +9,15 @@ This document describes the development workflow, the conventions enforced by th
 ## Quick start
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/PhanidharAkula/SimForge.git
 cd SimForge
 python setup_simforge.py        # creates .venv, installs deps, downloads MATSim JAR
 source .venv/bin/activate
 python -m pytest tests/ -q      # fast suite (~30 s): default run skips the slow tests
-python -m pytest tests/ --runslow -q   # full suite (~20-30 min): the pre-ship / CI gate
+python -m pytest tests/ --runslow -q   # full suite (~20-30 min): the pre-ship gate
 ```
 
-The fast `pytest` run is the everyday command (this run: 607 passed, 148 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / BFS-routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 755 tests across 37 test files with all 5 standard bundles in `scenarios/` (~680 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (the binary segfaults on large networks); they run on Linux.
+The fast `pytest` run is the everyday command (this run: 607 passed, 148 skipped). It covers the unit tests and the small-bundle integration, and skips the slow engine / routing / huge-bundle (200k/500k) tests. The full `pytest --runslow` run is 755 tests across 37 test files with all 5 standard bundles in `scenarios/` (~680 with just the 3 git-tracked bundles). On Apple Silicon (arm64) 13 SUMO netconvert tests skip (netconvert crashes or exits with an error on the bundled networks); they run on Linux.
 
 If `setup_simforge.py` fails, see [SETUP.md](SETUP.md) for the manual install path.
 
@@ -27,7 +27,7 @@ If `setup_simforge.py` fails, see [SETUP.md](SETUP.md) for the manual install pa
 
 ### 1. Branch from `release`
 
-`release` is the default branch and the released thesis snapshot (it succeeded `Version_4` in 2026-04 with the DTALite-as-third-engine swap and the V5 realism phases, JWTRNS mapping fix, OSM-grounded signals, OSM turn restrictions, PUMS-grounded departures, modelgen-grounded trip purposes, and audit-tooling wiring). Base your work on it:
+`release` is the default branch; tagged releases are cut from it and archived on Zenodo (concept DOI 10.5281/zenodo.21385983). Base your work on it:
 
 ```bash
 git checkout release
@@ -72,7 +72,7 @@ The 755-test suite (with all 5 bundles, ~680 with just the 3 tracked) is the onl
 | `test_generate_scorecard.py`      | 22     | Scorecard renderer (`tools/generate_scorecard`)                                                                                   |
 | `test_recover_partial_summary.py` | 6      | Partial-summary recovery from interrupted runs                                                                                    |
 | `test_visualization.py`           | 13     | Visualization component (loaders, coverage, CLI)                                                                                  |
-| `test_matsim_run_options.py`      | 8      | MATSim end-link modes, SUMO-meso link capacity, qsim params (toy network, fast) |
+| `test_matsim_run_options.py`      | 10     | MATSim end-link modes, SUMO-meso link capacity, qsim params, replanning options (toy network, fast) |
 | `test_sumo_statistics.py`         | 5      | SUMO stats.xml counts and per-vehicle teleports from the error log |
 | `test_sumo_connections.py`        | 5      | Every route move present in SUMO's compiled network (connection file, prep check) |
 | `test_engine_process.py`          | 6      | A time limit or Ctrl-C stops the real engine process behind a wrapper; every SUMO launch uses it |
@@ -133,14 +133,14 @@ Don't add try/except around `pipeline/`, `adapters/`, or `evaluation/` code path
 
 The minimum surface area for a new adapter `adapters/<engine>/`:
 
-1. **`<engine>_adapter.py`** with the standard methods:
-   - `convert(scenario_dir, output_dir)`, write engine-native input files + `feasibility_report.json`.
-   - `run(scenario_dir, output_dir, seed)`, invoke the engine and write its output XMLs.
-   - `parse(output_dir)`, return the canonical metric dict.
+1. **`<engine>_adapter.py`** with the three module-level functions that `tests/test_adapter_contract.py` checks:
+   - `prepare_<engine>_inputs(scenario_path, output_dir, ...)`, write engine-native input files + `feasibility_report.json`.
+   - `run_<engine>(config_path, timeout_s, ...)`, invoke the engine and write its outputs.
+   - `parse_<engine>_output(output_dir)`, return the canonical metric dict.
 2. **`cli.py`**, thin argparse wrapper for one-off invocation.
 3. **A determinism test** added to `tests/test_adapter_determinism.py`.
 4. **A unit test file** `tests/test_<engine>_adapter.py` mirroring the SUMO/MATSim style.
-5. **`feasibility_report.json` parity**, your adapter MUST drop trips outside the SCC and record the drop in the report. This is what makes cross-engine comparison fair.
+5. **Shared feasibility filter**, your adapter MUST take its trip set from the shared SCC and feasibility filter in `adapters/common/feasibility.py` (and, if the engine accepts routes, the shared routes in `adapters/common/canonical_routes.py`) and write the report with `write_feasibility_report`. This is what lets the audit verify that every engine receives the same admissible trips.
 
 Update `runspecs/benchmark_small.yaml` and `evaluation/analyze_benchmark.py`'s engine list once the adapter is green.
 
@@ -154,7 +154,7 @@ Place a generation script in `scripts/` named `NN_<short_name>.py` where `NN` co
 2. Write to `scenarios/<scenario_id>/`.
 3. Run `python -m pipeline.validation.validate_bundle scenarios/<scenario_id>` at the end and exit non-zero on failure.
 
-Bundles larger than 1K should **not** be committed to the repo. Add the scenario id to `SCENARIO_GENERATION.md` and `SETUP.md` so future contributors know to regenerate it locally.
+Bundles whose files exceed GitHub's 100 MB limit (the 200K and 500K tiers) should **not** be committed to the repo. Add the scenario id to `SCENARIO_GENERATION.md` and `SETUP.md` so future contributors know to regenerate it locally.
 
 ---
 
@@ -167,14 +167,15 @@ The doc set is intentionally consolidated, please don't introduce new top-level 
 | Newcomer    | `README.md`                  | Hook + 60-second orientation                          |
 | Newcomer    | `SETUP.md`                   | Install + first run                                   |
 | Newcomer    | `CONTRIBUTING.md`            | This file                                             |
-| Reproducer  | `doc/REPRODUCING.md`         | End-to-end thesis-figure reproduction                 |
+| Reproducer  | `study_results/README.md`    | Result files and scripts behind the 2026 paper        |
+| Reproducer  | `doc/REPRODUCING.md`         | End-to-end reproduction of the thesis study           |
 | Reproducer  | `doc/RESULTS_GUIDE.md`       | Per-figure / per-table interpretation                 |
 | Implementer | `doc/ARCHITECTURE.md`        | Subsystem boundaries, data flow                       |
 | Implementer | `doc/SCENARIO_GENERATION.md` | Canonical bundle anatomy, generator pipeline          |
 | Maintainer  | `CHANGELOG.md`               | Per-commit user-visible change log                    |
 | Maintainer  | `TESTING.md`                 | Test layout + per-file counts                         |
 | Reader      | `doc/GLOSSARY.md`            | Acronyms and domain terms                             |
-| Visualizer  | `visualization/README.md`    | Opt-in geographic-map renderer (visualization branch) |
+| Visualizer  | `visualization/README.md`    | Opt-in geographic-map renderer                        |
 
 Documentation that duplicates information in another file is technical debt, link, don't restate. If a number appears in two places, only one of them is right after the next change.
 
@@ -189,10 +190,10 @@ Open a GitHub issue with:
 3. The output of `python -c "import sys, platform; print(sys.version, platform.platform())"` plus `sumo --version` and `java -version`.
 4. The commit hash from `git rev-parse HEAD`.
 
-Determinism bugs are highest priority, if `python -m pytest tests/test_adapter_determinism.py` fails on your machine but passes in CI, that is a P0.
+Determinism bugs are highest priority, if `python -m pytest tests/test_adapter_determinism.py` fails on your machine but passes on another, that is a P0.
 
 ---
 
 ## Licence and citation
 
-This codebase is the artefact behind the thesis cited in `README.md`. If you use SimForge in published work, please cite the thesis (BibTeX in `doc/REPRODUCING.md` §Citation).
+SimForge is licensed under Apache 2.0 (see `LICENSE`). If you use it in published work, please cite the software through `CITATION.cff` (GitHub's "Cite this repository" button) or its Zenodo DOI, 10.5281/zenodo.21385983.

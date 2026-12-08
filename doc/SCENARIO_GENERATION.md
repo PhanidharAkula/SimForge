@@ -17,12 +17,12 @@
    - [Step 4: Demand Generation (Census)](#step-4-demand-generation-census)
    - [Step 4-alt: Demand Generation (Synthetic Fallback)](#step-4-alt-demand-generation-synthetic-fallback)
 5. [Census Demand Deep Dive](#5-census-demand-deep-dive)
-   - [Origin Selection](#51-origin-selection)
-   - [Person Sampling](#52-person-sampling)
-   - [Destination Selection](#53-destination-selection)
+   - [Origin Selection](#51-origin-selection-gravity-path)
+   - [Person Sampling](#52-person-sampling-gravity-path)
+   - [Destination Selection](#53-destination-selection-gravity-path)
    - [Departure Time Generation](#54-departure-time-generation)
    - [Mode Assignment](#55-mode-assignment)
-6. [What Makes It Realistic (and What Doesn't)](#6-what-makes-it-realistic-and-what-doesnt)
+6. [What the Demand Captures (and What It Doesn't)](#6-what-the-demand-captures-and-what-it-doesnt)
 7. [Data Lineage Diagram](#7-data-lineage-diagram)
 8. [Output Files Explained](#8-output-files-explained)
 9. [Running on OSC Pitzer](#9-running-on-osc-pitzer)
@@ -50,7 +50,7 @@ Step 1: Slice road network from a hash-pinned Geofabrik OSM PBF
          same PBF stream, no extra I/O)
 Step 2: Build signals.xml from those tagged nodes
 Step 3: Write config.xml
-Step 4: Generate trip demand (census-calibrated or synthetic),
+Step 4: Generate trip demand (census-based or synthetic),
         then write manifest.xml last (sha256 for all four canonical files)
 ```
 
@@ -81,11 +81,11 @@ This is the critical question. Here's the honest breakdown:
 | Component                     | Method                                                         | How Synthetic Is It?                                                                       |
 | ----------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | **Trip origins (which node)** | Population-weighted random sampling (gravity path) **or** the person's actual PUMS home building (schedule path) | Schedule path: real (per-person home). Gravity path: semi-real (population-weighted within the building pool). Per-trip provenance recorded in `dest_source` column. |
-| **Trip destinations**         | Hybrid: cityscape PUMS-derived workplace `bld_id` (schedule path, when available) **or** commute-calibrated gravity model (fallback) | Schedule path: real (cityscape `RadiusFilterWorkBuildingAssigner` picks a non-home building matching the person's PUMS commute time within ±1 min, subject to office-capacity bounds). Gravity path: semi-real (commute time is from census, destination is gravity-fitted). Mix per bundle is logged in `generation_metadata.json::demand_provenance`. |
+| **Trip destinations**         | Hybrid: cityscape PUMS-derived workplace `bld_id` (schedule path, when available) **or** gravity model with commute-time distance decay (fallback) | Schedule path: real (cityscape `RadiusFilterWorkBuildingAssigner` picks a non-home building matching the person's PUMS commute time within ±1 min, subject to office-capacity bounds). Gravity path: semi-real (commute time is from census, destination is gravity-fitted). Mix per bundle is logged in `generation_metadata.json::demand_provenance`. |
 | **Departure times**           | Per-person empirical: `departure = arrival_time_s − commute_min × 60` | Real-grounded, no synthetic distribution shape. Each row's departure is the trip-bearer's PUMS-reported `JWMNP` subtracted from cityscape's schedule arrival (28800 s = 8 AM, 61200 s = 17:00). Long-commute persons depart earlier; short-commute persons depart closer to arrival. An earlier Gaussian peak at horizon midpoint was replaced by this per-person derivation. |
-| **Traffic signal timing**     | Fixed-time 2-phase 90 s cycle (NS green / EW green)            | Synthetic, placeholder for adapters, not coordinated arterial timing. Real cities use 4-8 phases with actuation, lead/lag protected lefts, etc. |
-| **Signal placement**          | OSM `highway=traffic_signals` node tags                        | Real, community-curated ground truth from OpenStreetMap. Empirical: chicago/nyc/la produce 1-3% signalized (vs ~85% under the legacy `degree ≥ 4` heuristic). Bundles lacking the OSM-grounded attribute fall back to the heuristic with a WARNING. |
-| **OD pair routability**       | Not pre-checked in census mode                                 | Some OD pairs may not be routable depending on network connectivity                        |
+| **Traffic signal timing**     | Fixed-time 2-phase 90 s cycle (NS green / EW green)            | Synthetic placeholder, not coordinated arterial timing; validated in the bundle but not simulated by the current adapters, which run every junction unsignalized. Real cities use 4-8 phases with actuation, lead/lag protected lefts, etc. |
+| **Signal placement**          | OSM `highway=traffic_signals` node tags                        | Real, community-curated ground truth from OpenStreetMap. On the current car-only bundles, 510 of 1,248 nodes are signalized at chicago_1k_car, 1,613 of 2,995 at nyc_10k_car and 2,102 of 22,337 at la_50k_car (vs nearly every junction under the legacy `degree ≥ 4` heuristic). Bundles lacking the OSM-grounded attribute fall back to the heuristic with a WARNING. |
+| **OD pair routability**       | Restricted to the largest SCC                                  | The census generator draws origins and destinations inside the network's largest strongly connected component, and the shared feasibility filter checks every trip again before any engine runs |
 
 ### Completely Absent (Not Modeled)
 
@@ -107,7 +107,7 @@ This is the critical question. Here's the honest breakdown:
 
 ### What Are They?
 
-The `modelgen/` directory contains large text files (`chicago_model.txt`, `la_model.txt`, `nyc_model.txt`) produced by an **activity-based population synthesizer**, a standalone C++ tool called **ModelGen** (developed by your advisor's research group).
+The `modelgen/` directory contains large text files (`chicago_model.txt`, `la_model.txt`, `nyc_model.txt`) produced by an **activity-based population synthesizer**, a standalone C++ tool called **ModelGen**, part of D. M. Rao's CITYSCAPE (Miami University).
 
 ### What Data Sources Feed Into ModelGen?
 
@@ -270,7 +270,7 @@ Output: scenarios/chicago_1k_car/network.xml
 
 2. **Slice the state PBF** via pyosmium (`load_network_from_pbf.py::_slice_pbf_to_xml`):
    - `osmium.FileProcessor(state.osm.pbf).with_locations()` streams the PBF (never holds the whole state in memory).
-   - For each way with a `highway=*` tag that passes the network filter (`network_type="drive"`, OSMnx's public car-road rule: no footways, paths, steps, cycleways, pedestrian ways, service roads, private or no-car ways; see `NETWORK_FILTERS`), check if any node lies inside the bbox, if so, write the way via `osmium.BackReferenceWriter`. Until 2026-10 the filter was not applied and every `highway=*` way was kept, so the v1 bundles include footways, steps and similar ways as drivable links. The back-reference writer automatically includes every node the way refers to, even those outside the bbox (required so long arterials that pass through the corner keep their geometry).
+   - For each way with a `highway=*` tag that passes the network filter (`network_type="drive"`, OSMnx's public car-road rule: no footways, paths, steps, cycleways, pedestrian ways, service roads, private or no-car ways; see `NETWORK_FILTERS`), check if any node lies inside the bbox, if so, write the way via `osmium.BackReferenceWriter`. Until 2026-10 the filter was not applied and every `highway=*` way was kept, so the v1 bundles include footways, steps and similar ways as links; the current bundles (regenerated 2026-10-20) hold only roads open to cars. The back-reference writer automatically includes every node the way refers to, even those outside the bbox (required so long arterials that pass through the corner keep their geometry).
    - Result: a reference-complete `.osm` XML staged under `$TMPDIR`, this is what `osmium extract -b N,S,E,W state.pbf` would produce via the CLI, expressed through the Python API so only `pip install osmium` is needed.
 
 3. **Parse with osmnx**: `ox.graph_from_xml(simplify=True, retain_all=False)` turns the sliced XML into a `networkx.MultiDiGraph` with per-node `x`/`y` and per-edge `highway`/`length`/`maxspeed`/`lanes`/`name`/`osmid` attributes. Graph simplification merges degree-2 nodes (straight-through segments) and keeps only intersections and dead-ends.
@@ -290,7 +290,7 @@ Output: scenarios/chicago_1k_car/network.xml
 | Local PBF      | ✅ SHA-256 pinned, byte-identical      | 30 – 90 s               | ✅ Deterministic, no rate limits             |
 | Overpass (API) | ⚠️ OSM is a moving target (daily churn) | 5 – 30+ min             | ⚠️ Rate-limited; stalls silently on NYC-sized bboxes |
 
-The Overpass path (`download_osm_network`) is retained as a fallback for cities without a committed PBF, but every city in `generate.py::CITIES` has a matching `pbf_file` entry, and the thesis pipeline exclusively uses the PBF path. The move was motivated by a concrete failure: a NYC 500K scenario stalled an 8-hour Pitzer SLURM job with the Overpass path; the same bbox now finishes the slice in ~4 minutes against `new-york-2026-04-22.osm.pbf`.
+The Overpass path (`download_osm_network`) is retained as a fallback for cities without a committed PBF, but every city in `generate.py::CITIES` has a matching `pbf_file` entry, and every published bundle comes from the PBF path. The move was motivated by a concrete failure: a NYC 500K scenario stalled an 8-hour Pitzer SLURM job with the Overpass path; the same bbox now finishes the slice in ~4 minutes against `new-york-2026-04-22.osm.pbf`.
 
 **PBF provenance:** every PBF in `osm_data/` is pinned by SHA-256 + MD5 in `osm_data/manifest.json` with its source URL (Geofabrik) and coverage area. Anyone downloading from the published URL and getting the same hash is working with bit-identical data.
 
@@ -299,7 +299,7 @@ The Overpass path (`download_osm_network`) is retained as a fallback for cities 
 **Extras captured during the same PBF pass** (no extra I/O):
 
 - **`highway=traffic_signals` node tags** → emitted as `has_signal="true"` on the canonical `<node>`. Drives signal placement (see Step 2).
-- **`type=restriction` relations with `via=node`** → emitted as `<turn_restriction>` entries inside a top-level `<turn_restrictions>` block in `network.xml`. Each entry records the OSM restriction (`no_left_turn`, `no_u_turn`, `only_straight_on`, …), the canonical `from_link`, `via_node`, and `to_link`, plus the source `osm_relation_id` for provenance. Typical share in major US cities: 50-3,000 restrictions per bundle, scaling with bbox area + arterial coverage. **Adapters do not enforce these by default**, see `pipeline/network/turn_restrictions.py` module docstring for the cross-engine fairness rationale and `CHANGELOG.md` for the full history.
+- **`type=restriction` relations with `via=node`** → emitted as `<turn_restriction>` entries inside a top-level `<turn_restrictions>` block in `network.xml`. Each entry records the OSM restriction (`no_left_turn`, `no_u_turn`, `only_straight_on`, …), the canonical `from_link`, `via_node`, and `to_link`, plus the source `osm_relation_id` for provenance. Typical share in major US cities: 50-3,000 restrictions per bundle, scaling with bbox area + arterial coverage. SUMO and MATSim drive shared routes that respect them (a turn-restriction-aware fastest-path search); DTALite's path4gmns 0.10.0 does not apply them, so 1.8 to 23.7% of its vehicles, by tier, take a banned turn. See `pipeline/network/turn_restrictions.py` and `CHANGELOG.md` for the history.
 
 **Typical output**: 1,200-1,500 nodes, 2,500-3,500 links for a 2 km radius in a dense urban area.
 
@@ -333,17 +333,12 @@ Output: scenarios/<id>/signals.xml
    a placeholder for adapters, not a real-world signal plan with
    coordinated timing or actuation.
 
-**Empirical result** in three reference bundles:
-- `chicago_1k_car` (Chicago Loop, 2 km): 560 signals across 20,058 nodes (2.8 %)
-- `nyc_10k_car`   (Midtown Manhattan, 4 km): expected ~3-4 % once regenerated
-- `la_50k_car`    (Downtown LA, 10 km): 2,153 signals across 159,042 nodes (1.4 %)
+**Current result** on the car-only bundles (nodes tagged `has_signal="true"`, one controller each):
+- `chicago_1k_car` (Chicago Loop, 2 km): 510 of 1,248 nodes (40.9 %)
+- `nyc_10k_car`   (Midtown Manhattan, 4 km): 1,613 of 2,995 nodes (53.9 %)
+- `la_50k_car`    (Downtown LA, 10 km): 2,102 of 22,337 nodes (9.4 %)
 
-These percentages look low next to the "5-15 % of intersections are
-signalized" rule of thumb because the denominator counts every OSM
-junction (including driveways, cul-de-sac heads, alley intersections),
-not just real intersections. Re-stated against real intersections only
-(roughly 25-30 % of OSM nodes), the share is 5-10 %, which matches
-real-world signalization rates.
+The shares are counts of nodes OSM tags as `highway=traffic_signals`, so they follow how densely each area is mapped and signalized; the larger 10 km Los Angeles network has a much lower share than the two downtown networks. (On the earlier v1 networks, which also held footway and service nodes, the same tags gave 1-3 % of nodes.)
 
 **Legacy fallback**: when consuming a network.xml without `has_signal`
 attributes (older bundles or networks generated by some external
@@ -359,8 +354,9 @@ fallback emits a loud WARNING so the operator knows to regenerate.
 - ⚠️ **Timing**, fixed 90-second 2-phase cycle is a placeholder. Real
   cities use coordinated arterial timing, actuated controllers, lead/lag
   protected lefts, pedestrian phases, etc., none of which SimForge
-  models. Cross-engine fairness comparisons are unaffected because every
-  adapter consumes the same `signals.xml`.
+  models. The current adapters do not simulate signals at all (every
+  junction runs unsignalized in SUMO and MATSim), so no engine gets
+  signals the other lacks.
 
 ---
 
@@ -392,7 +388,7 @@ canonical files carry hashes.
 
 **Files**: `pipeline/demand/parse_model_file.py`, `pipeline/demand/generate_census_demand.py`
 
-This is the most complex step and the most important for realism.
+This is the most complex step.
 
 ```
 Input:  modelgen/chicago_model.txt + network.xml
@@ -438,7 +434,9 @@ Output: scenarios/chicago_1k_car/demand.csv
 
 This section explains exactly how each trip is generated when using census (ModelGen) data.
 
-### 5.1 Origin Selection
+There are two paths. The **schedule path** comes first: a person with a CITYSCAPE schedule gets their own home building as the origin and their assigned workplace as the destination (`dest_source = schedule`), and a commuter who lives with anyone under 18 stops at the nearest school within 5 km, which splits the commute into two trips. The **gravity path** (`dest_source = gravity`) fills whatever the schedule path cannot: Sections 5.1 to 5.3 describe it. On the 2 and 4 km networks most workplaces lie outside the network, so 83 to 86 % of trips have gravity destinations (832 of 1,000 at chicago_1k_car); the three large tiers are entirely schedule-driven. `generation_metadata.json::demand_provenance` records the split for each bundle.
+
+### 5.1 Origin Selection (gravity path)
 
 **Method**: Population-weighted random sampling from residential buildings.
 
@@ -456,7 +454,7 @@ This section explains exactly how each trip is generated when using census (Mode
 
 **Example**: A node with 5 apartment buildings totaling 2,000 residents will generate ~20× more trips than a node with one house of 100 residents.
 
-### 5.2 Person Sampling
+### 5.2 Person Sampling (gravity path)
 
 **Method**: After selecting an origin node, pick a census person from a building at that node.
 
@@ -473,9 +471,9 @@ This section explains exactly how each trip is generated when using census (Mode
 
 **What's synthetic**: Which specific person "takes" each trip is random. The building-to-person linkage is a synthetic assignment by ModelGen (census records are assigned to buildings probabilistically based on PUMA region).
 
-### 5.3 Destination Selection
+### 5.3 Destination Selection (gravity path)
 
-**Method**: Gravity model with distance decay calibrated by the person's commute time.
+**Method**: Gravity model with distance decay set by the person's commute time.
 
 **Process**:
 
@@ -500,7 +498,7 @@ This section explains exactly how each trip is generated when using census (Mode
 - The Gaussian distance profile is a model, not observed data
 - Node degree is a rough proxy for employment/activity density
 
-**This is the single biggest source of approximation in the pipeline.** Real cities have complex OD patterns driven by employment centers, schools, hospitals, shopping, none of which are explicitly modeled.
+**This is the single biggest source of approximation in the pipeline where it applies (most trips at the two small tiers, none at the three large ones).** Real cities have complex OD patterns driven by employment centers, schools, hospitals, shopping, none of which are explicitly modeled.
 
 ### 5.4 Departure Time Generation
 
@@ -524,13 +522,13 @@ where:
 Departures that would fall outside `[horizon_start, horizon_end - 1]`
 clamp to the boundary (no rows dropped). The clamp is rare in
 practice, it triggers only for persons with `JWMNP ≥ 60` min on the
-1-hour Chicago horizon, ~85 of 1000 trips for chicago_1k_car.
+1-hour Chicago horizon, 63 of 1,000 trips for chicago_1k_car.
 
 **Peak split**: when the user's horizon spans both
 peaks (e.g., 24-hour `chicago_200k_car`), `--trips N` is split 50/50
 across `HBW_AM` (home → work, ~8 AM arrival) and `HBW_PM` (work →
-home, ~17:00 arrival). AM-only horizons (all bundled tiers) emit
-zero PM rows.
+home, ~17:00 arrival). AM-only horizons (every tier except
+`chicago_200k_car`) emit zero PM rows.
 
 **What's real**:
 - Departure timing is fully grounded in PUMS, no synthetic
@@ -570,15 +568,15 @@ and HBO trips are not in the data source at all.
 
 ---
 
-## 6. What Makes It Realistic (and What Doesn't)
+## 6. What the Demand Captures (and What It Doesn't)
 
-### The Realism Argument (for a thesis)
+### What it captures
 
-SimForge scenarios are **more realistic than typical synthetic benchmarks** because:
+SimForge scenarios carry more structure than random-OD benchmarks:
 
 1. **Real road networks** from OpenStreetMap, not grid networks or random graphs
 2. **Population-grounded origins**, trip production is proportional to where people actually live (LandScan + OSM buildings)
-3. **Census-calibrated demographics**, commute times, transport modes, and demographics come from actual PUMS survey responses
+3. **Census-based demographics**, commute times, transport modes, and demographics come from actual PUMS survey responses
 4. **Spatial realism**, buildings are snapped to their actual nearest roads, preserving spatial fidelity
 5. **City-specific**, Chicago, LA, and NYC each have their own demographics, road patterns, and commute profiles
 
@@ -588,11 +586,11 @@ SimForge scenarios are **more realistic than typical synthetic benchmarks** beca
 
 2. **Partial activity chains**: SimForge emits the morning *and* evening commute (`HBW_AM` + `HBW_PM`) plus parent-with-kid school chains (`HBSchool_AM/PM` + `HBW_AM/PM_chained`). Still missing: NHB chains (work → meeting → office), HBO trips (shopping, errands, leisure), and weekend/school-out variation, none of which cityscape's schedule encodes. Engines treat each row as a separate vehicle, so chain *semantics* aren't preserved at simulation time even though the demand pattern is enriched. Activity-based models (like POLARIS) capture full chain agency.
 
-3. **Simplified signal timing** (partial): Placement is real (OSM `highway=traffic_signals` ground truth, see Step 2). Timing is still a fixed 2-phase 90 s cycle, real cities use 4-8 phases with coordinated arterial offsets, actuated controllers, lead/lag protected lefts, and pedestrian phases.
+3. **Signals are not simulated**: Placement is real (OSM `highway=traffic_signals` ground truth, see Step 2), but timing is a fixed 2-phase 90 s placeholder and the current adapters run every junction unsignalized. Real signals use 4-8 phases with coordinated arterial offsets, actuated controllers, lead/lag protected lefts, and pedestrian phases.
 
 4. **Vehicle-type realism, single canonical sedan** (partial): Every `mode=car` trip simulates as a 5.0 m sedan (PCE 1.0) regardless of the original PUMS JWTRNS code. The `car` bucket conflates JWTRNS 1 (Car/truck/van), 7 (Taxicab), 8 (Motorcycle), and 12 (Other), a real-world motorcycle's PCE is 0.4-0.5 vs the simulated 1.0, so motorcycle trips are overweighted by ~2× in saturation-flow terms. Empirically <1% of US trips are motorcycles so the absolute distortion is small. The *cross-engine* alignment problem is resolved (SUMO and MATSim share a single source of truth in `adapters/common/vehicle_types.py`); within-bucket heterogeneity remains future work. **Heavy commercial freight is entirely absent**, ACS PUMS is a journey-to-work survey of residents, not a freight survey, so trucks aren't in modelgen at all. FHWA road-class truck percentages (typically 5-10% on arterials, 15-20% on motorways) are the future synthesis path.
 
-5. **Turn restrictions are extracted, but enforcement is asymmetric**: The full OSM `<turn_restriction>` set is in `network.xml`. SUMO and MATSim adapters honor them through the shared state-aware pre-routing; DTALite emits a sibling `movement.csv` (GMNS-conformant) but path4gmns 0.10.0 does not ingest it natively. See `doc/MODELGEN_AND_MODES.md` §"Cross-engine asymmetry" for the rationale.
+5. **Turn restrictions are extracted, but enforcement is asymmetric**: The full OSM `<turn_restriction>` set is in `network.xml`. SUMO and MATSim drive shared routes that honor them (turn-restriction-aware fastest-path search); DTALite emits a sibling `movement.csv` (GMNS-conformant) but path4gmns 0.10.0 does not ingest it natively. See `doc/MODELGEN_AND_MODES.md` §"Cross-engine asymmetry" for the rationale.
 
 6. **No transit network**: The mode "transit" exists in the demand but there are no bus routes, train lines, or schedules in the network. Transit trips can't actually route.
 
@@ -602,107 +600,24 @@ SimForge scenarios are **more realistic than typical synthetic benchmarks** beca
 
 ### Compared to Other Approaches
 
-| Approach                     | Realism         | Data Requirements         | Complexity |
+| Approach                     | Behavioral detail | Data Requirements       | Complexity |
 | ---------------------------- | --------------- | ------------------------- | ---------- |
 | Random OD pairs              | Very low        | None                      | Trivial    |
 | Gravity model (network-only) | Low             | Network only              | Low        |
-| **SimForge Census**          | **Medium-High** | **OSM + LandScan + PUMS** | **Medium** |
+| **SimForge Census**          | **Medium**      | **OSM + LandScan + PUMS** | **Medium** |
 | Activity-based (POLARIS)     | Very High       | Full survey + land use    | Very High  |
 | Observed OD (LODES/NHTS)     | Highest         | Real survey data          | High       |
 
 ---
 
-## 6B. Quantitative Realism Assessment
+### Why this is enough for cross-simulator comparison
 
-### Component-by-Component Realism Score
+The goal is **not** to replicate real traffic, but to give every simulator the same, structured inputs:
 
-Each pipeline component is scored on a 0–100% realism scale based on how closely it approximates ground truth:
-
-| Component                     | Realism | Source                          | Justification                                                                                                        |
-| ----------------------------- | ------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Road network topology**     | 95%     | OpenStreetMap                   | GPS-traced roads, crowd-verified. Minor gaps in new construction or private roads.                                   |
-| **Road lengths**              | 95%     | OSM way geometries              | Computed from GPS coordinates; sub-meter accuracy in urban areas.                                                    |
-| **Speed limits**              | 75%     | OSM `maxspeed` tag + defaults   | ~60% of roads have real tags; remaining ~40% use road-class defaults (±5 mph typical error).                         |
-| **Lane counts**               | 60%     | OSM `lanes` tag + defaults      | ~30-40% of roads tagged; rest defaults to 1-2 lanes. Arterials/highways better tagged than locals.                   |
-| **Turn restrictions**         | 80%     | OSM `type=restriction via=node` | Real restrictions extracted; SUMO + MATSim enforce via the shared state-aware pre-routing. DTALite asymmetry (movement.csv emitted but not natively ingested by path4gmns 0.10.0). |
-| **Trip origins**              | 85%     | LandScan + PUMS + OSM buildings | Population-weighted building locations. True spatial distribution of where people live. Random within-node sampling. |
-| **Trip destinations**         | 30–40%  | Gravity model (no real OD)      | Degree-weighted distance-decayed model. No employment data, no land-use data, no survey data.                        |
-| **Departure times**           | 90%     | PUMS JWMNP empirical            | Per-person `arrival - commute_min × 60`. No synthetic distribution shape; aggregate timing is the empirical PUMS distribution of the cohort. Was 70% under the earlier Gaussian model. |
-| **Trip purposes**             | 70%     | Cityscape `schedule[0,1]` + OSM `kind=school` + AGEP | HBW (AM + PM) and HBSchool chains derived from modelgen. Missing NHB, HBO, weekend variation. |
-| **Mode split (multi-mode)**   | 85%     | Cityscape JWTRNS               | Mapping corrected 6 of 12 codes (bus → transit, walk → walk, etc.). Self-reported mode from PUMS. No transit routing though. |
-| **Mode split (single-mode)**  | N/A     | Fixed assignment                | All trips forced to one mode, not a realism question.                                                               |
-| **Vehicle types within `car`** | 60%   | Single canonical sedan in `adapters/common/vehicle_types.py` | All car-bucket trips simulate as the same 5.0 m / PCE 1.0 sedan. Cross-engine alignment is resolved (SUMO and MATSim share length / width / max-speed / PCE via a single source of truth; earlier they silently disagreed on width). Within-bucket heterogeneity (motorcycle PCE 0.4-0.5, taxi behavior, freight) and commercial freight (entirely absent, not in PUMS) are future work. |
-| **Signal locations**          | 90%     | OSM `highway=traffic_signals`   | Community-curated ground truth from OSM. Was ~50% under the earlier degree ≥ 4 heuristic. Coverage gaps where OSM tags are stale (rare in chicago/nyc/la). |
-| **Signal timing**             | 25%     | Generic 2-phase controller      | Real signals use 4-8 phases with coordinated offsets, adaptive control, protected turns.                             |
-| **Building locations**        | 90%     | OSM building polygons           | Real footprints. Some buildings missing from OSM, especially in suburban areas.                                      |
-| **Person demographics**       | 90%     | Census PUMS microdata           | Real survey responses. Anonymized but statistically representative at PUMA level.                                    |
-| **Building-to-road snapping** | 85%     | ModelGen nearest-road algorithm | Sub-50m accuracy in urban areas. Occasionally snaps to wrong road in complex layouts.                                |
-
-### Overall Realism Estimate: Current Configuration
-
-Weighted by impact on simulation outcomes (network and demand most important):
-
-$$\text{Overall Realism} = \frac{w_\text{net} \cdot R_\text{net} + w_\text{orig} \cdot R_\text{orig} + w_\text{dest} \cdot R_\text{dest} + w_\text{dep} \cdot R_\text{dep} + w_\text{sig} \cdot R_\text{sig}}{w_\text{net} + w_\text{orig} + w_\text{dest} + w_\text{dep} + w_\text{sig}}$$
-
-**Baseline (before the realism upgrades):**
-
-| Component    | Weight ($w$) | Realism ($R$) | Weighted Score |
-| ------------ | ------------ | ------------- | -------------- |
-| Network      | 0.25         | 85%           | 21.3%          |
-| Origins      | 0.20         | 85%           | 17.0%          |
-| Destinations | 0.25         | 35%           | 8.8%           |
-| Departure    | 0.15         | 70%           | 10.5%          |
-| Signals      | 0.15         | 35%           | 5.3%           |
-| **Total**    | **1.00**     |               | **62.8%**      |
-
-**Current (all realism upgrades applied):**
-
-| Component                | Weight ($w$) | Realism ($R$) | Weighted Score | Upgrade responsible |
-| ------------------------ | ------------ | ------------- | -------------- | ------------------- |
-| Network (+ turn restrictions) | 0.22    | 90%           | 19.8%          | OSM turn restrictions added 5 % |
-| Origins                  | 0.18         | 85%           | 15.3%          | unchanged         |
-| Destinations             | 0.22         | 40%           | 8.8%           | unchanged (still gravity-fitted)       |
-| Departure                | 0.13         | 90%           | 11.7%          | empirical PUMS departures (Gaussian → PUMS)    |
-| Trip purposes            | 0.10         | 70%           | 7.0%           | HBW + HBSchool chains          |
-| Signals                  | 0.15         | 60%           | 9.0%           | OSM-grounded placement (50→90 %, timing unchanged) |
-| **Total**                | **1.00**     |               | **~71.6%**     |                                        |
-
-**Current overall realism: ~70-72%**, up from ~62% at baseline. Still below
-full activity-based models (~85-95%) because the destinations component
-remains gravity-fitted and chains are split into independent vehicles
-at simulation time.
-
-### Projected Realism: With Real OD Data (Future ModelGen)
-
-If ModelGen integrates real destination data (e.g., LODES employment locations, NHTS travel diaries, or land-use-based activity centers), the destination component would improve from ~35% to ~80-85%:
-
-| Component    | Weight   | Current   | With Real OD | Delta     |
-| ------------ | -------- | --------- | ------------ | --------- |
-| Network      | 0.25     | 85%       | 85%          | n/a |
-| Origins      | 0.20     | 85%       | 85%          | n/a |
-| Destinations | 0.25     | 35%       | 82%          | **+47**   |
-| Departure    | 0.15     | 70%       | 75%          | +5        |
-| Signals      | 0.15     | 35%       | 35%          | n/a |
-| **Total**    | **1.00** | **62.8%** | **74.5%**    | **+11.7** |
-
-With additional signal timing improvements (from real signal plans or AI-optimized timing):
-
-| Improvement Scenario                       | Projected Realism |
-| ------------------------------------------ | ----------------- |
-| Baseline (before realism upgrades)         | ~60-65%           |
-| **Current (all realism upgrades shipped)** | **~70-72%**       |
-| + Real OD destinations (LODES/NHTS)        | ~80-85%           |
-| + Real OD + real signal timing             | ~85-90%           |
-| + Real OD + signals + agent-based chains   | ~90-95%           |
-
-### Why This Level of Realism Is Sufficient for Cross-Simulator Benchmarking
-
-The thesis goal is **not** to replicate real traffic perfectly, but to **compare simulators fairly under identical, realistic-enough inputs**. For this purpose:
-
-1. **Fair comparison requires identical inputs**, not perfect inputs. Even synthetic demand is valid if all simulators receive the same trips.
-2. **Census-calibrated demand preserves spatial structure**, trip patterns follow real population geography, which stresses the network at realistic bottlenecks.
-3. **60-65% realism exceeds the standard in simulation benchmarking literature**, where most studies use random demand or simplified grid networks (typically ~15-20% realism by this rubric).
-4. **Each improvement is independently testable**, the framework's modular design means adding real OD data, real signals, or activity chains requires changing one pipeline stage without affecting the rest.
+1. **A fair comparison needs identical inputs, not perfect ones.** Synthetic demand is a valid test bed when every simulator receives the same trips, which the audit checks.
+2. **Census-based demand keeps spatial structure.** Trip patterns follow population geography and commuting rather than uniform random pairs.
+3. **Results are not calibrated.** No engine is compared with observed traffic, so comparisons show how engines differ from one another, not which is accurate.
+4. **Each improvement is independently testable.** Adding real OD data, real signals, or activity chains changes one pipeline stage without affecting the rest.
 
 ---
 
@@ -792,8 +707,8 @@ The thesis goal is **not** to replicate real traffic perfectly, but to **compare
   │                                                    │
   │   scenarios/chicago_1k_car/                        │
   │     ├── network.xml    (real road network)         │
-  │     ├── demand.csv     (census-calibrated trips)   │
-  │     ├── signals.xml    (inferred signals)          │
+  │     ├── demand.csv     (census-based trips)        │
+  │     ├── signals.xml    (OSM-placed signals)        │
   │     ├── config.xml     (simulation params)         │
   │     ├── manifest.xml   (file inventory)            │
   │     └── generation_metadata.json                   │
@@ -877,9 +792,9 @@ t3,n603,n352,27200,car,schedule,HBW_AM_chained
   "trips_generated": 1000,
   "demand_strategy": "census_schedule_first",
   "node_count": 1248,
-  "link_count": 2871,
-  "signal_count": 925,
-  "generation_time_s": 27.8
+  "link_count": 2768,
+  "signal_count": 510,
+  "generation_time_s": 86.2
 }
 ```
 
@@ -887,7 +802,7 @@ t3,n603,n352,27200,car,schedule,HBW_AM_chained
 
 ## 9. Running on OSC Pitzer
 
-All 50K – 500K scenarios in the thesis were generated on the Ohio Supercomputer Center's Pitzer cluster. The full HPC workflow, account setup, module loads, rsyncing PBFs and ModelGen files, per-tier SLURM `sbatch` templates, job monitoring, and troubleshooting, lives in a dedicated guide:
+The thesis study's 50K-500K scenarios were generated on the Ohio Supercomputer Center's Pitzer cluster; the 2026 paper's runs used its Cardinal cluster. The full HPC workflow, account setup, module loads, rsyncing PBFs and ModelGen files, per-tier SLURM `sbatch` templates, job monitoring, and troubleshooting, lives in a dedicated guide:
 
 - **[doc/PITZER.md](PITZER.md)**, OSC Pitzer setup and batch-job reference.
 
@@ -917,7 +832,7 @@ sbatch cluster/jobs/05_nyc_500k_car.sbatch    # or any of cluster/jobs/01..05
 
 Three things are worth stressing here (full detail in [PITZER.md](PITZER.md)):
 
-1. **Clone into `$HOME`, not the project share**, you own 500 GB of quota and the workflow doesn't need advisor approvals.
+1. **Clone into `$HOME`, not the project share**, you own 500 GB of quota and the workflow does not depend on a shared project allocation.
 2. **OSM PBFs and ModelGen files are gitignored**, rsync them in from your dev box, or run `python tools/download_osm.py` on Pitzer (NAT allows outbound HTTPS).
 3. **Pitzer Python is 3.12** (Mac dev box may be 3.13/3.14). Both versions work; osmium 4.x wheels are available for both. If `pip install -r requirements.txt` skips osmium, re-run it, older Pitzer checkouts may not have had `osmium>=4.0` in requirements.
 
@@ -930,7 +845,7 @@ Three things are worth stressing here (full detail in [PITZER.md](PITZER.md)):
 | **ACS**                      | American Community Survey, annual U.S. Census Bureau survey of demographics, commuting, housing                             |
 | **Bounding box (bbox)**      | Geographic rectangle defined by (north, south, east, west) coordinates                                                       |
 | **Canonical format**         | SimForge's simulator-agnostic scenario schema (network.xml, demand.csv, etc.)                                                |
-| **Census-calibrated demand** | Trip generation using real census demographic data (vs purely random)                                                        |
+| **Census-based demand**      | Trip generation from real census demographic data (vs purely random); synthetic, not calibrated to observed travel            |
 | **Geofabrik**                | A long-running provider of OSM extracts at country / state / region granularity. Source of the PBFs in `osm_data/`.          |
 | **Gravity model**            | Trip distribution model where flow between zones is proportional to "mass" (activity) and inversely proportional to distance |
 | **JWMNP**                    | ACS/PUMS field: Journey to Work, travel time in Minutes to Place of work                                                    |

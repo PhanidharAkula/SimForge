@@ -136,8 +136,8 @@ top-level `<turn_restrictions>` block.
 - An `only_*_turn` restriction forbids every `(from_link, *)` pair at `via_node` *except* the one named, i.e. the only allowed exit from `from_link` is `to_link`.
 - `via=way` restrictions (rare, restriction spans a sequence of ways) are not currently emitted.
 - Adapter enforcement (V5+):
-  - **SUMO** and **MATSim** enforce these via state-aware BFS pre-routing in `pipeline/network/turn_restrictions.shortest_path_with_restrictions`; the prescribed route avoids forbidden movements and the engine drives it verbatim.
-  - **DTALite** receives the data as a sibling `movement.csv` (GMNS-conformant), but path4gmns 0.10.0 does not ingest movement.csv natively yet; DTALite's UE assignment may still cross forbidden movements. This is a documented cross-engine asymmetry. See `pipeline/network/turn_restrictions.py` module docstring and `doc/MODELGEN_AND_MODES.md` §"Cross-engine asymmetry".
+  - **SUMO** and **MATSim** drive the shared routes, computed by a turn-restriction-aware fastest-path search (`pipeline/network/routing.fastest_path_with_restrictions`; the v1 runs used the breadth-first `turn_restrictions.shortest_path_with_restrictions`); the prescribed route avoids forbidden movements and the engine drives it verbatim.
+  - **DTALite** receives the data as a sibling `movement.csv` (GMNS-conformant), but path4gmns 0.10.0 does not ingest movement.csv natively yet, so DTALite's assignment can cross forbidden movements (1.8 to 23.7% of its vehicles, by tier, on the current bundles). This is a documented cross-engine asymmetry. See `pipeline/network/turn_restrictions.py` module docstring and `doc/MODELGEN_AND_MODES.md` §"Cross-engine asymmetry".
 
 ---
 

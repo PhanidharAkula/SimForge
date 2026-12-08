@@ -2,15 +2,18 @@
 Turn restrictions for the canonical network.
 
 Reads the `<turn_restriction>` elements from `network.xml` (V5+ schema) and
-gives a state-aware BFS that obeys them. The SUMO and MATSim adapters use
-it to route trips around movements that aren't physically legal: no-left at
+gives a state-aware BFS that obeys them (the routing the v1 runs used, kept
+as the `bfs` option). The current shared routes use the fastest-path
+counterpart, `pipeline/network/routing.fastest_path_with_restrictions`, the
+same way: routing trips around movements that aren't physically legal: no-left at
 a protected intersection, no-U-turn on a divided highway, and so on.
 
 Who enforces them (V5+):
-    - SUMO: enforced. The state-aware BFS stands in for plain BFS at
-      `adapters/sumo/sumo_adapter.py:build_sumo_routes_xml`, so the route
-      already respects the restrictions and SUMO just drives it.
-    - MATSim: enforced. Same BFS pre-routes the plan, and the MATSim adapter
+    - SUMO: enforced. The shared restriction-aware route (fastest path; BFS
+      for the v1 runs) is what `adapters/sumo/sumo_adapter.py:build_sumo_routes_xml`
+      writes, so the route already respects the restrictions and SUMO just
+      drives it.
+    - MATSim: enforced. The same shared route pre-routes the plan, and the MATSim adapter
       writes `<route type="links">...</route>` inside each `<leg>` so MATSim
       follows that path rather than routing for itself.
     - DTALite: not actively enforced. We write a GMNS-conformant

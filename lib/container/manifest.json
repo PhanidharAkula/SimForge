@@ -1,23 +1,30 @@
 {
   "schema_version": "1.0",
-  "description": "Pinned SimForge container image identifiers. Updated when a new thesis-tier benchmark run wants to commit to a specific immutable image digest. The GitHub Actions workflow .github/workflows/build-container.yml publishes images to GHCR on every push; the digests here are the ones that thesis numbers were measured against.",
+  "description": "Pinned SimForge container image identifiers, each with its immutable registry digest. The GitHub Actions workflow .github/workflows/build-container.yml builds an image on pushes to release that change the image's contents and tags it with the branch name, `latest`, and the commit SHA. Branch tags (`release`, `latest`, `phase-14-canonical-routes`) move to newer builds, so pin by short SHA tag or, better, by digest. Digests verified against ghcr.io on 2026-12-07.",
   "registry": "ghcr.io",
   "repository": "phanidharakula/simforge",
   "images": {
-    "thesis_default": {
-      "tag": "phase-14-canonical-routes",
+    "paper_runs": {
       "short_tag": "db8d786",
       "git_sha": "db8d786d53b7562fd4aa58105cdef54e14330a55",
       "git_sha_url": "https://github.com/PhanidharAkula/SimForge/commit/db8d786d53b7562fd4aa58105cdef54e14330a55",
-      "branch_status": "Built from commit db8d786, which was later consolidated into the default 'release' branch (history rewritten), so that commit is no longer reachable from release; the GHCR image under this tag remains the immutable artifact the thesis benchmark numbers were measured against. Pull by digest if the tag is unavailable.",
-      "digest_sha256": "see https://github.com/PhanidharAkula/SimForge/pkgs/container/simforge",
+      "digest_sha256": "sha256:7e3e0739629fe286e2603b5a3bc28831a6e566054be3d960d16d27e2242b349c",
+      "branch_status": "Built from commit db8d786, which was later consolidated into the default 'release' branch (history rewritten), so that commit is no longer reachable from release; the image remains available by its short SHA tag and digest.",
       "pinned_at": "2026-05-20",
       "verified_on_cardinal": true,
       "verified_at": "2026-05-20T00:41:00-04:00",
       "verified_by": "apptainer 1.4.5; sumo --version → Eclipse SUMO sumo 1.26.0; java -version → openjdk 17.0.19; chicago_1k_car run inside container completed (20/20 cells)",
-      "notes": "GHA build landed 2026-05-19 (eclipse-sumo manylinux dependency closure on Debian Bookworm slim; MATSim 15.0 release). See doc/CONTAINER_USAGE.md for full details. Used by SBATCHs when SIMFORGE_USE_CONTAINER=1 is set without a specific SIMFORGE_CONTAINER_TAG override."
+      "notes": "The image every benchmark run of the 2026 paper used, with each run's code commit mounted over the image's code folders (engines and lib/ are the image's own); the SIF file's SHA-256 and the per-run commits are in study_results/README.md. It was first published under the branch tag phase-14-canonical-routes, which now points to a later build (8718b73, sha256:b3362f7960e9796c21c03db9e7a067621112c3500f18b937f56d34dca81f120b), so use the short SHA tag or the digest."
     },
-    "current_release": {
+    "release_v1_2_5": {
+      "short_tag": "e8b6963",
+      "git_sha": "e8b6963b04856d787416fdd5b009c8dee68ee488",
+      "git_sha_url": "https://github.com/PhanidharAkula/SimForge/commit/e8b6963b04856d787416fdd5b009c8dee68ee488",
+      "release": "v1.2.5",
+      "digest_sha256": "sha256:f2f8a3e3da505f2586f2484c3b2c4fd07e9ac7fc2e1ee31fe1ad221c30a0e694",
+      "notes": "Image built from the v1.2.5 release commit; on 2026-12-07 the `release` and `latest` tags pointed to it. Later releases that change the image's contents get their own SHA-tagged images."
+    },
+    "release_v1_0_1": {
       "tag": "c3355b4fef56c2d433ee817bc41b0dfe4ebd4885",
       "short_tag": "c3355b4",
       "git_sha": "c3355b4fef56c2d433ee817bc41b0dfe4ebd4885",
@@ -25,12 +32,12 @@
       "release": "v1.0.1",
       "digest_sha256": "sha256:b7866dc24e3b71613ceacb8b5086faed07c212295d813ce39ffd9003896b12c3",
       "pinned_at": "2026-06-27",
-      "notes": "Published v1.0.1 image (the release submitted to JOSS). Reproduce the published artifact by immutable digest: docker pull ghcr.io/phanidharakula/simforge@sha256:b7866dc24e3b71613ceacb8b5086faed07c212295d813ce39ffd9003896b12c3"
+      "notes": "Published v1.0.1 image (the release submitted to JOSS). Reproduce it by immutable digest: docker pull ghcr.io/phanidharakula/simforge@sha256:b7866dc24e3b71613ceacb8b5086faed07c212295d813ce39ffd9003896b12c3"
     }
   },
   "pull_commands": {
-    "docker":      "docker pull ghcr.io/phanidharakula/simforge:phase-14-canonical-routes",
-    "singularity": "singularity pull docker://ghcr.io/phanidharakula/simforge:phase-14-canonical-routes"
+    "docker": "docker pull ghcr.io/phanidharakula/simforge@sha256:7e3e0739629fe286e2603b5a3bc28831a6e566054be3d960d16d27e2242b349c",
+    "singularity": "singularity pull docker://ghcr.io/phanidharakula/simforge@sha256:7e3e0739629fe286e2603b5a3bc28831a6e566054be3d960d16d27e2242b349c"
   },
   "usage_doc": "doc/CONTAINER_USAGE.md"
 }

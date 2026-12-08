@@ -15,10 +15,15 @@ node tags during PBF ingestion (see `canonical/schema/network_v0.md`
 `<node>` attribute table). This replaces the pre-V5 heuristic that
 signalized every node with `degree ≥ 4` (~85-90 % of nodes).
 
-Empirical effect: chicago_1k_car drops from ~85 % signalized to 2.8 %
-(560 / 20,058 nodes); LA from ~85 % to 1.4 % (2,153 / 159,042).
-Re-stated against real intersections only (~25-30 % of OSM nodes), the
-V5 share is 5-10 %, matching real-world signalization rates.
+On the current car-only bundles this signalizes 510 of 1,248 nodes at
+chicago_1k_car, 1,613 of 2,995 at nyc_10k_car and 2,102 of 22,337 at
+la_50k_car (on the v1 networks, which also held footway and service
+nodes, the same tags gave 1-3 % of nodes).
+
+The bundle validator checks `signals.xml`, but the current adapters do
+not simulate signals: SUMO's nodes are all typed `priority` with no
+signal programs, and MATSim runs without its signals extension, so every
+junction runs unsignalized in both engines.
 
 Pre-V5 bundles whose `network.xml` lacks `has_signal` attributes fall
 back to the legacy `degree ≥ 4` heuristic with a runtime WARNING.

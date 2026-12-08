@@ -1,11 +1,12 @@
 """
 DTALite adapter for SimForge.
 
-DTALite is an open-source C++ mesoscopic dynamic-traffic-assignment engine,
-shipped as a bundled binary inside the `path4gmns` Python package
+DTALite is an open-source C++ traffic assignment engine, shipped as a
+bundled binary inside the `path4gmns` Python package
 (https://github.com/jdlph/Path4GMNS). It took the third-engine slot in the
 Version_5 matrix once LPSim was abandoned (the story is in
-`doc/engines/LPSIM_EVALUATION.md`).
+`doc/engines/LPSIM_EVALUATION.md`). SimForge runs it in its static
+path-based user-equilibrium mode (assignment_mode 1) over one demand period.
 
 It speaks GMNS (the General Modeling Network Specification):
 
@@ -108,7 +109,7 @@ _DTALITE_MIN_EDGE_LENGTH_M = 1.0
 # Default per-lane hourly capacity. GMNS doesn't carry capacity over from OSM,
 # so we use the standard urban-arterial figure from the FHWA HCM (1800 vph per
 # lane). DTALite's BPR VDF works realised capacity back out from this plus the
-# calibrated alpha/beta.
+# standard BPR alpha/beta (0.15, 4).
 _DEFAULT_CAPACITY_VPH_PER_LANE = 1800
 
 # Free-flow speed floor. DTALite's BPR cost divides by free_speed, and below
@@ -130,8 +131,9 @@ class DTALiteConfig:
     The two knobs that matter are ``number_of_iterations`` (outer DTA
     iterations chasing user equilibrium) and
     ``number_of_column_updating_iterations`` (inner column-pool refinement
-    within each outer iteration). At our scenario sizes the defaults below
-    get UE under a 1% gap in well under a minute.
+    within each outer iteration). The defaults below are DTALite's published
+    budget; its log reports no convergence gap, so the results are those of
+    this fixed budget, not a demonstrated equilibrium.
     """
 
     iterations: int = 5
@@ -416,9 +418,10 @@ def write_dtalite_movement_csv(
     A V5 caveat: path4gmns 0.10.0 (our DTA backend) doesn't read
     ``movement.csv`` yet, so for now this file is documentary. It keeps the
     OSM ground truth in the bundle for cross-tool conformance and later
-    audits, but DTALite's UE assignment won't actually steer around the
-    restricted movements. SUMO and MATSim both pre-route via the
-    state-aware BFS, so they do enforce them; this is the one cross-engine
+    audits, but DTALite's assignment won't actually steer around the
+    restricted movements. SUMO and MATSim both drive the shared routes,
+    computed by a turn-restriction-aware fastest-path search, so they do
+    enforce them; this is the one cross-engine
     asymmetry V5 leaves open. doc/MODELGEN_AND_MODES.md (future work) covers
     the path4gmns change that would close it.
 
@@ -574,7 +577,7 @@ def write_dtalite_settings_csv(
     YAML for these sections, so both files have to be present.
 
     Sections written:
-      * ``[assignment]``: DTA mode, iteration counts, UE gap
+      * ``[assignment]``: assignment mode (ue), iteration counts
       * ``[agent_type]``: a single auto agent (cars only)
       * ``[link_type]``: Highway/Expressway with type_code=f, traffic=0
       * ``[demand_period]``: a single AM period, 0700-0800
@@ -661,7 +664,7 @@ def prepare_dtalite_inputs(
 
     # The cross-engine feasibility filter, the same one SUMO and MATSim use,
     # so every engine runs the same trip subset. DTALite is car-only by
-    # design (CPU mesoscopic DTA, single-mode demand), so transit/bike/walk
+    # design (static assignment, single-mode demand), so transit/bike/walk
     # drop out here too.
     feasible, feas_report = _feasibility.feasible_trip_ids(
         network_path, demand_path, supported_modes={"car"},
@@ -860,7 +863,7 @@ def run_dtalite(
 @dataclass
 class DTALiteTripStats:
     trip_count: int          # Total agents (rows) in agent.csv
-    completed_count: int     # Agents with travel_time > 0 (UE-converged)
+    completed_count: int     # Agents with travel_time > 0 (assigned)
     mean_travel_time_s: float
     p95_travel_time_s: float
     mean_distance_m: float

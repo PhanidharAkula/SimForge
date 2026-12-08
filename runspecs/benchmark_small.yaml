@@ -3,27 +3,28 @@
 # =============================================================================
 #
 # Scenarios:  chicago_1k_car, nyc_10k_car, la_50k_car
-# Engines:    SUMO, MATSim, DTALite (CPU mesoscopic DTA)
+# Engines:    SUMO, MATSim, DTALite (static user-equilibrium assignment)
 # Modes:      mesoscopic for all three engines on every scenario, plus
 #             microscopic for SUMO on the two smaller tiers (chicago_1k,
 #             nyc_10k). la_50k drops SUMO microscopic — at 50K trips a
 #             single arm64 SUMO micro run wall-clocks past 4 h, which is
-#             impractical for a "small tier" matrix and provides little
-#             additional paradigm signal beyond chicago_1k + nyc_10k micro.
-#             MATSim and DTALite are mesoscopic-only by design.
+#             impractical for a "small tier" matrix and adds little to the
+#             within-SUMO micro-vs-meso comparison of chicago_1k + nyc_10k.
+#             MATSim (QSim) and DTALite (static assignment) have no micro mode.
 # Repeats:    5 across the board (advisor sign-off, Version_5).
 # Total:      11 entries → ~55 simulator invocations.
 #
-# This is the matrix you can actually finish in a single SLURM wall — and
-# now also runs end-to-end on a Mac laptop because DTALite is CPU-only.
+# This is the matrix you can actually finish in a single SLURM wall. It is
+# CPU-only; run SUMO on Linux (its netconvert fails on the bundled networks
+# on Apple Silicon).
 #
-# Phase 14 effect on this tier: canonical_routes shared cache + parallel
-# BFS collapses la_50k SUMO+MATSim BFS-prep from ~10-11 h per engine
-# (Phase 13) to ~1-2 h shared across both. DTALite la_50k is unchanged
-# — it computes its own routes via UE/SUE iteration, doesn't use BFS —
-# so the path4gmns 4-thread cap on 50K × 466K-link is the new long pole
-# (~4 h per cell × 5 seeds, often timing out at the 14400 s budget;
-# see comment on the la_50k DTALite row below).
+# Phase 14 effect on this tier (v1 networks and BFS routing): the
+# canonical_routes shared cache + parallel routing collapsed la_50k
+# SUMO+MATSim routing prep from ~10-11 h per engine (Phase 13) to ~1-2 h
+# shared across both. DTALite, which computes its own paths, was then the
+# long pole on the v1 la_50k network (466K links): ~4 h per cell, often
+# reaching the 14400 s budget. On the car-only networks of v1.2.0 its
+# la_50k assignment takes ~153 s (study_results/dtalite/).
 #
 # Prerequisites:
 #   - All 3 bundles are tracked in git — `git pull` brings them down.

@@ -186,7 +186,7 @@ PROJECT STRUCTURE (alphabetical, repo root):
   runspecs/           Benchmark configuration files (YAML)
   scenarios/          Generated canonical data bundles
   scripts/            5 ready-to-use generation scripts (01–05)
-  tests/              Test suite (pytest, 753 tests across 37 files
+  tests/              Test suite (pytest, 755 tests across 37 files
                       with all 5 bundles generated; ~680 with just the 3
                       tracked bundles. +36 parametrized integrity tests
                       per bundle in scenarios/. Default `pytest` runs the
@@ -329,13 +329,13 @@ OUTPUT FORMAT:
 
   TWO TIMING NUMBERS, what they mean and why both:
     wall   = full per-cell wall clock: adapter prep (canonical → engine
-             format, including the per-trip BFS pre-routing the SUMO/MATSim
-             adapters do) + engine subprocess + output parsing.
+             format, including the shared per-trip pre-routing of SUMO and
+             MATSim when it is not cached) + engine subprocess + output parsing.
              Per-cell wall times sum to the harness "Wall time" total,
              this is the answer to "how long did this benchmark take?".
-    engine = engine subprocess only (mobsim / DTA iteration / queue net).
-             What Chapter 5 runtime tables cite, since the engine paradigm
-             is what the thesis benchmarks, not the Python adapter cost.
+    engine = engine subprocess only (mobsim / assignment iterations).
+             The engine-only time; report it next to the end-to-end time,
+             since at large tiers the shared routing pass dominates.
              Same number as before any wall/engine split.
 
   Failed cells are listed first in the summary (with cleaned-up errors:
@@ -347,7 +347,7 @@ OUTPUT FORMAT:
     engine_wall_s, engine subprocess (NEW; alias of wall_time_s on success)
     runtime_s, back-compat: engine on success, full wall on failure;
                      downstream tools (analyze_benchmark, generate_plots)
-                     still key off this so thesis figures don't drift.
+                     still key off this so existing figures don't drift.
 
 EXAMPLES:
   python run.py --engine sumo --mode meso
@@ -371,7 +371,7 @@ run.py vs run_benchmark.py:
   scenario/engine/seed_N layout and a benchmark_results_<runspec>.json
   with a {runspec_name, started_at, completed_at, total_runs, ..., summary,
   results} top-level. Use run.py for ad-hoc work, run_benchmark for locked
-  thesis matrices. audit_fairness, analyze_benchmark, and generate_plots
+  matrices. audit_fairness, analyze_benchmark, and generate_plots
   consume both layouts. Full side-by-side: doc/RESULTS_GUIDE.md sec 2.
 """
 
@@ -469,7 +469,7 @@ HELP_ADAPTERS = """
 SUPPORTED SIMULATORS:
   SUMO     1.26+     Microscopic/mesoscopic vehicle simulation (eclipse-sumo wheel)
   MATSim   15.0      Activity-based mesoscopic multi-agent sim
-  DTALite  0.10.0+   CPU mesoscopic Dynamic Traffic Assignment (path4gmns)
+  DTALite  0.10.0+   Static path-based user-equilibrium assignment (path4gmns)
 
   All three adapters currently configure car-only simulation. When given
   a multi-mode bundle they mode-filter demand to mode==car before routing,
@@ -490,8 +490,10 @@ ADAPTER CLI:
 
 SUMO NOTES:
   * `--run` invokes `sumo` with `--ignore-route-errors`. That flag is required:
-    SimForge pre-computes routes by BFS on the canonical node graph, which can
-    disagree with SUMO's edge-level lane connectivity on real-world networks.
+    SimForge pre-computes routes on the canonical graph rather than with
+    SUMO's router. The adapter declares every route move as a connection and
+    checks the compiled network; the flag keeps SUMO from aborting if a route
+    still fails to load.
     If you drive `sumo` by hand, always pass `--ignore-route-errors`:
         sumo -c toy.sumocfg --ignore-route-errors
   * Add `--mesosim true` (or use our `--mesoscopic` flag) for the faster
@@ -511,17 +513,21 @@ HELP_METRICS = """
   EVALUATION METRICS
 ====================================================================
 
-1. FIDELITY -- How close to real traffic?
-   RMSE:  sqrt(mean((observed - simulated)^2))
-   GEH:   sqrt(2(S-O)^2 / (S+O))   [<5 good, 5-10 check, >=10 poor]
+1. CONSISTENCY -- How closely do two engines agree?
+   (Engines are compared with each other, not with observed traffic.)
+   RMSE:  sqrt(mean((A - B)^2)) over trips both engines complete
+   GEH:   sqrt(2(A-B)^2 / (A+B))   [<5 good, 5-10 check, >=10 poor]
    KS:    max|F_A(x) - F_B(x)|
 
 2. SCALABILITY -- How does cost scale?
    Throughput:  trips / wall_clock_seconds
    SRT Ratio:   simulated_time / wall_clock_time
 
-3. REPRODUCIBILITY -- How consistent?
-   R-Index:  R = 1 - sigma/mu   [>=0.99 excellent, >=0.95 very good]
+3. SEED STABILITY -- How much does an engine vary over its own seeds?
+   R-Index:  R = 1 - sigma/mu of the mean travel time over engine seeds
+             on the same demand   [>=0.99 excellent, >=0.95 very good]
+   R = 1 means the same mean, not identical trips; byte-level
+   reproducibility is checked by rerunning a cell and comparing output.
 
 COMMANDS:
   python -m evaluation.analyze_benchmark runs/benchmark_results.json
@@ -592,28 +598,30 @@ ANALYZE BENCHMARK:
     Table 5.1, Runtime comparison (engine x city x mode)
     Table 5.2, Reproducibility analysis (Avg TT, 95 % CI, Std, R-Score, rating)
 
-  --latex       emit LaTeX tables (ready for thesis inclusion)
+  --latex       emit LaTeX tables
   --markdown    emit Markdown tables (for docs / GitHub)
 
 AUDIT CROSS-ENGINE FAIRNESS:
   python -m evaluation.audit_fairness <run-dir> [seed]
 
-  Read-only methodology check that every engine in <run-dir> received the
-  same problem and was measured the same way. Four fairness questions
-  per scenario plus one informational composition section:
+  Read-only check that every engine in <run-dir> received the same
+  problem. Q1-Q3 are the mandatory input checks; Q4 and Q5 are
+  informational. Passing Q1-Q3 shows identical inputs, not equivalent
+  engines (their settings still differ):
 
     Q1, same trip set across engines (feasibility verdict byte-identical)
     Q2, same network across engines (SCC node + link counts match)
     Q3, same trip count actually simulated (per-engine output count)
-    Q4, cross-engine travel-time spread (mean / P95 / pairwise ratios)
+    Q4, cross-engine travel-time spread (mean / P95 / pairwise ratios),
+         informational
     Q5, demand composition (trip-purpose breakdown)
          informational, not a fairness gate. Reads the canonical bundle's
          demand.csv `purpose` column; bundles missing it emit a one-line
          skip and the section is omitted from output.
 
   Auto-detects four output layouts (run.py flat, run_benchmark nested,
-  parallel-by-scenario sbatch nested, per-scenario worker dir). Use this
-  before claiming any cross-engine number in the thesis.
+  parallel-by-scenario sbatch nested, per-scenario worker dir). Run it
+  before reporting any cross-engine number.
 
 REPRODUCIBILITY SCORECARD:
   python -m tools.generate_scorecard <run-dir>
@@ -621,7 +629,7 @@ REPRODUCIBILITY SCORECARD:
   Emits reproducibility_scorecard.md, one-shot Markdown digest of
   provenance (git HEAD + OSM PBF hashes + per-bundle hashes),
   environment (platform + Python + SUMO + Java + dep versions), Q1
-  byte-identity verdict, R = 1 − CV per (scenario, engine, mode) cell
+  byte-identity verdict, seed stability R = 1 − CV per (scenario, engine, mode) cell
   with EXCELLENT/GOOD/ACCEPTABLE/POOR rating, and a pass/warn/fail
   overall rollup. Auto-emitted by run_benchmark next to
   benchmark_results_*.json; this command regenerates on demand.
@@ -634,18 +642,18 @@ COMPARE MICRO vs MESO:
     Speedup factors (meso vs micro per engine)
     Travel time difference (mean delta, %)
 
-GENERATE THESIS PLOTS:
+GENERATE SMALL-TIER PLOTS (the thesis study's Fig 5.x set):
   python -m evaluation.generate_plots <results.json> [--output DIR] [--clean]
 
   Generates (PNG, 300 dpi):
     Fig 5.1, Engine runtime comparison (grouped bar: city x engine)
-    Fig 5.2, Reproducibility heatmap (engine x city R-scores)
+    Fig 5.2, Seed-stability heatmap (engine x city R-scores)
     Fig 5.3, Travel time comparison (mean +/- std by engine)
     Fig 5.4, Speedup vs MATSim baseline
     Fig 5.5, Micro vs Meso engine runtime comparison
     Fig 5.6, Engine runtime variability (boxplot)
     Fig 5.7, P95 tail latency comparison
-    Fig 5.8, Trip-count parity (engine-internal drop reasons)
+    Fig 5.8, Completed trips per engine
     Fig 5.9, Demand composition (trip-purpose taxonomy: HBW + HBSchool
                + chains; reads canonical demand.csv `purpose` column)
     Fig 5.10, Per-cell wall time breakdown (engine subprocess
@@ -687,17 +695,19 @@ FLAGS:
   --verbose             Show adapter INFO logs above the sticky bar
 
 BUILT-IN RUNSPECS:
-  benchmark_small.yaml   Canonical 11-cell matrix used for thesis Chapter 5:
+  benchmark_small.yaml   Canonical 11-cell small-tier matrix (the thesis study's
+                         Chapter 5 used it with the v1.0 code):
                          chicago_1k_car + nyc_10k_car each x {SUMO meso,
                          SUMO micro, MATSim meso, DTALite meso} (4 cells)
                          plus la_50k_car x {SUMO meso, MATSim meso,
                          DTALite meso} (3 cells, no SUMO micro at 50K),
-                         N=5 repeats per cell = 55 runs total. Runs end-to-end
-                         on a Mac laptop (DTALite is CPU-only).
+                         N=5 repeats per cell = 55 runs total. CPU-only;
+                         run SUMO on Linux (netconvert fails on the bundled
+                         networks on Apple Silicon).
   benchmark_large.yaml   chicago_200k_car + nyc_500k_car, mesoscopic only,
-                         2 engines (SUMO + MATSim; DTALite is excluded at
-                         this tier, its bundled binary caps at 4 OpenMP
-                         threads, see doc/EXPERIMENT_LOG.md)
+                         2 engines (SUMO + MATSim; DTALite is not in this
+                         runspec. It does finish these tiers, with memory as
+                         its limit: see study_results/dtalite/)
                          x 2 scenarios x 5 reps = 20 runs. Per-run timeout
                          3600 s for 200K, 7200 s for 500K (HPC tier, submit
                          via cluster/jobs/benchmark_large.sbatch; bundles
@@ -716,17 +726,16 @@ OUTPUT FORMAT:
   Final summary mirrors run.py: Wall time + ✓ Completed + ✗ Failed +
   Failed cells (with cleaned-up errors) + Per-cell wall time breakdown
   (mean ± 95 % CI across reps, Student's-t via evaluation/metrics/
-  confidence.py; engine-only mean appears in parens for thesis citing).
+  confidence.py; engine-only mean appears in parens).
   Default mode shows WARNING+ records routed above the bar via
   print_above(); --verbose drops the threshold to INFO+ for full
   adapter chatter.
 
-REPRODUCE THE THESIS NUMBERS END-TO-END. Budget on an M-series Mac:
-~2 h for the chicago_1k + nyc_10k cells; the five la_50k DTALite cells
-then each run to their DESIGNED 14400 s timeout (~20 h serial, recorded
-as the timeout policy the thesis documents), so a full unattended pass
-is ~22 h. Use --scenario chicago_1k_car / nyc_10k_car to skip the LA
-tier, or run it on HPC via cluster/jobs/benchmark_small.sbatch:
+RUN THE SMALL-TIER MATRIX END-TO-END (locally on Linux, or on HPC via
+cluster/jobs/benchmark_small.sbatch; use --scenario to run one tier).
+The thesis study's numbers came from the v1.0 code, and the current code
+gives different ones (see doc/REPRODUCING.md); the 2026 paper's results
+are rebuilt by the scripts in study_results/ (see study_results/README.md):
   python -m execution.run_benchmark runspecs/benchmark_small.yaml
   python -m evaluation.analyze_benchmark runs/benchmark_small/benchmark_results_benchmark_small.json --latex --markdown
   python -m evaluation.audit_fairness runs/benchmark_small
@@ -738,7 +747,7 @@ OUTPUT SHAPE:
     <engine>/<mode>/seed_<N>/                        # per-cell engine artefacts
       feasibility_report.json                        # SCC filter audit trail
       tripinfo.xml / output_trips.csv.gz             # engine-native outputs
-    .cache/<engine>/                                 # BFS-prep cache (auto)
+    .cache/<engine>/                                 # prep cache (auto)
       .prepared                                      # SHA-256 of bundle manifest
       <prepared inputs hardlinked into cells>
 
@@ -747,7 +756,7 @@ OUTPUT SHAPE:
   otherwise-doubly-nested `<scenario>/<scenario>/` that
   parallel-by-scenario sbatch produced. The `.cache/` dir holds
   prepare_*_inputs output once per (scenario, engine); per-cell dirs
-  receive hardlinks rather than re-running BFS. The cache invalidates
+  receive hardlinks rather than re-running the prep. The cache invalidates
   automatically when the bundle's manifest.xml SHA changes, no manual
   `rm -rf .cache` needed when you regenerate a scenario.
 
@@ -775,25 +784,25 @@ HELP_TESTS = """
   TEST SUITE REFERENCE
 ====================================================================
 
-SimForge ships 753 tests across 37 files when all 5 bundles are
+SimForge ships 755 tests across 37 files when all 5 bundles are
 generated (chicago_1k_car + nyc_10k_car + la_50k_car tracked, plus
 chicago_200k_car + nyc_500k_car generated locally via the scripts/).
-The count is 573 base + 36 parametrized per bundle in `scenarios/`,
+The count is 575 base + 36 parametrized per bundle in `scenarios/`,
 so:
-  • 0 bundles in scenarios/        → 573 tests
-  • 3 tracked bundles only         → 573 + 3×36 = ~680 tests
-  • all 5 bundles generated        → 573 + 5×36 = 753 tests
+  • 0 bundles in scenarios/        → 575 tests
+  • 3 tracked bundles only         → 575 + 3×36 = 683 tests
+  • all 5 bundles generated        → 575 + 5×36 = 755 tests
 
 A `slow` pytest marker gates the heavy tests. By default `pytest`
 runs the FAST suite only (unit tests + small-bundle integration),
-skipping the slow engine / BFS-routing / huge-bundle (200K/500K)
+skipping the slow engine / routing / huge-bundle (200K/500K)
 tests. The full suite runs with `pytest --runslow`.
-  • default `pytest`     → ~30 s (this run: 605 passed, 148 skipped),
+  • default `pytest`     → ~30 s (this run: 607 passed, 148 skipped),
                            the everyday command
-  • `pytest --runslow`   → the full suite, ~20-30 min, the pre-ship /
-                           CI gate. On Apple Silicon (arm64) 13 SUMO
-                           netconvert tests skip (the binary segfaults
-                           on large networks); they run on Linux, where
+  • `pytest --runslow`   → the full suite, ~20-30 min, the pre-ship
+                           gate. On Apple Silicon (arm64) 13 SUMO
+                           netconvert tests skip (netconvert fails on
+                           the bundled networks); they run on Linux, where
                            the full run is far faster.
 
 Pytest config lives in pyproject.toml [tool.pytest.ini_options] with
@@ -802,7 +811,7 @@ helpers live in tests/conftest.py.
 
 RUN COMMANDS:
   python -m pytest                                    # FAST suite (default, ~30 s), slow tests skipped, per-FILE rows
-  python -m pytest --runslow                          # FULL suite (~20-30 min, pre-ship / CI gate)
+  python -m pytest --runslow                          # FULL suite (~20-30 min, pre-ship gate)
   python -m pytest -v                                 # Verbose, per-TEST ✓/✗/⊘ rows
   python -m pytest -v -x                              # Verbose, stop on first failure
   python -m pytest tests/test_feasibility.py          # One file
@@ -815,7 +824,7 @@ RUN COMMANDS:
   python -m pytest -p no:sticky_progress              # Plain pytest output (no plugin)
 
 MARKERS (registered in pyproject.toml; --strict-markers enforced):
-  slow            Heavy engine / BFS-routing / huge-bundle (200K/500K)
+  slow            Heavy engine / routing / huge-bundle (200K/500K)
                   tests; skipped by default, run with --runslow
   integration     Exercises multiple subsystems end-to-end
   determinism     Verifies byte-identical adapter outputs across re-runs
@@ -830,7 +839,7 @@ MARKERS (registered in pyproject.toml; --strict-markers enforced):
     python -m pytest -m integration
     python -m pytest -m "not requires_sumo"
 
-TEST FILES (37 files / 753 tests with all 5 bundles in scenarios/;
+TEST FILES (37 files / 755 tests with all 5 bundles in scenarios/;
 ~680 with just the 3 tracked bundles. Alphabetical):
 
   test_adapter_contract.py        (6)   Three-function adapter contract regression
@@ -855,14 +864,15 @@ TEST FILES (37 files / 753 tests with all 5 bundles in scenarios/;
                                         switch, cache keys
   test_feasibility.py             (19)  Shared cross-engine trip filter
                                         + mode-aware feasibility
-  test_fidelity_metrics.py        (21)  RMSE / GEH / KS / combined
+  test_fidelity_metrics.py        (21)  RMSE / GEH / KS / combined (inter-engine consistency)
   test_generate_scorecard.py      (22)  Scorecard renderer (tools/generate_scorecard)
   test_matsim_adapter.py          (26)  MATSim helpers + end-to-end + sweep,
                                         + route-text format pin
                                         (~10 min on M-series Mac, see
                                         TESTING.md §3 for the -k escape)
-  test_matsim_run_options.py      (8)   MATSim end-link modes, SUMO-meso
-                                        link capacity, qsim params (fast)
+  test_matsim_run_options.py      (10)  MATSim end-link modes, SUMO-meso
+                                        link capacity, qsim params,
+                                        replanning options (fast)
   test_metrics_travel_time.py     (2)   tripinfo.xml parser
   test_network_filter.py         (44)  PBF car-road filter (OSMnx drive rules)
   test_osm_fetch.py               (20)  Mocked Overpass/osmnx pipeline
@@ -871,7 +881,7 @@ TEST FILES (37 files / 753 tests with all 5 bundles in scenarios/;
                                         + AM_PURPOSES/PM_PURPOSES disjointness
   test_pipeline_e2e.py            (20)  13 corruption + 3 robustness + 4 routing
   test_recover_partial_summary.py (6)   Partial-summary recovery from interrupted runs
-  test_reproducibility_metrics.py (15)  R-score core + edge cases
+  test_reproducibility_metrics.py (15)  Seed-stability R-score core + edge cases
   test_run_benchmark.py           (28)  BenchmarkHarness explicit-output flag,
                                         prep-cache hot/cold + bundle-hash
                                         and prep-option invalidation,
@@ -917,7 +927,7 @@ WHAT THE OUTPUT LOOKS LIKE:
   Default, per-file rollup rows + sticky progress bar:
     tests/test_feasibility.py    PASSED
     tests/test_engine_smoke.py   SKIPPED
-    [████████████░░░░░░░░░░░░░░] 50%  ✓ 376  ✗ 0  ⠼  test 376/753  elapsed 1m 30s
+    [████████████░░░░░░░░░░░░░░] 50%  ✓ 376  ✗ 0  ⠼  test 376/755  elapsed 1m 30s
 
   With -v, per-test ✓/✗/⊘ rows:
     ✓ tests/test_feasibility.py::test_drops_outside_scc
@@ -940,7 +950,7 @@ COVERAGE:
   python -m pytest --runslow --cov --cov-fail-under=70  # Enforce 70 % floor
 
   Current line coverage: ~76 % on the full --runslow gate (fast tier
-  alone reads ~60 %; the engine/BFS paths only run under --runslow).
+  alone reads ~60 %; the engine and routing paths only run under --runslow).
   Branch coverage enabled. Source set and
   omit list configured in pyproject.toml [tool.coverage]. Dev tools install
   via: pip install -r requirements-dev.txt
@@ -1019,7 +1029,7 @@ PAGINATION (automatic):
 
 WHEN TO USE:
   Before benchmarking, to verify generated bundles look correct.
-  When comparing realism features (chain rates, signal density,
+  When comparing demand and network features (chain rates, signal density,
   turn restriction count) across tiers. As a pre-run complement to
   audit_fairness Q5 and analyze_benchmark's demand-composition table
   (those run *after* simulation; analyze_scenarios runs on the
@@ -1064,9 +1074,9 @@ MAP TYPES (7 total):
                                       (needs link mean speed)
   travel_time       per (engine,mode) choropleth of mean per-trip travel
                                       time by origin tract (RdYlGn_r)
-  route_diversity   cross-engine      3 engines = gray (BFS consensus),
+  route_diversity   cross-engine      3 engines = gray (shared routes),
                                       2 = blue, 1 = red (typically
-                                      DTALite UE alternate)
+                                      DTALite's own path)
   animated_flow     MATSim only       particles (one dot per vehicle) or
                                       throughput (5-min link-load
                                       snapshots); mp4 / gif / apng
@@ -1111,9 +1121,8 @@ DATA SOURCES (cached locally, public-domain US gov):
 
 CROSS-ENGINE INTERPRETATION (full notes in visualization/README.md):
   - SUMO and MATSim link_load look identical, DTALite differs.
-    Same SimForge BFS routes -> same spatial traffic structure;
-    DTALite UE picks alternative paths. Visual proof of the fair-
-    comparison contract.
+    Same SimForge shared routes -> same planned link loads;
+    DTALite's assignment picks its own paths.
   - animated_flow shows PUMS "departure bursts". 1000 chicago_1k_car
     trips collapse onto 20 unique departure timestamps because PUMS
     JWMNP is integer-minute. Faithful to data, not a SimForge artefact.
@@ -1123,11 +1132,10 @@ CROSS-ENGINE INTERPRETATION (full notes in visualization/README.md):
 
 WHEN TO USE:
   After a benchmark run, when you want to *see* what the cross-engine
-  numbers describe, link_load makes the SimForge BFS contract
-  visible; route_diversity shades the DTALite UE divergence; the OD
-  choropleths show demand-realism evidence (HBW + HBSchool chains
-  spatially distributed across tracts); animated_flow communicates the
-  scenario in a defense / presentation context.
+  numbers describe, link_load shows the shared routes; route_diversity
+  shades where DTALite's own paths differ; the OD choropleths show the
+  demand's spatial structure (HBW + HBSchool chains across tracts);
+  animated_flow communicates the scenario in a presentation.
 
 SEE ALSO:
   visualization/README.md           full map catalogue + defaults
@@ -1201,16 +1209,17 @@ HELP_TROUBLESHOOTING = """
           python -m pytest -m "not requires_sumo"
 
 12. "Coverage reads ~60 % instead of the documented ~76 %"
-   -> You measured the fast default tier; the engine/BFS code paths only
+   -> You measured the fast default tier; the engine and routing code paths only
       execute under --runslow. Measure the full gate:
         python -m pytest --runslow --cov
       (pytest-cov comes from requirements-dev.txt, installed automatically
       by setup_simforge.py; on a manual venv: pip install -r requirements-dev.txt)
 
 13. "sumo: Error: No connection between edge 'lX' and edge 'lY'"
-   -> Drive sumo with --ignore-route-errors. SimForge pre-computes routes by
-      BFS on the canonical node graph; on real-world networks some of those
-      edge-level transitions lack a valid lane connection. The benchmark
+   -> Drive sumo with --ignore-route-errors. SimForge pre-computes routes on
+      the canonical graph; the adapter declares every route move as a
+      connection and checks the compiled network, but if a move still lacks a
+      lane connection the flag keeps SUMO from aborting. The benchmark
       harness, run.py, and `python -m adapters.sumo.cli --run` all pass the
       flag automatically. Example direct invocation:
         sumo -c toy.sumocfg --ignore-route-errors
@@ -1268,7 +1277,7 @@ DEV DEPENDENCIES (coverage + mutation testing + parallel pytest):
 VERIFY THE INSTALL (full sanity check):
   source .venv/bin/activate
   python -m pytest                                                           # FAST suite (default, ~30 s; slow tests skipped)
-  python -m pytest --runslow                                                 # FULL suite (~20-30 min; pre-ship / CI gate)
+  python -m pytest --runslow                                                 # FULL suite (~20-30 min; pre-ship gate)
   python -m pipeline.validation.validate_bundle scenarios/chicago_1k_car
   python -m execution.run_benchmark runspecs/benchmark_small.yaml --dry-run
   python -m execution.run_benchmark runspecs/benchmark_small.yaml            # ~2 h + designed la_50k DTALite timeouts (~22 h total); see python help.py benchmark

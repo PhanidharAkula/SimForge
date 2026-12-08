@@ -55,14 +55,14 @@ These are allowed for future flexibility. v0 tools may ignore them, but parsers 
 | Column              | Type     | Requirement | Description                                                        |
 | :------------------ | :------- | :---------- | :----------------------------------------------------------------- |
 | **`purpose`**       | `string` | optional    | Trip purpose. V5+ census generator emits the six-purpose taxonomy `HBW_AM`, `HBW_PM`, `HBSchool_AM`, `HBSchool_PM`, `HBW_AM_chained`, `HBW_PM_chained` (see below). Other producers may use any string. |
-| **`dest_source`**   | `string` | optional    | Provenance of the destination. V5+ census generator emits `schedule` (cityscape PUMS-derived workplace) or `gravity` (commute-calibrated gravity-model fallback). Logged for downstream split analysis. |
+| **`dest_source`**   | `string` | optional    | Provenance of the destination. V5+ census generator emits `schedule` (cityscape PUMS-derived workplace) or `gravity` (gravity-model fallback with commute-time distance decay). Logged for downstream split analysis. |
 | **`passengers`**    | `int`    | optional    | Number of occupants in the vehicle (default is 1 if omitted).      |
 | **`value_of_time`** | `float`  | optional    | Value of time (e.g., in USD/hour), for cost-based analyses.        |
 | **`vehicle_type`**  | `string` | optional    | Vehicle type label, e.g., `sedan`, `bus`, `truck`, `bike`, `walk`. |
 
 #### V5+ `purpose` taxonomy
 
-The census-calibrated generator (`pipeline/demand/generate_census_demand.py`)
+The census-based generator (`pipeline/demand/generate_census_demand.py`)
 emits one of six purpose labels per row, drawn from the standard
 4-step transportation-planning taxonomy plus SimForge-specific chain
 provenance suffixes:

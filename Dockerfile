@@ -215,8 +215,8 @@ ENTRYPOINT ["/usr/bin/tini", "--"]
 
 # OCI image labels (visible in `docker inspect`, GHCR UI, ghcr.io README)
 LABEL org.opencontainers.image.title="SimForge"
-LABEL org.opencontainers.image.description="Reproducible cross-simulator benchmarking framework (SUMO + MATSim + DTALite). Master's thesis artefact."
+LABEL org.opencontainers.image.description="Reproducible cross-simulator benchmarking framework for urban traffic simulation (SUMO + MATSim + DTALite)."
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.source="https://github.com/PhanidharAkula/SimForge"
-LABEL org.opencontainers.image.documentation="https://github.com/PhanidharAkula/SimForge/blob/main/doc/CONTAINER_USAGE.md"
+LABEL org.opencontainers.image.documentation="https://github.com/PhanidharAkula/SimForge/blob/release/doc/CONTAINER_USAGE.md"
 LABEL org.opencontainers.image.authors="Phanidhar Akula <akulaphanidhar30@gmail.com>"

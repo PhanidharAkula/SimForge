@@ -1,9 +1,11 @@
 # SimForge on OSC Pitzer
 
 This is the authoritative guide for running SimForge on the Ohio Supercomputer
-Center's Pitzer cluster, the HPC target used for all 50K – 500K scenarios in
-the thesis. Everything below is verified against the actual end-to-end run
-that produced the published numbers.
+Center's Pitzer cluster, the HPC target used for the thesis study's 50K-500K
+scenarios. Everything below is verified against the actual end-to-end run
+that produced the thesis study's numbers. The 2026 paper's runs used OSC's
+Cardinal cluster with the same workflow inside the pinned container; its
+batch scripts are in `study_results/runspecs/`.
 
 > Local development (Apple Silicon / Linux laptop) is covered in
 > [`SETUP.md`](../SETUP.md). This doc focuses on what changes on Pitzer:
@@ -39,22 +41,23 @@ that produced the published numbers.
 | Bundle validation + SHA-256 hashing | Works  | Pure Python                                                        |
 
 With the GPU-engine candidate (LPSim) ruled out, **the entire SimForge matrix is CPU-only**
-and reproduces from a developer Mac. Pitzer is now reserved purely for the
+and runs on a developer machine (SUMO's netconvert fails on the bundled
+networks on Apple Silicon, so run SUMO on Linux). Pitzer is now reserved purely for the
 larger trip tiers (50k–500k) where SUMO microscopic + MATSim wall time
 exceeds laptop patience, none of the three engines requires GPU or
 specialised hardware. See [`doc/engines/LPSIM_EVALUATION.md`](engines/LPSIM_EVALUATION.md)
 for the GPU-engine assessment.
 
 > **Container-mode execution (optional).** The host-venv install
-> path documented in §4 below remains the default. For bit-identical
-> reproduction of the thesis numbers across machines, the SBATCH wrappers
+> path documented in §4 below remains the default. To run on the same
+> engines and toolchain as the published runs, the SBATCH wrappers
 > in `cluster/jobs/` support an opt-in `SIMFORGE_USE_CONTAINER=1` mode that
-> runs every Python step inside the pinned-digest Apptainer image
-> (`ghcr.io/phanidharakula/simforge:db8d786`, verified on Cardinal
-> 2026-05-19). See [`doc/CONTAINER_USAGE.md`](CONTAINER_USAGE.md) for the
-> Apptainer pull workflow + SBATCH env-var pattern. The container is the
-> operational mechanism that closes the cross-platform reproducibility
-> shift documented in Chapter 5 §5.6.3.
+> runs every Python step inside an Apptainer image. Set
+> `SIMFORGE_CONTAINER_TAG=db8d786` for the image the 2026 paper's runs used
+> (verified on Cardinal 2026-05-19): the wrappers' default tag,
+> `phase-14-canonical-routes`, now points to a later build. See
+> [`doc/CONTAINER_USAGE.md`](CONTAINER_USAGE.md) for the Apptainer pull
+> workflow + SBATCH env-var pattern.
 
 ---
 
@@ -104,7 +107,7 @@ If a public endpoint is ever blocked, email `oschelp@osc.edu`.
 > **Note on Overpass:** SimForge no longer requires live Overpass access
 > because it reads hash-pinned local PBFs (see §5 and the top-level
 > [`SETUP.md`](../SETUP.md#osm-data)). Pitzer can reach Overpass if needed
-> for ad-hoc fetches, but no part of the thesis pipeline depends on it.
+> for ad-hoc fetches, but no part of the published pipeline depends on it.
 
 ---
 
@@ -316,7 +319,7 @@ gitignored.
 
 ### Per-tier template
 
-The recorded thesis run used [`cluster/jobs/05_nyc_500k_car.sbatch`](../cluster/jobs/05_nyc_500k_car.sbatch).
+The thesis study's recorded run used [`cluster/jobs/05_nyc_500k_car.sbatch`](../cluster/jobs/05_nyc_500k_car.sbatch).
 Submit from the repo root:
 
 ```bash
@@ -488,36 +491,35 @@ scancel --user=$USER                # all your jobs (be careful!)
 
 ## 9. Benchmark matrix on Pitzer
 
-The thesis numbers come from running `runspecs/benchmark_small.yaml` on Pitzer
-with all three engines. After a successful benchmark job you should have:
+The thesis study's numbers came from running `runspecs/benchmark_small.yaml` on Pitzer
+with all three engines (v1.0 code; see `doc/REPRODUCING.md`). After a successful benchmark job you should have:
 
 Canonical run layout (per-scenario JSON, mode-segmented per-cell paths,
-BFS-prep cache):
+prep cache):
 
 ```
 runs/benchmark_small/
 ├── chicago_1k_car/
 │   ├── benchmark_results_benchmark_small.json   # per-scenario JSON
-│   ├── .cache/                                   # BFS-prep cache
+│   ├── .cache/                                   # prep cache
 │   │   ├── sumo/    .prepared (SHA-256 of bundle manifest) + prepared inputs
 │   │   ├── matsim/  ...
 │   │   └── dtalite/ ...
 │   ├── sumo/   { meso, micro }/{seed_42..seed_46}/tripinfo.xml
 │   ├── matsim/ meso/{seed_42..seed_46}/output_trips.csv.gz
-│   └── dtalite/meso/{seed_42..seed_46}/agent.csv + link_performance.csv (UE)
+│   └── dtalite/meso/{seed_42..seed_46}/agent.csv + link_performance.csv (static UE)
 ├── nyc_10k_car/  ...
 ├── la_50k_car/   ...
 ├── summary.md                                    # markdown table (sbatch post-step)
 ├── audit_fairness.txt                            # Q1-Q5 (sbatch post-step)
 └── plots/
-    └── fig_5_{1..10}.{png,pdf}                   # 10 thesis figures
+    └── fig_5_{1..10}.{png,pdf}                   # 10 small-tier figures
 ```
 
 (The legacy doubly-nested layout `<scenario>/<scenario>/<engine>/<mode>/seed_<N>/`
 is also still detected by `audit_fairness`, Layout C back-compat.)
 
-Copy the plots and `benchmark_results_*.json` back to your local machine for
-inclusion in the thesis:
+Copy the plots and `benchmark_results_*.json` back to your local machine:
 
 ```bash
 # From your local machine

@@ -1,7 +1,8 @@
 """
-Census-calibrated demand from modelgen data plus the canonical network.
+Census-based demand from modelgen data plus the canonical network.
 
 The demand this module produces is grounded in U.S. Census PUMS microdata.
+The demand is synthetic and not calibrated to observed travel.
 It takes a parsed ModelData (buildings, households, persons, and activity
 schedules where present) and the canonical network.xml, and writes
 demand.csv:
@@ -14,10 +15,10 @@ demand.csv:
                      2. Otherwise fall back to the gravity sampler
                         (degree-weighted, distance-decayed around the
                         person's PUMS commute time).
-  - Departure times morning peak, calibrated by PUMS JWMNP commute time.
-                     Cityscape's schedule field hardcodes 8 AM and 5 PM,
-                     which we deliberately don't use; they'd pile everyone
-                     onto 08:00 at once.
+  - Departure times arrival time minus the person's PUMS JWMNP commute
+                     duration (departure = arrival_s - commute_min x 60),
+                     so each person leaves as early as their own commute
+                     requires rather than everyone departing at 08:00.
   - Mode           from PUMS JWTRNS (car-only by default; multi-mode when
                      you pass modes=[...]).
 
@@ -402,17 +403,19 @@ def generate_census_demand(
     allow_oversample: bool = False,
 ) -> dict:
     """
-    Write a census-calibrated demand.csv from model data and the network.
+    Write a census-based demand.csv from model data and the network.
 
     The pipeline:
       1. Load the canonical network nodes.
       2. Snap residential buildings to their nearest network nodes.
       3. Weight origins by building population.
-      4. For each trip:
+      4. Schedule path first: persons with a cityscape schedule get their own
+         home and assigned workplace (plus a school stop where a household
+         member is under 18). Gravity path for the remaining trips:
          a. Sample an origin node (population-weighted).
          b. Sample a census person from that building (for the commute profile).
          c. Sample a destination (degree-weighted gravity, distance-decayed).
-         d. Set the departure time from the JWMNP-calibrated peak profile.
+      Each row's departure is arrival_s - JWMNP minutes x 60.
       5. Write demand.csv.
 
     Args:
@@ -671,7 +674,7 @@ def generate_census_demand(
         rejects. It happens most in dense grids where several OSM buildings
         collapse onto one graph node after SCC pruning. We skip the chain in
         that case and the caller falls back to a plain HBW row, keeping the
-        realism without breaking referential integrity.
+        trip without breaking referential integrity.
         """
         if not school_nodes:
             return None
@@ -992,7 +995,7 @@ def generate_census_demand(
                             "HBSchool_PM", "HBW_PM_chained"}
     )
     logger.info(
-        "Wrote %d census-calibrated trips to %s "
+        "Wrote %d census-based trips to %s "
         "(schedule-driven=%d / %.1f%%, gravity-fallback=%d; "
         "AM peak=%d, PM peak=%d; school-chain legs=%d)",
         len(trips), output_path, schedule_driven, pct_sched, gravity_fallback,
@@ -1033,7 +1036,7 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Generate census-calibrated demand from model file + network."
+        description="Generate census-based demand from model file + network."
     )
     parser.add_argument("--model", "-m", type=str, required=True,
                         help="Path to model file (e.g. la_model.txt)")
@@ -1065,7 +1068,7 @@ def main():
         seed=args.seed,
     )
 
-    print("\nCensus-calibrated demand generated:")
+    print("\nCensus-based demand generated:")
     print(f"  Trips:            {result['trip_count']}")
     print(f"  Unique origins:   {result['unique_origins']}")
     print(f"  Unique dests:     {result['unique_destinations']}")

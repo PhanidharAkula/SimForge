@@ -11,8 +11,8 @@ doi: 10.5281/zenodo.21385983
 repository-code: "https://github.com/PhanidharAkula/SimForge"
 url: "https://github.com/PhanidharAkula/SimForge"
 license: Apache-2.0
-version: 1.2.5
-date-released: "2026-12-02"
+version: 1.2.6
+date-released: "2026-12-07"
 keywords:
   - traffic simulation
   - reproducibility

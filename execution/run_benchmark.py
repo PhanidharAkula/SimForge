@@ -117,10 +117,10 @@ class RunResult:
     Three timing fields, all in seconds:
       • runtime_s     : back-compat alias for engine_wall_s. The thesis tools
                         (analyze_benchmark, generate_plots) key off this.
-      • engine_wall_s : the engine subprocess only (mobsim / UE / netsim).
-                        This is what Chapter 5's runtime tables cite.
+      • engine_wall_s : the engine subprocess only (mobsim / assignment).
+                        The thesis study's Chapter 5 runtime tables cite it.
       • cell_wall_s   : the full per-cell wall: adapter prep (including the
-                        per-trip BFS routing) + engine subprocess + output
+                        per-trip routing when not cached) + engine subprocess + output
                         parse. Adds up to the harness "Wall time" total.
     """
     scenario: str                       # Base scenario name (e.g. "chicago_1k_car")
@@ -228,16 +228,17 @@ class BenchmarkHarness:
 
         # Phase 14: canonical-routes cache, keyed by bundle_hash so a
         # single harness call across the SUMO + MATSim adapters runs
-        # the BFS once. On-disk JSONL persistence via
+        # the routing once. On-disk JSONL persistence via
         # ``adapters.common.canonical_routes`` survives harness restarts
         # too; the in-memory dict is just a fast path for the second adapter
         # within the same process.
         self._canonical_routes_cache: Dict[str, Dict[str, List[str]]] = {}
 
-    # -- BFS-prep cache (Phase 12+) ---------------------------------------
+    # -- Prep cache (Phase 12+) -------------------------------------------
     #
-    # `prepare_<engine>_inputs` does per-trip BFS routing on the canonical
-    # node graph as part of converting a SimForge bundle to engine-native
+    # `prepare_<engine>_inputs` does per-trip routing on the canonical
+    # node graph (fastest path since 2026-10; BFS before, which the timings
+    # below describe) as part of converting a SimForge bundle to engine-native
     # format. For 1K-trip bundles that's ~30 s; for 50K-trip bundles on a
     # 159K-node network it can run ~10 hours. The routes are deterministic
     # given (scenario, engine): they don't depend on seed, mode, or run
@@ -300,7 +301,7 @@ class BenchmarkHarness:
 
     @staticmethod
     def _bfs_worker_count() -> int:
-        """How many subprocesses canonical_routes should spawn for BFS.
+        """How many subprocesses canonical_routes should spawn for routing.
 
         Prefers ``SLURM_CPUS_PER_TASK`` (the SBATCH-allocated CPU count) so
         Cardinal/Pitzer jobs use exactly the cores they reserved. For local
@@ -323,12 +324,12 @@ class BenchmarkHarness:
         ``cache/canonical_routes/``. The cache filename itself is a
         SHA256 hash of (network.xml + demand.csv + feasible_trip_ids),
         so identical inputs map to one cache file regardless of which
-        runspec/output dir invokes the BFS.
+        runspec/output dir invokes the routing.
 
         Before the hoist (Phase 14.4-14.12): the SUMO micro pilot
         running in ``runs/pilots/chicago_200k_sumo_micro/`` would miss
         the cache built earlier in ``runs/benchmark_large/chicago_200k_car/``
-        and pay a redundant cold BFS pass (~3 h on chicago_200k tier;
+        and pay a redundant cold routing pass (~3 h on chicago_200k tier with the v1 BFS;
         empirically measured on Cardinal job 9980007). After the hoist:
         any future run of the same scenario hits the existing cache.
 
@@ -372,7 +373,7 @@ class BenchmarkHarness:
                 )
             except OSError as e:
                 # A cross-filesystem rename can fail; we'd fall back to
-                # copy + delete, but never block the BFS over it. If the
+                # copy + delete, but never block the routing over it. If the
                 # migration fails, the cache miss just triggers a recompute,
                 # which is correct, if slow.
                 logger.warning(
@@ -385,16 +386,17 @@ class BenchmarkHarness:
         scenario_path: Path,
         scenario_id: str,
     ) -> Dict[str, List[str]]:
-        """Compute (or recall) the canonical BFS routes for a scenario.
+        """Compute (or recall) the canonical shared routes for a scenario.
 
-        Phase 14: SUMO and MATSim both need per-trip BFS paths through the
-        canonical network. Before Phase 14 each adapter ran its own BFS,
+        Phase 14: SUMO and MATSim both need per-trip paths through the
+        canonical network (fastest at free flow since 2026-10; BFS before).
+        Before Phase 14 each adapter ran its own routing,
         paying the full cost twice per scenario. This helper runs the routes
         once and memoizes them by bundle hash, so the second adapter (say
         MATSim after SUMO) gets the dict from memory instead of redoing the
-        BFS.
+        routing.
 
-        Phase 14.5 spreads the BFS across the SBATCH-allocated CPUs via
+        Phase 14.5 spreads the routing across the SBATCH-allocated CPUs via
         ``multiprocessing.Pool``, roughly 12-15x faster at 16 cores, with
         determinism intact (Pool.imap order + sorted chunks).
 
@@ -407,7 +409,7 @@ class BenchmarkHarness:
         re-run) reads it back from disk in seconds.
 
         DTALite skips all of this: its UE assignment finds its own paths, so
-        the SimForge BFS doesn't apply to it.
+        the SimForge shared routing doesn't apply to it.
         """
         from adapters.common.canonical_routes import (
             compute_canonical_routes_for_scenario,
@@ -420,9 +422,9 @@ class BenchmarkHarness:
         cache_root = self._canonical_routes_cache_root()
         self._migrate_legacy_canonical_routes_cache(scenario_id, cache_root)
         workers = self._bfs_worker_count()
-        # WARNING level so the BFS-prep banner is visible without
+        # WARNING level so the routing-prep banner is visible without
         # --verbose (mirrors the existing convention in
-        # adapters/common/canonical_routes.py: BFS lifecycle events
+        # adapters/common/canonical_routes.py: routing lifecycle events
         # are always-on, INFO is reserved for verbose-only chatter).
         logger.warning(
             "[routes] start      : scenario=%s workers=%d cache=%s",
@@ -451,9 +453,9 @@ class BenchmarkHarness:
         ``--output``, the next call here wipes the stale cache and re-preps on
         its own. No manual ``rm -rf .cache`` needed.
 
-        Phase 14+: for SUMO and MATSim, the canonical BFS routes are computed
+        Phase 14+: for SUMO and MATSim, the canonical shared routes are computed
         once per scenario (via ``_canonical_routes_for``) and handed to each
-        adapter's prepare function, which then skips its own inline BFS.
+        adapter's prepare function, which then skips its own inline routing.
         DTALite ignores them and runs its own UE assignment.
         """
         cache_dir = self._scoped_base(scenario_id) / ".cache" / engine
@@ -599,7 +601,7 @@ class BenchmarkHarness:
     ) -> dict:
         """Prepare SUMO inputs from canonical bundle.
 
-        Phase 14: passes ``canonical_routes`` (the shared BFS dict)
+        Phase 14: passes ``canonical_routes`` (the shared routes dict)
         through to the adapter so the inline routing pass is skipped
         when the harness has pre-computed the routes.
         """
@@ -707,7 +709,7 @@ class BenchmarkHarness:
             )
 
         # Prepare inputs once per (scenario, engine) into a cache dir, then
-        # mirror into this cell's run_dir. Cuts the BFS-routing cost from
+        # mirror into this cell's run_dir. Cuts the routing cost from
         # O(N_reps * N_cells) back to O(1) per (scenario, engine). For
         # MATSim, _mirror_cache_to_run_dir rewrites config.xml with this
         # cell's seed (the one MATSim file that depends on seed).

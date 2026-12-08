@@ -1,9 +1,11 @@
 # Third-Engine Selection, Deep Research & Recommendation
 
-**Status:** Decided. DTALite was adopted (2026-04-28) and shipped as the third primary engine; this document is preserved as the selection record.
+**Status:** Decided. DTALite was adopted (2026-04-28) and shipped as the third primary engine; this document is preserved as the selection record of 2026-04.
+
+> **Later note.** The "paradigm spread" rationale below is the reasoning at the time. As SimForge runs it, DTALite is a static path-based user-equilibrium assignment over one demand period with a fixed iteration budget, so its outputs answer a route-assignment question and are not pooled with SUMO's or MATSim's queue simulations; with one implementation per paradigm, the 2026 paper attributes cross-engine differences to engines, not paradigms. DTALite did run at every tier, up to 500,000 trips, with memory as its practical limit. See [`ENGINE_COMPARISON.md`](ENGINE_COMPARISON.md).
 **Context:** LPSim was ruled out 2026-04-27 (see `LPSIM_EVALUATION.md`). SimForge needs a working third engine to maintain the cross-simulator benchmarking premise without repeating the LPSim or QarSUMO failure modes.
 **Research date:** 2026-04-27, three deep-research passes against live GitHub state, recent issues (last 12 months), recent papers (2023–2025), and direct compatibility checks for OSC Pitzer (RHEL 8, glibc 2.28, gcc 13.2 modules).
-**Decision criterion:** an engine that **will actually work after implementation**, not one that looks promising in marketing copy. The user has explicitly stated that another LPSim/QarSUMO-class failure is unacceptable.
+**Decision criterion:** an engine that **will actually work after implementation**, not one that looks promising in marketing copy; another LPSim/QarSUMO-class failure was not acceptable.
 
 ---
 
@@ -38,7 +40,7 @@ Five mandatory requirements (any candidate failing one is **OUT**):
 - **Pitzer glibc gap.** Bundled `.so` needs GLIBC ≥ 2.32; Pitzer RHEL 8 has 2.28. **Mitigation: Apptainer Ubuntu 22.04 image**, exact same pattern we already use for LPSim. Half a day of work.
 - **No independent third-party validation at 20k+ nodes.** All published DTALite benchmarks I could find use ~1k-node networks. Chicago/NYC scaling would be a first; Issue #22 (open 2026-01-09, unanswered) flags a data-quality bug in the Chicago Sketch dataset.
 
-**Realistic integration cost:** **3–5 working days** *after* a passing 1-day spike test on the user's actual Chicago bundle. If the spike fails at 20k nodes, abort cleanly (1 day spent, not 12 commits).
+**Realistic integration cost:** **3-5 working days** *after* a passing 1-day spike test on SimForge's actual Chicago bundle. If the spike fails at 20k nodes, abort cleanly (1 day spent, not 12 commits).
 
 **Comparison to QarSUMO/LPSim red flags:**
 
@@ -62,7 +64,7 @@ DTALite shares **one** risk with LPSim (dormant C++ upstream) but **lacks the ot
 - **Project is effectively abandoned.** Exactly **1 commit in the last 12 months** (a contributed converter script, not core), the previous commit before that was Dec 2020. **0 GitHub releases ever.** Open Issue #194 ("Status of this project? abandoned…") sits with **0 maintainer responses**. ([Issue #194](https://github.com/cityflow-project/CityFlow/issues/194))
 - **Build is broken on modern Python.** No PyPI package despite docs claiming `pip install cityflow`. setup.py uses `distutils.version.LooseVersion` (removed in Python 3.12). The maintainer's only recommendation, dated 2026-01-08, is literally **"just don't use Python version after 3.11. I use Python 3.9."** Pitzer ships Python 3.11. ([Issue #188](https://github.com/cityflow-project/CityFlow/issues/188))
 - **Crashes on real-world networks.** Issue #181 (closed) shows **a SUMO-converted real network segfaults on `cityflow.Engine()`**, with the only response being "try a 2x2 grid instead." This is *exactly* the LPSim failure mode at network scale. ([Issue #181](https://github.com/cityflow-project/CityFlow/issues/181))
-- **Largest demonstrated network in any 2024 paper:** 16 intersections (PyTSC, Hangzhou). The user needs 20,000.
+- **Largest demonstrated network in any 2024 paper:** 16 intersections (PyTSC, Hangzhou). SimForge needs 20,000.
 - **No OD demand primitive.** `flow.json` is per-flow `route: [startRoad, endRoad]` only, there is no OD-matrix or trip-table concept. The whole input pipeline would need a custom shim.
 - **Bundled SUMO converter is rotten.** Hardcodes SUMO 0.32.0 (released 2017).
 
@@ -115,7 +117,7 @@ apptainer exec ubuntu22.04.sif bash -c "
   pip install path4gmns
   python -c \"
 import path4gmns as pg
-# Convert the user's chicago_1k_car bundle to GMNS CSVs
+# Convert SimForge's chicago_1k_car bundle to GMNS CSVs
 # (this conversion is the deliverable of the spike, if we can't
 # write a clean GMNS converter from canonical in 4 hours, that
 # is itself a fail signal)
@@ -129,18 +131,18 @@ pg.network_assignment(mode=0, gen=5, upd=5)  # link-based UE, 5 outer + 5 inner 
 **Fail conditions:** segfault, hang past 30 minutes, missing-output crash, or GMNS-converter complexity that exceeds 1 day.
 
 If pass → proceed to full adapter (3–5 days).
-If fail → document the spike result in this file, leave SimForge as a 2-engine framework, and frame the thesis defense around the three evaluations (LPSim, QarSUMO, DTALite spike) as **proof that SimForge's adapter pattern handles engine churn cleanly**, three engines researched, two ruled out at criteria, one ruled out at spike, two delivered with full validation.
+If fail → document the spike result in this file and leave SimForge as a 2-engine framework, with the three evaluations (LPSim, QarSUMO, DTALite spike) recorded. (The spike passed.)
 
 ## 5. Adaptability of SimForge to future simulators
 
-This question deserves an explicit answer in the thesis defense, especially in light of LPSim being ruled out. The answer:
+The answer, especially in light of LPSim being ruled out:
 
 **SimForge's adapter pattern is engine-agnostic by construction.** Every engine integration follows the same three-function contract:
 
 ```python
-prepare_<engine>_inputs(scenario_path, output_dir, config) -> ScenarioSummary
-run_<engine>(output_dir, timeout_s, ...) -> tuple[bool, float, Optional[str]]
-parse_<engine>_output(output_dir) -> Optional[<Engine>TripStats]
+prepare_<engine>_inputs(scenario_path, output_dir, ...) -> ScenarioSummary | Path
+run_<engine>(config_path, timeout_s, ...) -> tuple[bool, float, Optional[str]]
+parse_<engine>_output(output_dir) -> dict | <Engine>TripStats
 ```
 
 A new engine is added by:
@@ -149,12 +151,12 @@ A new engine is added by:
 2. Documenting the canonical → engine-native schema mapping in `adapters/<engine>/MAPPING.md`.
 3. Pinning the engine version in `lib/<engine>/manifest.json`.
 4. Writing a unit test suite following the pattern in `tests/test_<existing>_adapter.py`.
-5. Registering the engine in `execution/runspec.py`'s engine registry.
+5. Registering the engine in `execution/runspec.py`'s engine registry, `execution/run_benchmark.py`'s known engine options, and `run.py`'s `ENGINE_SUPPORTED_MODES`.
 6. (If cluster build needed) Adding `cluster/jobs/build_<engine>.sbatch`.
 
 No core SimForge code needs to change. The harness, the canonical schema, the feasibility filter, the evaluation pipeline, and the plot generators are all engine-agnostic. **The framework's value is exactly that the engine is a plug-in.**
 
-The engines we ship are not the framework's *limit*. They are the framework's *demonstration*. **The thesis claim is that any reasonable traffic simulator can be added by following the documented adapter contract; the integrations we ship are the proof points.** Ruling out LPSim and QarSUMO is *additional* evidence: the same adapter pattern that makes integration cheap (one package, one test file, one sbatch, three registry edits) also makes removal cheap when an engine cannot be honestly compared.
+The engines we ship are not the framework's *limit*. They are the framework's *demonstration*: any reasonable traffic simulator can be added by following the documented adapter contract, and the integrations we ship are the examples. Ruling out LPSim and QarSUMO is *additional* evidence: the same adapter pattern that makes integration cheap (one package, one test file, one sbatch, three registry edits) also makes removal cheap when an engine cannot be honestly compared.
 
 ## 6. References
 

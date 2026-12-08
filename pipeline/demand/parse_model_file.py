@@ -11,7 +11,7 @@ also carry a per-person activity schedule in their trailing field.
 
 This module pulls out the building, household, and person records,
 optionally clipping to a bounding box, and returns structured data ready
-for census-calibrated demand generation.
+for census-based demand generation.
 
 Record format (fields are space-separated):
   bld  ID levels population attributes isHome kind sqFoot

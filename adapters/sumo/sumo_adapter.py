@@ -517,7 +517,7 @@ def build_sumo_routes_xml(
     # length, and DTALite PCE all describe the same car.
     lines.append(sumo_vtype_xml())
 
-    # If the harness already ran the shared BFS, skip ours. We still set up
+    # If the harness already ran the shared routing, skip ours. We still set up
     # the same local counters so the logging looks identical on both paths.
     using_shared_routes = canonical_routes is not None
     forbidden_moves: dict = {}
@@ -526,7 +526,7 @@ def build_sumo_routes_xml(
     if not using_shared_routes:
         link_cost = {lk.id: free_flow_time_s(lk.length, lk.speed) for lk in graph.links}
         # Turn restrictions are a V5+ thing; older networks hand back an empty
-        # list, and then state-aware BFS is just plain BFS.
+        # list, and then the restriction-aware search is a plain fastest path.
         restrictions = parse_turn_restrictions(network_path)
         if restrictions:
             # Outgoing links per node, needed to expand the `only_*_turn` rules.
@@ -623,7 +623,7 @@ def build_sumo_routes_xml(
             restriction_fallbacks, len(feasible) - len(route_failures),
         )
 
-    # If anything lands here, the shared SCC filter and SUMO's BFS disagree,
+    # If anything lands here, the shared SCC filter and SUMO's routing disagree,
     # which shouldn't be possible. Make noise rather than drop trips quietly.
     if route_failures:
         logger.error(

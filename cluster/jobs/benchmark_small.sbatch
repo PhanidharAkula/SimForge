@@ -7,16 +7,16 @@
 # per-runspec result JSON colliding (the harness names that JSON after
 # the runspec, not the scenario).
 #
-# Wall-clock budget (N=5 repeats, shared canonical-routes cache):
+# Wall-clock budget (N=5 repeats, shared canonical-routes cache; v1 networks
+# and BFS routing):
 #   The shared canonical-routes cache collapses the per-engine BFS
 #   pre-routing wall by computing one canonical_routes cache per scenario
 #   (multiprocessing.Pool, 16 workers), consumed by both SUMO and MATSim
 #   adapters. la_50k SUMO+MATSim BFS was ~10-11 h per engine with the old
 #   per-adapter BFS; the shared cache reduces it to ~1-2 h shared across
-#   both. The new long pole at the small tier is DTALite la_50k_car. The
-#   shared cache doesn't help DTALite (it finds its own routes via UE/SUE
-#   iteration, no pre-routed BFS), so the path4gmns 4-thread cap still
-#   drives that worker:
+#   both. On the v1 networks (the timings below), the long pole at the
+#   small tier was DTALite la_50k_car, which computes its own paths; on the
+#   car-only networks of v1.2.0 its la_50k assignment takes ~153 s:
 #     chicago_1k_car worker:  ~10 min  (1K trips, small graph)
 #     nyc_10k_car   worker:  ~2-3 h   (SUMO micro × 5 is the pole here)
 #     la_50k_car    worker:  ~20-22 h (DTALite × 5 seeds × ~4 h each;
@@ -30,8 +30,8 @@
 #                            CPU-only after the LPSim removal in Version_5.
 #   --cpus-per-task=16     : 3 parallel scenarios × ~2 cores each + python
 #                            overhead + post-step analyzer fits comfortably.
-#                            DTALite uses OpenMP and benefits from the extra
-#                            cores via number_of_cpu_processors in settings.yml.
+#                            DTALite uses OpenMP (the 2026 paper's runs
+#                            used four threads).
 #   --mem=128G             : bumped from 64 G. Job 47237978 OOM-killed
 #                            at 67 G MaxRSS while DTALite was loading the
 #                            la_50k_car 50K-OD matrix into path4gmns's C++
@@ -39,7 +39,7 @@
 #                            Pitzer cpu nodes have 192 G physical, so 128 G
 #                            leaves comfortable headroom and avoids the OS
 #                            swap thrashing that made DTALite hit its 1 h
-#                            engine timeout against a healthy convergence.
+#                            engine timeout.
 #   --time=36:00:00        : See wall-clock budget above.
 #
 # DTALite: ships inside the path4gmns Python package (already in
